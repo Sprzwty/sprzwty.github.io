@@ -190,14 +190,48 @@ export async function rehostNotionFile(url, key, rootDir) {
  */
 export function createNotionToMd(notion, rootDir) {
   const n2m = new NotionToMarkdown({ notionClient: notion });
+
+  // Image: alt text = the Notion caption only (rendered as a figure caption by <MarkdownContent>).
+  // notion-to-md would otherwise fall back to the file name for external images.
   n2m.setCustomTransformer("image", async (block) => {
     const image = block.image;
-    if (image.type !== "file") return false;
-    const caption = image.caption.map((t) => t.plain_text).join("").trim() || "image";
-    const localPath = await rehostNotionFile(image.file.url, block.id, rootDir);
-    return `![${caption}](${localPath})`;
+    const caption = escapeLinkText(richTextToPlain(image.caption));
+    if (image.type === "file") {
+      const localPath = await rehostNotionFile(image.file.url, block.id, rootDir);
+      return `![${caption}](${localPath})`;
+    }
+    return `![${caption}](${image.external.url})`;
   });
+
+  // Bookmark / embed / link preview: notion-to-md labels these with the literal block type
+  // ("bookmark"). Use the caption, or the bare URL (which <MarkdownContent> renders as a link card).
+  for (const type of ["bookmark", "embed", "link_preview"]) {
+    n2m.setCustomTransformer(type, async (block) => {
+      const { url, caption } = block[type];
+      if (!url) return false;
+      const label = escapeLinkText(richTextToPlain(caption)) || url;
+      return `[${label}](${url})`;
+    });
+  }
+
+  n2m.setCustomTransformer("link_to_page", async (block) => {
+    const target = block.link_to_page;
+    const id = target.page_id || target.database_id;
+    if (!id) return false;
+    const url = `https://www.notion.so/${id.replace(/-/g, "")}`;
+    return `[${url}](${url})`;
+  });
+
   return n2m;
+}
+
+function richTextToPlain(richText) {
+  return (richText || []).map((t) => t.plain_text).join("").trim();
+}
+
+/** Keep `[` / `]` in captions from terminating the Markdown link/image label early. */
+function escapeLinkText(text) {
+  return text.replace(/([[\]])/g, "\\$1");
 }
 
 /** Turn a title into a URL-safe slug (also used for stable-ish ids). */
@@ -292,6 +326,7 @@ export async function pageCoverUrl(page, rootDir) {
 export function excerptFromMarkdown(markdown, maxLen = 160) {
   const plain = markdown
     .replace(/```[\s\S]*?```/g, " ")
+    .replace(/<\/?[a-zA-Z][^>]*>/g, " ")
     .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/[#>*_`~-]/g, " ")
