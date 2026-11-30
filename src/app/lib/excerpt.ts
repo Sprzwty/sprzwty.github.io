@@ -2,6 +2,7 @@
 export function excerptFromMarkdown(markdown: string, maxLen = 120): string {
   const plain = markdown
     .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/<\/?[a-zA-Z][^>]*>/g, ' ')
     .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/[#>*_`~-]/g, ' ')
