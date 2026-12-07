@@ -23,7 +23,7 @@
     "migrate:legacy": "node scripts/migrate-legacy-posts-to-notion.mjs"
   },
   "author": "Wang Tongyu",
-  "license": "MIT",
+  "license": "UNLICENSED",
   "dependencies": {
     "@radix-ui/react-accordion": "1.2.3",
     "@radix-ui/react-alert-dialog": "1.1.6",

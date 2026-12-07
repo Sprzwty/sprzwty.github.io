@@ -27,6 +27,20 @@ export function Footer() {
           <p className="text-sm" style={{ color: 'var(--muted-foreground)', lineHeight: '1.6' }}>
             {t.footer.tagline}
           </p>
+          <a
+            href="https://aiwebsitedetector.com/site/sprzwty.github.io"
+            target="_blank"
+            rel="noopener"
+            className="w-fit"
+          >
+            <img
+              src="https://aiwebsitedetector.com/api/badge?domain=sprzwty.github.io&style=meter"
+              alt="AI Website Analysis — sprzwty.github.io"
+              width={220}
+              height={63}
+              className="max-w-full h-auto"
+            />
+          </a>
         </div>
 
         <div className="flex flex-col gap-3">
