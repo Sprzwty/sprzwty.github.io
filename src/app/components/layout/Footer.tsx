@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { Github, PenLine } from 'lucide-react';
+import { Github, PenLine, Rss } from 'lucide-react';
 import { Separator } from '../ui/separator';
 import { useI18n } from '../../context/i18n';
 
@@ -65,6 +65,9 @@ export function Footer() {
           </span>
           <a href="https://github.com/sprzwty" target="_blank" rel="noreferrer" className="flex items-center gap-2 text-sm transition-colors hover:text-foreground" style={{ color: 'var(--muted-foreground)' }}>
             <Github className="size-4" />GitHub
+          </a>
+          <a href="/feed.xml" target="_blank" rel="noreferrer" className="flex items-center gap-2 text-sm transition-colors hover:text-foreground" style={{ color: 'var(--muted-foreground)' }}>
+            <Rss className="size-4" />{t.footer.rss}
           </a>
         </div>
       </div>
