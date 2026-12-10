@@ -12,7 +12,17 @@ const CONTENT_TYPE_EXT = {
   "image/gif": "gif",
   "image/webp": "webp",
   "image/svg+xml": "svg",
+  "image/heic": "heic",
+  "image/heif": "heif",
 };
+
+const HEIC_EXTS = new Set(["heic", "heif"]);
+
+async function convertHeicToJpeg(buffer) {
+  const { default: heicConvert } = await import("heic-convert");
+  const out = await heicConvert({ buffer, format: "JPEG", quality: 0.88 });
+  return Buffer.from(out);
+}
 
 /** Transient Notion / network failures that are safe to retry. */
 const RETRYABLE_NOTION_CODES = new Set([
@@ -166,14 +176,32 @@ export async function rehostNotionFile(url, key, rootDir) {
   fs.mkdirSync(dir, { recursive: true });
 
   const existing = fs.readdirSync(dir).find((name) => name.startsWith(`${key}.`));
-  if (existing) return `/notion-images/${existing}`;
+  if (existing) {
+    const existingExt = existing.split(".").pop()?.toLowerCase();
+    if (existingExt && HEIC_EXTS.has(existingExt)) {
+      try {
+        const oldPath = path.join(dir, existing);
+        const jpeg = await convertHeicToJpeg(fs.readFileSync(oldPath));
+        fs.writeFileSync(path.join(dir, `${key}.jpg`), jpeg);
+        fs.unlinkSync(oldPath);
+        return `/notion-images/${key}.jpg`;
+      } catch (error) {
+        console.warn(`  ⚠ failed to convert cached HEIC (${existing}): ${error.message}`);
+      }
+    }
+    return `/notion-images/${existing}`;
+  }
 
   try {
     const response = await fetch(url);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const contentType = (response.headers.get("content-type") || "").split(";")[0].trim();
-    const ext = CONTENT_TYPE_EXT[contentType] || extensionFromUrl(url) || "bin";
-    const buffer = Buffer.from(await response.arrayBuffer());
+    let ext = CONTENT_TYPE_EXT[contentType] || extensionFromUrl(url) || "bin";
+    let buffer = Buffer.from(await response.arrayBuffer());
+    if (HEIC_EXTS.has(ext)) {
+      buffer = await convertHeicToJpeg(buffer);
+      ext = "jpg";
+    }
     fs.writeFileSync(path.join(dir, `${key}.${ext}`), buffer);
     return `/notion-images/${key}.${ext}`;
   } catch (error) {
