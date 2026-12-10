@@ -1,10 +1,10 @@
-import type { ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import rehypeHighlight from 'rehype-highlight';
-import { ExternalLink } from 'lucide-react';
+import { Check, Copy, ExternalLink } from 'lucide-react';
 import { ImageWithFallback } from '../figma/ImageWithFallback';
 import { useI18n, localeSerifFontFamily, localeReadingLetterSpacing } from '../../context/i18n';
 import { normalizeNotionMarkdown, remarkNotionCallout, remarkNotionHtml } from '../../lib/remarkNotion';
@@ -148,16 +148,34 @@ interface MarkdownContentProps {
 
 function CodeBlock({ className, children }: { className?: string; children: ReactNode }) {
   const lang = extractLang(className);
+  const codeRef = useRef<HTMLElement>(null);
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = () => {
+    const text = codeRef.current?.textContent ?? '';
+    if (!text) return;
+    navigator.clipboard?.writeText(text).then(() => {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    }).catch(() => {});
+  };
 
   return (
-    <div className="code-block mb-5 last:mb-0 not-prose">
-      {lang && (
-        <div className="code-block-header" aria-hidden="true">
-          {formatLangLabel(lang)}
-        </div>
-      )}
+    <div className="code-block my-6 first:mt-0 last:mb-0 not-prose">
+      <div className="code-block-header">
+        <span>{lang ? formatLangLabel(lang) : 'Code'}</span>
+        <button
+          type="button"
+          onClick={handleCopy}
+          className="code-block-copy"
+          aria-label="Copy code"
+        >
+          {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+          <span>{copied ? 'Copied' : 'Copy'}</span>
+        </button>
+      </div>
       <pre className="code-block-pre">
-        <code className={className} style={{ fontFamily: MONO_STACK, letterSpacing: 'normal' }}>
+        <code ref={codeRef} className={className} style={{ fontFamily: MONO_STACK, letterSpacing: 'normal' }}>
           {children}
         </code>
       </pre>

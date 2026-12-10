@@ -1,50 +1,50 @@
-/* Scoped syntax-highlighting theme (GitHub-inspired, light/dark via CSS variables). */
+/* Editorial syntax-highlighting theme aligned with the site's neutral monochrome design tokens. */
 
 .markdown-content {
-  --hljs-bg: #f6f8fa;
-  --hljs-fg: #24292f;
-  --hljs-border: rgba(0, 0, 0, 0.12);
-  --hljs-header-bg: #eef1f4;
-  --hljs-header-fg: #57606a;
-  --hljs-keyword: #cf222e;
-  --hljs-entity: #8250df;
-  --hljs-constant: #0550ae;
-  --hljs-string: #0a3069;
-  --hljs-variable: #953800;
-  --hljs-comment: #6e7781;
-  --hljs-tag: #116329;
-  --hljs-heading: #0550ae;
-  --hljs-list: #953800;
-  --hljs-insert-bg: #dafbe1;
-  --hljs-insert-fg: #116329;
-  --hljs-delete-bg: #ffebe9;
-  --hljs-delete-fg: #82071e;
+  --hljs-bg: color-mix(in oklch, var(--muted) 45%, var(--background));
+  --hljs-fg: var(--foreground);
+  --hljs-border: var(--border);
+  --hljs-header-bg: color-mix(in oklch, var(--muted) 65%, var(--background));
+  --hljs-header-fg: var(--muted-foreground);
+  --hljs-keyword: #9f2d4b;
+  --hljs-entity: #5b3ea6;
+  --hljs-constant: #1d5b8c;
+  --hljs-string: #2b6a4e;
+  --hljs-variable: #8a511c;
+  --hljs-comment: var(--muted-foreground);
+  --hljs-tag: #2b6a4e;
+  --hljs-heading: #1d5b8c;
+  --hljs-list: #8a511c;
+  --hljs-insert-bg: color-mix(in oklch, #16a34a 14%, transparent);
+  --hljs-insert-fg: #166534;
+  --hljs-delete-bg: color-mix(in oklch, #dc2626 14%, transparent);
+  --hljs-delete-fg: #991b1b;
 }
 
 .dark .markdown-content {
-  --hljs-bg: #161b22;
-  --hljs-fg: #e6edf3;
-  --hljs-border: oklch(0.35 0 0);
-  --hljs-header-bg: #21262d;
-  --hljs-header-fg: #8b949e;
-  --hljs-keyword: #ff7b72;
-  --hljs-entity: #d2a8ff;
-  --hljs-constant: #79c0ff;
-  --hljs-string: #a5d6ff;
-  --hljs-variable: #ffa657;
-  --hljs-comment: #8b949e;
-  --hljs-tag: #7ee787;
-  --hljs-heading: #1f6feb;
-  --hljs-list: #f2cc60;
-  --hljs-insert-bg: #033a16;
-  --hljs-insert-fg: #aff5b4;
-  --hljs-delete-bg: #67060c;
-  --hljs-delete-fg: #ffdcd7;
+  --hljs-bg: color-mix(in oklch, var(--muted) 42%, var(--background));
+  --hljs-fg: var(--foreground);
+  --hljs-border: var(--border);
+  --hljs-header-bg: color-mix(in oklch, var(--muted) 62%, var(--background));
+  --hljs-header-fg: var(--muted-foreground);
+  --hljs-keyword: #f08ea2;
+  --hljs-entity: #c4b5fd;
+  --hljs-constant: #7cc4fa;
+  --hljs-string: #86d9b3;
+  --hljs-variable: #f0b87d;
+  --hljs-comment: var(--muted-foreground);
+  --hljs-tag: #86d9b3;
+  --hljs-heading: #7cc4fa;
+  --hljs-list: #f0b87d;
+  --hljs-insert-bg: color-mix(in oklch, #22c55e 16%, transparent);
+  --hljs-insert-fg: #86efac;
+  --hljs-delete-bg: color-mix(in oklch, #ef4444 16%, transparent);
+  --hljs-delete-fg: #fca5a5;
 }
 
 .markdown-content .code-block {
   border: 1px solid var(--hljs-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
   overflow: hidden;
   background: var(--hljs-bg);
 }
@@ -53,15 +53,34 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.4rem 0.875rem;
+  gap: 0.75rem;
+  padding: 0.5rem 1rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.75rem;
   font-weight: 500;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
   color: var(--hljs-header-fg);
   background: var(--hljs-header-bg);
   border-bottom: 1px solid var(--hljs-border);
+}
+
+.markdown-content .code-block-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--hljs-header-fg);
+  background: transparent;
+  cursor: pointer;
+  transition: color 150ms ease, background-color 150ms ease;
+}
+
+.markdown-content .code-block-copy:hover {
+  color: var(--foreground);
+  background: color-mix(in oklch, var(--foreground) 8%, transparent);
 }
 
 .markdown-content pre.code-block-pre {
@@ -69,13 +88,14 @@
   padding: 0;
   overflow-x: auto;
   background: transparent;
+  scrollbar-width: thin;
 }
 
-.markdown-content pre.code-block-pre > code.hljs {
+.markdown-content pre.code-block-pre > code {
   display: block;
-  padding: 1rem 1.125rem;
+  padding: 1.125rem 1.25rem;
   font-size: 0.875rem;
-  line-height: 1.65;
+  line-height: 1.7;
   tab-size: 4;
   background: transparent;
   color: var(--hljs-fg);
@@ -84,7 +104,7 @@
 /* Token colors */
 .markdown-content .hljs {
   color: var(--hljs-fg);
-  background: var(--hljs-bg);
+  background: transparent;
 }
 
 .markdown-content .hljs-doctag,
@@ -132,7 +152,7 @@
 .markdown-content .hljs-code,
 .markdown-content .hljs-formula {
   color: var(--hljs-comment);
-  font-style: normal;
+  font-style: italic;
 }
 
 .markdown-content .hljs-name,
@@ -175,10 +195,12 @@
   background-color: var(--hljs-delete-bg);
 }
 
-.markdown-content code:not(.hljs) {
-  border-radius: 0.25rem;
-  padding: 0.125rem 0.375rem;
-  font-size: 0.875em;
-  background: var(--muted);
+/* Inline code */
+.markdown-content :not(pre) > code {
+  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in oklch, var(--border) 85%, transparent);
+  padding: 0.12em 0.4em;
+  font-size: 0.85em;
+  background: color-mix(in oklch, var(--muted) 72%, transparent);
   color: var(--foreground);
 }
