@@ -9,7 +9,9 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "generate:feeds": "node scripts/generate-feeds.mjs",
+    "build": "npm run generate:feeds && vite build",
     "preview": "vite preview",
     "sync:diary": "node scripts/fetch-notion-diary.mjs",
     "sync:posts": "node scripts/fetch-notion-posts.mjs",
@@ -25,6 +27,7 @@
   "author": "Wang Tongyu",
   "license": "UNLICENSED",
   "dependencies": {
+    "@noble/hashes": "^2.5.0",
     "@radix-ui/react-accordion": "1.2.3",
     "@radix-ui/react-alert-dialog": "1.1.6",
     "@radix-ui/react-aspect-ratio": "1.1.2",
@@ -83,10 +86,13 @@
     "@notionhq/client": "^2.2.15",
     "@tailwindcss/vite": "4.1.12",
     "@tryfabric/martian": "^1.2.4",
+    "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "4.7.0",
     "gray-matter": "^4.0.3",
+    "heic-convert": "^2.1.0",
     "notion-to-md": "^3.1.1",
     "tailwindcss": "4.1.12",
+    "typescript": "^7.0.2",
     "vite": "6.3.5"
   }
 }
