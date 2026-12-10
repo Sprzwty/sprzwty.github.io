@@ -18,7 +18,7 @@ Personal blog of Wang Tongyu — a React SPA driven entirely by two Notion datab
 | Content source | Notion (2 databases) via `@notionhq/client` + `notion-to-md` |
 | Markdown rendering | `react-markdown` + remark-gfm/math + rehype-katex/highlight |
 | CI / Deploy | GitHub Actions → `gh-pages` branch |
-| Node version | 20+ |
+| Node version | 22.18+ |
 
 ## Local development
 
@@ -51,4 +51,4 @@ npm run preview        # preview the production build locally
 
 ## License
 
-Blog content is licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). UI code adapted from a Figma Make export using [shadcn/ui](https://ui.shadcn.com/) components (MIT) — see [ATTRIBUTIONS.md](ATTRIBUTIONS.md).
+All rights reserved — see [LICENSE](LICENSE). This repository, including its source code, written content, images, and personal data, is not open source. Third-party UI component attributions are listed in [ATTRIBUTIONS.md](ATTRIBUTIONS.md).
