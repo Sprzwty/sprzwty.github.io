@@ -15,12 +15,7 @@ export function ContactPage() {
 
   const handleSubscribe = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      toast.error(t.contact.invalidEmail);
-      return;
-    }
-    toast.success(t.contact.subscribed);
-    setEmail('');
+    toast.info(t.contact.newsletterMaintenance);
   };
 
   const CONTACT_EMAIL = 'sprzwty@gmail.com';
