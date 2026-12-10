@@ -17,9 +17,9 @@ export function ArticlesPage() {
     : posts;
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
+    <div className="site-container py-12 sm:py-16 lg:py-20">
       <div className="mb-10 sm:mb-12">
-        <h1 style={{ color: 'var(--foreground)' }}>{t.articles.title}</h1>
+        <h1 className="text-3xl sm:text-4xl tracking-tight" style={{ color: 'var(--foreground)' }}>{t.articles.title}</h1>
         <p className="mt-2" style={{ color: 'var(--muted-foreground)' }}>
           {t.articles.subtitle(posts.length)}
         </p>
@@ -41,7 +41,7 @@ export function ArticlesPage() {
       </div>
 
       {filtered.length > 0 ? (
-        <PostGrid posts={filtered} />
+        <PostGrid posts={filtered} columns={4} />
       ) : (
         <p style={{ color: 'var(--muted-foreground)' }}>{t.articles.empty}</p>
       )}

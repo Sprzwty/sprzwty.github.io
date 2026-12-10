@@ -19,7 +19,7 @@ export function PostDetailPage() {
 
   if (!post) {
     return (
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-32 text-center flex flex-col items-center gap-6">
+      <div className="site-container-reading py-32 text-center flex flex-col items-center gap-6">
         <h1 style={{ color: 'var(--foreground)' }}>{t.postDetail.notFound}</h1>
         <Button variant="outline" asChild>
           <Link to="/articles">{t.postDetail.back}</Link>
@@ -31,26 +31,31 @@ export function PostDetailPage() {
   const title = pick(post.title, locale);
 
   return (
-    <article className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
-      <div className="flex flex-col gap-4 mb-8">
+    <article className="site-container-editorial py-12 sm:py-16 lg:py-20">
+      <header className="flex flex-col gap-4 mb-8 lg:mb-10">
         <CategoryBadge category={post.category} />
-        <h1 style={{ color: 'var(--foreground)', lineHeight: '1.25' }}>{title}</h1>
+        <h1
+          className="text-3xl sm:text-4xl lg:text-5xl tracking-tight"
+          style={{ color: 'var(--foreground)', lineHeight: '1.18' }}
+        >
+          {title}
+        </h1>
         <AuthorMeta author={post.author} date={post.publishedAt} readTime={post.readTimeMin} />
-      </div>
+      </header>
 
-      <Separator className="mb-8" />
-
-      <div className="aspect-video rounded-xl overflow-hidden mb-10">
+      <div className="aspect-video rounded-xl lg:rounded-2xl overflow-hidden mb-10 lg:mb-14">
         <ImageWithFallback src={post.thumbnailUrl} alt={title} className="w-full h-full object-cover" />
       </div>
 
-      <MarkdownContent content={pick(post.body, locale)} />
+      <div>
+        <MarkdownContent content={pick(post.body, locale)} className="text-base sm:text-[1.0625rem]" />
 
-      <Separator className="my-10" />
+        <Separator className="my-10 lg:my-12" />
 
-      <Button variant="outline" asChild>
-        <Link to="/articles">{t.postDetail.back}</Link>
-      </Button>
+        <Button variant="outline" asChild>
+          <Link to="/articles">{t.postDetail.back}</Link>
+        </Button>
+      </div>
     </article>
   );
 }

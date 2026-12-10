@@ -16,7 +16,7 @@ export function Footer() {
 
   return (
     <footer className="border-t border-border bg-background">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-12 grid grid-cols-1 sm:grid-cols-3 gap-8">
+      <div className="site-container py-10 sm:py-12 lg:py-14 grid grid-cols-1 sm:grid-cols-3 gap-8 lg:gap-12">
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-2">
             <PenLine className="size-4" style={{ color: 'var(--primary)' }} />
@@ -70,7 +70,7 @@ export function Footer() {
       </div>
 
       <Separator />
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 text-center text-sm" style={{ color: 'var(--muted-foreground)' }}>
+      <div className="site-container py-4 text-center text-sm" style={{ color: 'var(--muted-foreground)' }}>
         {t.footer.copyright}
       </div>
     </footer>

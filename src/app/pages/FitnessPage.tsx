@@ -133,10 +133,10 @@ export function FitnessPage() {
   const workouts = data?.workouts ?? [];
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
+    <div className="site-container py-12 sm:py-16 lg:py-20">
       <div className="flex items-end justify-between gap-4 mb-8 flex-wrap">
         <div>
-          <h1 style={{ color: 'var(--foreground)' }}>{t.fitness.title}</h1>
+          <h1 className="text-3xl sm:text-4xl tracking-tight" style={{ color: 'var(--foreground)' }}>{t.fitness.title}</h1>
           <p className="mt-2" style={{ color: 'var(--muted-foreground)', lineHeight: '1.75' }}>{t.fitness.subtitle}</p>
         </div>
         {(unlocked || noData) && (
