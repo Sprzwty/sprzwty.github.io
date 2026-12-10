@@ -57,8 +57,9 @@ async function queryAll(databaseId, filter) {
 }
 
 async function loadDataset() {
-  if (!fs.existsSync(DATA_PATH)) return { version: 1, updatedAt: "", workouts: [] };
-  return decryptJson(JSON.parse(fs.readFileSync(DATA_PATH, "utf8")), FITNESS_PASSWORD);
+  if (!fs.existsSync(DATA_PATH)) return { dataset: { version: 1, updatedAt: "", workouts: [] }, cryptoVersion: 0 };
+  const raw = JSON.parse(fs.readFileSync(DATA_PATH, "utf8"));
+  return { dataset: await decryptJson(raw, FITNESS_PASSWORD), cryptoVersion: raw.v ?? 1 };
 }
 
 async function saveDataset(workouts) {
@@ -169,13 +170,13 @@ async function mirrorToNotion(workouts) {
 }
 
 async function main() {
-  const dataset = await loadDataset();
-  console.log(`Existing dataset: ${dataset.workouts.length} workouts.`);
+  const { dataset, cryptoVersion } = await loadDataset();
+  console.log(`Existing dataset: ${dataset.workouts.length} workouts (crypto v${cryptoVersion}).`);
 
   const { workouts, done } = await importPendingFiles(dataset.workouts);
-  if (done.length > 0) {
+  if (done.length > 0 || (workouts.length > 0 && cryptoVersion < 2)) {
     await saveDataset(workouts);
-    console.log(`Wrote ${workouts.length} workouts to ${path.relative(ROOT, DATA_PATH)}.`);
+    console.log(`Wrote ${workouts.length} workouts to ${path.relative(ROOT, DATA_PATH)} (crypto v2).`);
     for (const item of done) await markImported(item);
   } else {
     console.log("No pending imports.");
