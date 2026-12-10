@@ -61,16 +61,19 @@ export function HealthTrend({ series, reports, onUnitChange }: { series: ItemSer
           <ChartTooltip
             content={
               <ChartTooltipContent
-                formatter={(value, _name, _item, _index, p: (typeof points)[number]) => (
-                  <div className="flex w-full flex-col gap-1">
-                    <div className="flex justify-between gap-3">
-                      <span className="text-muted-foreground">{label}</span>
-                      <span className="font-mono font-medium tabular-nums" style={{ color: p.color }}>{value}</span>
+                formatter={(value, _name, _item, _index, raw) => {
+                  const p = raw as unknown as (typeof points)[number];
+                  return (
+                    <div className="flex w-full flex-col gap-1">
+                      <div className="flex justify-between gap-3">
+                        <span className="text-muted-foreground">{label}</span>
+                        <span className="font-mono font-medium tabular-nums" style={{ color: p.color }}>{value}</span>
+                      </div>
+                      {p.original && <span className="text-muted-foreground">{h.original}: {p.original}</span>}
+                      {p.range && <span className="text-muted-foreground">{h.range}: {p.range}</span>}
                     </div>
-                    {p.original && <span className="text-muted-foreground">{h.original}: {p.original}</span>}
-                    {p.range && <span className="text-muted-foreground">{h.range}: {p.range}</span>}
-                  </div>
-                )}
+                  );
+                }}
               />
             }
           />
