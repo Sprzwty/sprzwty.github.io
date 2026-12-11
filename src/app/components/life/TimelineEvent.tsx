@@ -79,7 +79,7 @@ export function TimelineEvent({ event, side }: TimelineEventProps) {
           transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
           style={{ overflow: 'hidden' }}
         >
-          <div className="pt-4 max-w-2xl">
+          <div className="pt-4 max-w-3xl">
             {event.imageUrl && (
               <div className="aspect-video rounded-lg overflow-hidden mb-5">
                 <ImageWithFallback src={event.imageUrl} alt={pick(event.title, locale)} className="w-full h-full object-cover" />

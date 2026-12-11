@@ -45,10 +45,10 @@ export function LifePage() {
   });
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
+    <div className="site-container-editorial py-12 sm:py-16 lg:py-20">
       <div className="flex items-end justify-between gap-4 mb-10 sm:mb-14 flex-wrap">
         <div>
-          <h1 style={{ color: 'var(--foreground)' }}>{t.life.title}</h1>
+          <h1 className="text-3xl sm:text-4xl tracking-tight" style={{ color: 'var(--foreground)' }}>{t.life.title}</h1>
           <p className="mt-2" style={{ color: 'var(--muted-foreground)', lineHeight: '1.75' }}>
             {t.life.subtitle}
           </p>

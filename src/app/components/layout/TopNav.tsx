@@ -24,7 +24,7 @@ export function TopNav() {
 
   return (
     <header className="sticky top-0 z-50 bg-background border-b border-border">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
+      <div className="site-container h-14 sm:h-16 flex items-center justify-between gap-2">
         {/* Logo */}
         <Link to="/" className="flex items-center gap-2 shrink-0">
           <PenLine className="size-4 sm:size-5" style={{ color: 'var(--primary)' }} />

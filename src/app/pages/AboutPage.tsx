@@ -14,15 +14,15 @@ export function AboutPage() {
   const recent = posts.slice(0, 3);
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
-      <div className="flex flex-col sm:flex-row gap-8 sm:gap-10 items-center sm:items-start">
-        <Avatar className="size-20 sm:size-24 shrink-0">
+    <div className="site-container py-12 sm:py-16 lg:py-20">
+      <div className="max-w-4xl flex flex-col sm:flex-row gap-8 sm:gap-10 lg:gap-12 items-center sm:items-start">
+        <Avatar className="size-20 sm:size-24 lg:size-28 shrink-0">
           <AvatarImage src="/assets/profile.webp" alt="Wang Tongyu" />
           <AvatarFallback className="text-xl">WT</AvatarFallback>
         </Avatar>
         <div className="flex flex-col gap-4 text-center sm:text-left">
           <div>
-            <h1 style={{ color: 'var(--foreground)' }}>Wang Tongyu</h1>
+            <h1 className="text-3xl sm:text-4xl tracking-tight" style={{ color: 'var(--foreground)' }}>Wang Tongyu</h1>
             <p className="mt-1 text-sm" style={{ color: 'var(--muted-foreground)' }}>{t.about.role}</p>
           </div>
           <p style={{ color: 'var(--foreground)', lineHeight: '1.75' }}>{t.about.bio1}</p>

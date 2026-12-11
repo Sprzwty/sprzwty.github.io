@@ -100,23 +100,25 @@ async function loadReports() {
   return reports.sort((a, b) => a.date.localeCompare(b.date));
 }
 
-async function loadExistingReports() {
-  if (!fs.existsSync(DATA_PATH)) return null;
+async function loadExisting() {
+  if (!fs.existsSync(DATA_PATH)) return { reports: null, version: 0 };
   try {
-    return (await decryptJson(JSON.parse(fs.readFileSync(DATA_PATH, "utf8")), FITNESS_PASSWORD)).reports;
+    const raw = JSON.parse(fs.readFileSync(DATA_PATH, "utf8"));
+    const data = await decryptJson(raw, FITNESS_PASSWORD);
+    return { reports: data.reports, version: raw.v ?? 1 };
   } catch {
     console.log("Existing health dataset cannot be decrypted with the current password; rebuilding.");
-    return null;
+    return { reports: null, version: 0 };
   }
 }
 
 const reports = await loadReports();
-const existing = await loadExistingReports();
-if (existing && JSON.stringify(existing) === JSON.stringify(reports)) {
+const { reports: existing, version: existingVersion } = await loadExisting();
+if (existing && existingVersion >= 2 && JSON.stringify(existing) === JSON.stringify(reports)) {
   console.log(`Health dataset unchanged (${reports.length} reports).`);
 } else {
   const payload = await encryptJson({ version: 1, updatedAt: new Date().toISOString(), reports }, FITNESS_PASSWORD);
   fs.mkdirSync(path.dirname(DATA_PATH), { recursive: true });
   fs.writeFileSync(DATA_PATH, JSON.stringify(payload));
-  console.log(`Wrote ${reports.length} reports to ${path.relative(ROOT, DATA_PATH)}.`);
+  console.log(`Wrote ${reports.length} reports to ${path.relative(ROOT, DATA_PATH)} (crypto v${payload.v}).`);
 }
