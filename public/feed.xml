@@ -5,7 +5,15 @@
     <link>https://sprzwty.github.io/</link>
     <description>Personal blog of Wang Tongyu — engineering notes, thoughts, and life.</description>
     <atom:link href="https://sprzwty.github.io/feed.xml" rel="self" type="application/rss+xml" />
-    <lastBuildDate>Thu, 19 Nov 2026 00:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Wed, 02 Dec 2026 00:00:00 GMT</lastBuildDate>
+    <item>
+      <title>摘要与思考- Critical Thinking when agent do the work</title>
+      <link>https://sprzwty.github.io/#/articles/summary-and-thinking-critical-thinking-when-agent-do-the-wor</link>
+      <guid isPermaLink="true">https://sprzwty.github.io/#/articles/summary-and-thinking-critical-thinking-when-agent-do-the-wor</guid>
+      <pubDate>Wed, 02 Dec 2026 00:00:00 GMT</pubDate>
+      <category>Thought</category>
+      <description>前记 这篇文章也在收藏夹里面躺了一段时间了。其实看见标题的时候我就知道这篇文章会说的有多露骨了，因为其实我现在没有在AI工作流中加入批判性思维，所以基本上每句话都在戳痛点。正是如此可能才更有学习的意义。只要意识到了需要改变这件事情本身就不晚。 原文如下： https://x.com/addyosmani/article…</description>
+    </item>
     <item>
       <title>意外重拾十数年前的友情（磨磨唧唧编辑ing</title>
       <link>https://sprzwty.github.io/#/articles/%E6%84%8F%E5%A4%96%E9%87%8D%E6%8B%BE%E5%8D%81%E6%95%B0%E5%B9%B4%E5%89%8D%E7%9A%84%E5%8F%8B%E6%83%85-%E7%A3%A8%E7%A3%A8%E5%94%A7%E5%94%A7%E7%BC%96%E8%BE%91ing</link>
