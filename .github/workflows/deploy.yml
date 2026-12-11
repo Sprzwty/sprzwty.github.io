@@ -92,7 +92,16 @@ jobs:
             git push
           fi
 
+      - name: Typecheck
+        run: npm run typecheck
+
       - name: Build
+        env:
+          VITE_GOATCOUNTER_URL: ${{ vars.VITE_GOATCOUNTER_URL }}
+          VITE_GISCUS_REPO: ${{ vars.VITE_GISCUS_REPO }}
+          VITE_GISCUS_REPO_ID: ${{ vars.VITE_GISCUS_REPO_ID }}
+          VITE_GISCUS_CATEGORY: ${{ vars.VITE_GISCUS_CATEGORY }}
+          VITE_GISCUS_CATEGORY_ID: ${{ vars.VITE_GISCUS_CATEGORY_ID }}
         run: npm run build
 
       - name: Deploy to GitHub Pages

@@ -1,13 +1,14 @@
-import type { ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import rehypeHighlight from 'rehype-highlight';
-import { ExternalLink } from 'lucide-react';
+import { Check, Copy, ExternalLink } from 'lucide-react';
 import { ImageWithFallback } from '../figma/ImageWithFallback';
 import { useI18n, localeSerifFontFamily, localeReadingLetterSpacing } from '../../context/i18n';
 import { normalizeNotionMarkdown, remarkNotionCallout, remarkNotionHtml } from '../../lib/remarkNotion';
+import { slugifyHeading } from '../../lib/headings';
 import 'katex/dist/katex.min.css';
 import '../../../styles/code-highlight.css';
 
@@ -148,16 +149,34 @@ interface MarkdownContentProps {
 
 function CodeBlock({ className, children }: { className?: string; children: ReactNode }) {
   const lang = extractLang(className);
+  const codeRef = useRef<HTMLElement>(null);
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = () => {
+    const text = codeRef.current?.textContent ?? '';
+    if (!text) return;
+    navigator.clipboard?.writeText(text).then(() => {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    }).catch(() => {});
+  };
 
   return (
-    <div className="code-block mb-5 last:mb-0 not-prose">
-      {lang && (
-        <div className="code-block-header" aria-hidden="true">
-          {formatLangLabel(lang)}
-        </div>
-      )}
+    <div className="code-block my-6 first:mt-0 last:mb-0 not-prose">
+      <div className="code-block-header">
+        <span>{lang ? formatLangLabel(lang) : 'Code'}</span>
+        <button
+          type="button"
+          onClick={handleCopy}
+          className="code-block-copy"
+          aria-label="Copy code"
+        >
+          {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+          <span>{copied ? 'Copied' : 'Copy'}</span>
+        </button>
+      </div>
       <pre className="code-block-pre">
-        <code className={className} style={{ fontFamily: MONO_STACK, letterSpacing: 'normal' }}>
+        <code ref={codeRef} className={className} style={{ fontFamily: MONO_STACK, letterSpacing: 'normal' }}>
           {children}
         </code>
       </pre>
@@ -173,8 +192,25 @@ function CodeBlock({ className, children }: { className?: string; children: Reac
  * paragraph that follows, rather than every block being spaced identically. Shared between diary
  * entries and blog article bodies.
  */
+function textFromChildren(children: ReactNode): string {
+  if (typeof children === 'string' || typeof children === 'number') return String(children);
+  if (Array.isArray(children)) return children.map(textFromChildren).join('');
+  if (children && typeof children === 'object' && 'props' in children) {
+    return textFromChildren((children as { props?: { children?: ReactNode } }).props?.children);
+  }
+  return '';
+}
+
 export function MarkdownContent({ content, className }: MarkdownContentProps) {
   const { locale } = useI18n();
+  const headingCounts = new Map<string, number>();
+
+  const nextHeadingId = (children: ReactNode): string => {
+    const base = slugifyHeading(textFromChildren(children));
+    const seen = headingCounts.get(base) ?? 0;
+    headingCounts.set(base, seen + 1);
+    return seen === 0 ? base : `${base}-${seen}`;
+  };
 
   return (
     <div
@@ -186,13 +222,13 @@ export function MarkdownContent({ content, className }: MarkdownContentProps) {
         rehypePlugins={[[rehypeKatex], [rehypeHighlight, REHYPE_HIGHLIGHT_OPTIONS]]}
         components={{
           h1: ({ children }) => (
-            <h2 style={{ color: 'var(--foreground)', fontWeight: 600, lineHeight: 1.3 }} className="text-2xl mt-10 mb-4 first:mt-0">{children}</h2>
+            <h2 id={nextHeadingId(children)} style={{ color: 'var(--foreground)', fontWeight: 600, lineHeight: 1.3 }} className="scroll-mt-20 text-2xl mt-10 mb-4 first:mt-0">{children}</h2>
           ),
           h2: ({ children }) => (
-            <h3 style={{ color: 'var(--foreground)', fontWeight: 600, lineHeight: 1.35 }} className="text-xl mt-8 mb-3 first:mt-0">{children}</h3>
+            <h3 id={nextHeadingId(children)} style={{ color: 'var(--foreground)', fontWeight: 600, lineHeight: 1.35 }} className="scroll-mt-20 text-xl mt-8 mb-3 first:mt-0">{children}</h3>
           ),
           h3: ({ children }) => (
-            <h4 style={{ color: 'var(--foreground)', fontWeight: 600, lineHeight: 1.4 }} className="text-lg mt-6 mb-2 first:mt-0">{children}</h4>
+            <h4 id={nextHeadingId(children)} style={{ color: 'var(--foreground)', fontWeight: 600, lineHeight: 1.4 }} className="scroll-mt-20 text-lg mt-6 mb-2 first:mt-0">{children}</h4>
           ),
           p: ({ node, children }) => {
             const bookmarkUrl = standaloneUrl(node as HastNode | undefined);

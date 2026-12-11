@@ -63,7 +63,7 @@ function ImpactEntry({ event, isLast }: ImpactEntryProps) {
           </h2>
 
           {!open && (
-            <p className="max-w-2xl text-base sm:text-lg mb-2" style={{ color: 'var(--muted-foreground)', lineHeight: 1.7 }}>
+            <p className="max-w-3xl text-base sm:text-lg mb-2" style={{ color: 'var(--muted-foreground)', lineHeight: 1.7 }}>
               {excerptFromMarkdown(description, 160)}
             </p>
           )}
@@ -78,14 +78,14 @@ function ImpactEntry({ event, isLast }: ImpactEntryProps) {
           style={{ overflow: 'hidden' }}
         >
           <div className="pt-5">
-            <MarkdownContent content={description} className="max-w-2xl text-base sm:text-lg" />
+            <MarkdownContent content={description} className="max-w-3xl text-base sm:text-lg" />
 
             {event.imageUrl && (
               <div className="mt-8 aspect-video sm:aspect-[21/9] rounded-2xl overflow-hidden">
                 <ImageWithFallback src={event.imageUrl} alt={pick(event.title, locale)} className="w-full h-full object-cover" />
               </div>
             )}
-            {open && <CollapseFooter collapseLabel={t.life.collapse} onCollapse={() => setOpen(false)} className="max-w-2xl" />}
+            {open && <CollapseFooter collapseLabel={t.life.collapse} onCollapse={() => setOpen(false)} className="max-w-3xl" />}
           </div>
         </motion.div>
       </div>

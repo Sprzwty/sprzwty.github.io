@@ -16,7 +16,7 @@ export function HomePage() {
   return (
     <div>
       <HeroSection />
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16 flex flex-col gap-12 sm:gap-16">
+      <div className="site-container py-12 sm:py-16 lg:py-20 flex flex-col gap-12 sm:gap-16 lg:gap-20">
         {!hasPosts ? (
           <p className="text-center py-16" style={{ color: 'var(--muted-foreground)' }}>
             {t.articles.empty}

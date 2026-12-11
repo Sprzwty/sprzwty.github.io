@@ -17,14 +17,14 @@ export function FeaturedPost({ post }: FeaturedPostProps) {
 
   return (
     <article className="border border-border rounded-xl overflow-hidden flex flex-col md:flex-row bg-card">
-      <Link to={`/articles/${post.slug}`} className="md:w-1/2 aspect-video md:aspect-auto overflow-hidden block">
+      <Link to={`/articles/${post.slug}`} className="md:w-1/2 lg:w-7/12 aspect-video md:aspect-auto overflow-hidden block">
         <ImageWithFallback
           src={post.thumbnailUrl}
           alt={title}
           className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
         />
       </Link>
-      <div className="md:w-1/2 p-6 sm:p-8 flex flex-col gap-4 justify-center">
+      <div className="md:w-1/2 lg:w-5/12 p-6 sm:p-8 lg:p-10 xl:p-12 flex flex-col gap-4 justify-center">
         <CategoryBadge category={post.category} />
         <Link to={`/articles/${post.slug}`} className="group/title">
           <h2

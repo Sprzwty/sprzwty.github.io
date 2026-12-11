@@ -1,25 +1,38 @@
+import { useMemo } from 'react';
 import { useParams, Link } from 'react-router';
+import { ArrowLeft, ArrowRight, Languages } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Separator } from '../components/ui/separator';
 import { ImageWithFallback } from '../components/figma/ImageWithFallback';
 import { CategoryBadge } from '../components/blog/CategoryBadge';
 import { AuthorMeta } from '../components/blog/AuthorMeta';
+import { TableOfContents } from '../components/blog/TableOfContents';
+import { Comments } from '../components/blog/Comments';
 import { MarkdownContent } from '../components/shared/MarkdownContent';
 import { posts } from '../data/posts';
 import { useI18n } from '../context/i18n';
-import { pick } from '../lib/localized';
+import { isChineseOnlyFallback, pick } from '../lib/localized';
+import { extractHeadings } from '../lib/headings';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 
 export function PostDetailPage() {
   const { slug } = useParams<{ slug: string }>();
-  const { t, locale } = useI18n();
-  const post = posts.find((p) => p.slug === slug);
+  const { t, locale, setLocale } = useI18n();
+  const postIndex = posts.findIndex((p) => p.slug === slug);
+  const post = postIndex >= 0 ? posts[postIndex] : undefined;
 
-  useDocumentTitle(post ? pick(post.title, locale) : t.postDetail.notFound);
+  const title = post ? pick(post.title, locale) : t.postDetail.notFound;
+  const excerpt = post ? pick(post.excerpt, locale) : undefined;
+  const body = post ? pick(post.body, locale) : '';
+
+  useDocumentTitle(title, excerpt);
+
+  const headings = useMemo(() => extractHeadings(body), [body]);
+  const showChineseNotice = post ? isChineseOnlyFallback(post.body, locale) : false;
 
   if (!post) {
     return (
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-32 text-center flex flex-col items-center gap-6">
+      <div className="site-container-reading py-32 text-center flex flex-col items-center gap-6">
         <h1 style={{ color: 'var(--foreground)' }}>{t.postDetail.notFound}</h1>
         <Button variant="outline" asChild>
           <Link to="/articles">{t.postDetail.back}</Link>
@@ -28,29 +41,118 @@ export function PostDetailPage() {
     );
   }
 
-  const title = pick(post.title, locale);
+  const prevPost = postIndex > 0 ? posts[postIndex - 1] : undefined;
+  const nextPost = postIndex >= 0 && postIndex < posts.length - 1 ? posts[postIndex + 1] : undefined;
 
   return (
-    <article className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
-      <div className="flex flex-col gap-4 mb-8">
+    <article className="site-container-editorial py-12 sm:py-16 lg:py-20">
+      <header className="flex flex-col gap-4 mb-8 lg:mb-10">
         <CategoryBadge category={post.category} />
-        <h1 style={{ color: 'var(--foreground)', lineHeight: '1.25' }}>{title}</h1>
+        <h1
+          className="text-3xl sm:text-4xl lg:text-5xl tracking-tight"
+          style={{ color: 'var(--foreground)', lineHeight: '1.18' }}
+        >
+          {title}
+        </h1>
         <AuthorMeta author={post.author} date={post.publishedAt} readTime={post.readTimeMin} />
-      </div>
+      </header>
 
-      <Separator className="mb-8" />
+      {showChineseNotice && (
+        <div
+          role="note"
+          className="mb-8 flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3 text-sm"
+          style={{
+            borderColor: 'var(--border)',
+            background: 'var(--muted)',
+            color: 'var(--foreground)',
+          }}
+        >
+          <div className="flex items-center gap-2.5">
+            <Languages className="size-4 shrink-0" style={{ color: 'var(--muted-foreground)' }} />
+            <span>{t.postDetail.chineseOnlyNotice}</span>
+          </div>
+          <Button variant="outline" size="sm" onClick={() => setLocale('zh')}>
+            {t.postDetail.switchToChinese}
+          </Button>
+        </div>
+      )}
 
-      <div className="aspect-video rounded-xl overflow-hidden mb-10">
+      <div className="aspect-video rounded-xl lg:rounded-2xl overflow-hidden mb-10 lg:mb-14">
         <ImageWithFallback src={post.thumbnailUrl} alt={title} className="w-full h-full object-cover" />
       </div>
 
-      <MarkdownContent content={pick(post.body, locale)} />
+      <div className="xl:flex xl:items-start xl:gap-12">
+        <div className="min-w-0 flex-1">
+          {headings.length >= 2 && (
+            <div className="xl:hidden">
+              <TableOfContents headings={headings} />
+            </div>
+          )}
 
-      <Separator className="my-10" />
+          <MarkdownContent content={body} className="text-base sm:text-[1.0625rem]" />
 
-      <Button variant="outline" asChild>
-        <Link to="/articles">{t.postDetail.back}</Link>
-      </Button>
+          <Separator className="my-10 lg:my-12" />
+
+          {(prevPost || nextPost) && (
+            <nav
+              aria-label="Article navigation"
+              className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8"
+            >
+              {prevPost ? (
+                <Link
+                  to={`/articles/${prevPost.slug}`}
+                  className="group flex flex-col gap-1 rounded-lg border p-4 transition-colors hover:bg-accent"
+                  style={{ borderColor: 'var(--border)' }}
+                >
+                  <span className="flex items-center gap-1.5 text-xs" style={{ color: 'var(--muted-foreground)' }}>
+                    <ArrowLeft className="size-3.5" />
+                    {t.postDetail.prev}
+                  </span>
+                  <span
+                    className="text-sm line-clamp-2"
+                    style={{ color: 'var(--foreground)', fontWeight: 'var(--font-weight-medium)' }}
+                  >
+                    {pick(prevPost.title, locale)}
+                  </span>
+                </Link>
+              ) : (
+                <div className="hidden sm:block" />
+              )}
+
+              {nextPost && (
+                <Link
+                  to={`/articles/${nextPost.slug}`}
+                  className="group flex flex-col items-end text-right gap-1 rounded-lg border p-4 transition-colors hover:bg-accent"
+                  style={{ borderColor: 'var(--border)' }}
+                >
+                  <span className="flex items-center gap-1.5 text-xs" style={{ color: 'var(--muted-foreground)' }}>
+                    {t.postDetail.next}
+                    <ArrowRight className="size-3.5" />
+                  </span>
+                  <span
+                    className="text-sm line-clamp-2"
+                    style={{ color: 'var(--foreground)', fontWeight: 'var(--font-weight-medium)' }}
+                  >
+                    {pick(nextPost.title, locale)}
+                  </span>
+                </Link>
+              )}
+            </nav>
+          )}
+
+          <Button variant="outline" asChild>
+            <Link to="/articles">{t.postDetail.back}</Link>
+          </Button>
+
+          <Comments term={post.slug} />
+        </div>
+
+        {headings.length >= 2 && (
+          <div className="hidden xl:block">
+            <TableOfContents headings={headings} />
+          </div>
+        )}
+      </div>
     </article>
   );
 }
