@@ -5,7 +5,15 @@
     <link>https://sprzwty.github.io/</link>
     <description>Personal blog of Wang Tongyu — engineering notes, thoughts, and life.</description>
     <atom:link href="https://sprzwty.github.io/feed.xml" rel="self" type="application/rss+xml" />
-    <lastBuildDate>Wed, 02 Dec 2026 00:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Mon, 14 Dec 2026 00:00:00 GMT</lastBuildDate>
+    <item>
+      <title>摘要与思考- Good writing, with or without an agent</title>
+      <link>https://sprzwty.github.io/#/articles/%E6%91%98%E8%A6%81%E4%B8%8E%E6%80%9D%E8%80%83-good-writing-with-or-without-an-agent</link>
+      <guid isPermaLink="true">https://sprzwty.github.io/#/articles/%E6%91%98%E8%A6%81%E4%B8%8E%E6%80%9D%E8%80%83-good-writing-with-or-without-an-agent</guid>
+      <pubDate>Mon, 14 Dec 2026 00:00:00 GMT</pubDate>
+      <category>Uncategorized</category>
+      <description>为什么要看这篇文章 说实话，地道且易懂的英文写作对于我这样一个中文母语的人来说一直都是一个难以跨越的沟壑。随着AI的普及，可以说最近愈发感觉到，不止英语，我的中文写作甚至都出现了一些之前未曾感受到过的壁垒。用Agent写作或者是辅助写作早已经是工作流的一部分了。在和AI进行一番深刻的交流之后经常会以”给我（用英文）总结…</description>
+    </item>
     <item>
       <title>摘要与思考- Critical Thinking when agent do the work</title>
       <link>https://sprzwty.github.io/#/articles/summary-and-thinking-critical-thinking-when-agent-do-the-wor</link>
