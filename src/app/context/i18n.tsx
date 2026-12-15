@@ -28,6 +28,23 @@ export interface Translations {
   readMore: string;
   minRead: (n: number) => string;
   theme: { toggle: string };
+  accent: {
+    label: string;
+    auto: string;
+    preset: string;
+    custom: string;
+    systemDetected: string;
+    systemFallback: string;
+    hueSlider: string;
+  };
+  excerpt: {
+    quote: string;
+    quoted: string;
+    copy: string;
+    copied: string;
+    toastQuoted: string;
+    toastAutoCitation: string;
+  };
 }
 
 const en: Translations = {
@@ -47,6 +64,23 @@ const en: Translations = {
   readMore: 'Read Article →',
   minRead: (n) => `${n} min read`,
   theme: { toggle: 'Toggle theme' },
+  accent: {
+    label: 'Accent color',
+    auto: 'System',
+    preset: 'Default',
+    custom: 'Light Rail',
+    systemDetected: 'Using your OS system highlight color',
+    systemFallback: 'No OS highlight detected — using curated default',
+    hueSlider: 'Adjust accent hue',
+  },
+  excerpt: {
+    quote: 'Excerpt',
+    quoted: 'Quoted',
+    copy: 'Copy',
+    copied: 'Copied',
+    toastQuoted: 'Excerpt copied with citation',
+    toastAutoCitation: 'Copied with source attribution',
+  },
 };
 
 const zh: Translations = {
@@ -66,6 +100,23 @@ const zh: Translations = {
   readMore: '阅读全文 →',
   minRead: (n) => `${n} 分钟阅读`,
   theme: { toggle: '切换主题' },
+  accent: {
+    label: '主题高亮色',
+    auto: '跟随系统',
+    preset: '默认配色',
+    custom: '光轨调色',
+    systemDetected: '已自动适配当前系统高亮色',
+    systemFallback: '未检测到系统高亮色，已使用默认配色',
+    hueSlider: '拖动光轨调整主题色相',
+  },
+  excerpt: {
+    quote: '摘录',
+    quoted: '已摘录',
+    copy: '复制',
+    copied: '已复制',
+    toastQuoted: '已复制摘录与出处版权',
+    toastAutoCitation: '已复制并自动附带文章出处',
+  },
 };
 
 const ja: Translations = {
@@ -85,6 +136,23 @@ const ja: Translations = {
   readMore: '記事を読む →',
   minRead: (n) => `${n} 分で読めます`,
   theme: { toggle: 'テーマを切り替え' },
+  accent: {
+    label: 'アクセントカラー',
+    auto: 'システム',
+    preset: 'デフォルト',
+    custom: 'カスタム',
+    systemDetected: 'OS のシステムハイライトカラーを使用中',
+    systemFallback: 'システム色未検出のためデフォルト色を使用中',
+    hueSlider: '色相スライダーでテーマカラーを調整',
+  },
+  excerpt: {
+    quote: '抜粋',
+    quoted: '抜粋済み',
+    copy: 'コピー',
+    copied: 'コピー済み',
+    toastQuoted: '出典付きで抜粋をコピーしました',
+    toastAutoCitation: '出典付きでコピーしました',
+  },
 };
 
 export const localeTranslations: Record<Locale, Translations> = { en, zh, ja };

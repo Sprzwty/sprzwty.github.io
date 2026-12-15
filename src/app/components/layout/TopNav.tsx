@@ -2,6 +2,7 @@ import { Link, useLocation } from 'react-router';
 import { PenLine, Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import { SearchBar } from './SearchBar';
+import { AccentColorPicker } from './AccentColorPicker';
 import { ModeToggle } from './ModeToggle';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { useI18n } from '../../context/i18n';
@@ -27,7 +28,7 @@ export function TopNav() {
       <div className="site-container h-14 sm:h-16 flex items-center justify-between gap-2">
         {/* Logo */}
         <Link to="/" className="flex items-center gap-2 shrink-0">
-          <PenLine className="size-4 sm:size-5" style={{ color: 'var(--primary)' }} />
+          <PenLine className="size-4 sm:size-5 transition-colors" style={{ color: 'var(--brand)' }} />
           <span
             style={{ color: 'var(--foreground)', fontWeight: 'var(--font-weight-medium)' }}
             className="text-sm sm:text-base"
@@ -42,9 +43,9 @@ export function TopNav() {
             <Link
               key={to}
               to={to}
-              className="px-3 py-2 rounded-md text-sm transition-colors hover:bg-accent"
+              className="relative px-3 py-2 rounded-md text-sm transition-colors hover:bg-accent"
               style={{
-                color: isActive(to) ? 'var(--foreground)' : 'var(--muted-foreground)',
+                color: isActive(to) ? 'var(--brand)' : 'var(--muted-foreground)',
                 fontWeight: isActive(to) ? 'var(--font-weight-medium)' : 'var(--font-weight-normal)',
               }}
             >
@@ -56,6 +57,7 @@ export function TopNav() {
         {/* Right-side controls */}
         <div className="flex items-center gap-1">
           <SearchBar />
+          <AccentColorPicker />
           <ModeToggle />
           <div className="hidden sm:flex">
             <LanguageSwitcher />
