@@ -85,6 +85,20 @@ This is the English version of the post.
 3. 想立刻上线就勾上 `Publish`（如果这个属性存在）；否则等 6 小时定时同步，或者去 Actions 里手动跑一次 workflow。
 4. 想置顶/加入首页精选，勾 `Pin`（仅博客数据库）。
 
+### 在 Notion 里配置分类模板与「新建」按钮（一次性）
+
+Notion API 暂不支持通过脚本创建数据库模板或 `/button` 按钮，需要在 Notion 界面手动配置一次：
+
+1. **博客数据库分类模板**：点击数据库右上角蓝色 `New` 旁的 `▾` → `+ New template`，分别建立「技术文章」（预设 `Category = Engineering` + 固定章节大纲）和「感悟思考」（预设 `Category = Thoughts` + 固定大纲）。
+2. **博客数据库下方「新建」按钮**：在数据库下方输入 `/button`，分别建按钮（如「+ 新建技术文章」「+ 新建感悟思考」），动作设置为：
+   - `Add page to` → 博客数据库 → 套用对应模板、`Date` 设为 `Today`
+   - `Open page` → `New page added`
+3. **日记数据库下方「新建」按钮**：在日记数据库下方输入 `/button`（如「+ 写今天日记」），动作设置为：
+   - `Add page to` → 日记数据库 → 套用已有日记模板、`Date` 设为 `Today`
+   - `Open page` → `New page added`
+
+本地 `notion-sync/` 目录同样提供了分类模板 `_template-tech.md`（技术文章）与 `_template-thought.md`（感悟思考）。
+
 ## 同步频率
 
 `.github/workflows/deploy.yml` 每 6 小时自动跑一次：拉取两个数据库 → 若数据文件有变化则提交 → `npm run build` → 部署到 `gh-pages`。也可以在 GitHub 的 Actions 标签页手动触发（`workflow_dispatch`），不用等 6 小时。
