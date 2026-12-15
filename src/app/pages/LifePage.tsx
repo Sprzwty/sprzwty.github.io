@@ -39,7 +39,7 @@ export function LifePage() {
 
   const btnStyle = (active: boolean) => ({
     background: active ? 'var(--background)' : 'transparent',
-    color: active ? 'var(--foreground)' : 'var(--muted-foreground)',
+    color: active ? 'var(--brand)' : 'var(--muted-foreground)',
     fontWeight: active ? 'var(--font-weight-medium)' : 'var(--font-weight-normal)',
     boxShadow: active ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
   });

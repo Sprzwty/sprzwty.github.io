@@ -243,7 +243,12 @@ export function MarkdownContent({ content, className }: MarkdownContentProps) {
               <a
                 href={href}
                 {...(isAnchor ? {} : { target: '_blank', rel: 'noreferrer' })}
-                style={{ color: 'var(--primary)', textDecoration: 'underline', textUnderlineOffset: '2px' }}
+                style={{
+                  color: 'var(--brand)',
+                  textDecoration: 'underline',
+                  textDecorationColor: 'color-mix(in srgb, var(--brand) 45%, transparent)',
+                  textUnderlineOffset: '3px',
+                }}
               >
                 {children}
               </a>
@@ -265,12 +270,17 @@ export function MarkdownContent({ content, className }: MarkdownContentProps) {
           ),
           input: ({ type, checked }) =>
             type === 'checkbox' ? (
-              <input type="checkbox" checked={checked ?? false} disabled readOnly className="mr-2 size-4 align-middle accent-[var(--primary)]" />
+              <input type="checkbox" checked={checked ?? false} disabled readOnly className="mr-2 size-4 align-middle accent-[var(--brand)]" />
             ) : null,
           blockquote: ({ children }) => (
             <blockquote
-              className="pl-5 mb-5 last:mb-0 italic"
-              style={{ borderLeft: '3px solid var(--primary)', color: 'var(--muted-foreground)', lineHeight: '1.8' }}
+              className="pl-5 pr-4 py-2.5 mb-5 last:mb-0 italic rounded-r-lg"
+              style={{
+                borderLeft: '3px solid var(--brand)',
+                backgroundColor: 'color-mix(in srgb, var(--brand) 6%, transparent)',
+                color: 'var(--muted-foreground)',
+                lineHeight: '1.85',
+              }}
             >
               {children}
             </blockquote>
