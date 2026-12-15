@@ -7,8 +7,10 @@ import { ImageWithFallback } from '../components/figma/ImageWithFallback';
 import { CategoryBadge } from '../components/blog/CategoryBadge';
 import { AuthorMeta } from '../components/blog/AuthorMeta';
 import { TableOfContents } from '../components/blog/TableOfContents';
+import { SelectionQuoteBar } from '../components/blog/SelectionQuoteBar';
 import { Comments } from '../components/blog/Comments';
 import { MarkdownContent } from '../components/shared/MarkdownContent';
+import { siteConfig } from '../config/site';
 import { posts } from '../data/posts';
 import { useI18n } from '../context/i18n';
 import { isChineseOnlyFallback, pick } from '../lib/localized';
@@ -77,8 +79,12 @@ export function PostDetailPage() {
         </div>
       )}
 
-      <div className="aspect-video rounded-xl lg:rounded-2xl overflow-hidden mb-10 lg:mb-14">
-        <ImageWithFallback src={post.thumbnailUrl} alt={title} className="w-full h-full object-cover" />
+      <div className="rounded-xl lg:rounded-2xl overflow-hidden mb-10 lg:mb-14">
+        <ImageWithFallback
+          src={post.thumbnailUrl}
+          alt={title}
+          className="w-full h-auto max-h-[75vh] object-cover block"
+        />
       </div>
 
       <div className="xl:flex xl:items-start xl:gap-12">
@@ -89,7 +95,13 @@ export function PostDetailPage() {
             </div>
           )}
 
-          <MarkdownContent content={body} className="text-base sm:text-[1.0625rem]" />
+          <SelectionQuoteBar
+            title={title}
+            author={post.author.name}
+            url={`${siteConfig.siteUrl}/#/articles/${post.slug}`}
+          >
+            <MarkdownContent content={body} className="text-base sm:text-[1.0625rem]" />
+          </SelectionQuoteBar>
 
           <Separator className="my-10 lg:my-12" />
 

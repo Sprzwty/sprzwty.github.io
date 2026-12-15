@@ -8,7 +8,6 @@ import { ExpandToggleLabel, CollapseFooter } from './ExpandToggle';
 import { useI18n, type Locale } from '../../context/i18n';
 import { pick } from '../../lib/localized';
 import { excerptFromMarkdown } from '../../lib/excerpt';
-import { colorForCategory } from '../../lib/categoryColor';
 import type { LifeEvent } from '../../data/life-events';
 
 function formatMonth(year: number, month: number, day: number, locale: Locale) {
@@ -27,7 +26,6 @@ function ImpactEntry({ event, isLast }: ImpactEntryProps) {
   const { locale, t } = useI18n();
   const [open, setOpen] = useState(false);
   const { day, month } = formatMonth(event.year, event.month, event.day, locale);
-  const color = colorForCategory(event.category);
   const description = pick(event.description, locale);
 
   return (
@@ -35,23 +33,15 @@ function ImpactEntry({ event, isLast }: ImpactEntryProps) {
       <div className="py-10 sm:py-14">
         {/* Toggle button holds only text — no nested links/images, so it stays valid + fully clickable. */}
         <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="block w-full text-left cursor-pointer">
-          <div className="flex items-start justify-between gap-4 mb-6">
-            <div className="flex items-baseline gap-3">
-              <span
-                className="text-7xl sm:text-8xl tabular-nums select-none"
-                style={{ color: 'var(--muted-foreground)', fontWeight: 'var(--font-weight-medium)', lineHeight: 1, opacity: 0.25 }}
-              >
-                {day}
-              </span>
-              <span className="text-xl sm:text-2xl" style={{ color: 'var(--muted-foreground)', fontWeight: 'var(--font-weight-medium)', lineHeight: 1 }}>
-                {month}
-              </span>
-            </div>
+          <div className="flex items-baseline gap-3 mb-6">
             <span
-              className="inline-flex items-center rounded-full px-3 py-1 text-xs shrink-0 border mt-1"
-              style={{ color, borderColor: color, background: 'transparent', fontWeight: 'var(--font-weight-medium)' }}
+              className="text-7xl sm:text-8xl tabular-nums select-none transition-colors"
+              style={{ color: 'var(--brand)', fontWeight: 'var(--font-weight-medium)', lineHeight: 1, opacity: 0.35 }}
             >
-              {event.category}
+              {day}
+            </span>
+            <span className="text-xl sm:text-2xl" style={{ color: 'var(--muted-foreground)', fontWeight: 'var(--font-weight-medium)', lineHeight: 1 }}>
+              {month}
             </span>
           </div>
 
@@ -81,8 +71,8 @@ function ImpactEntry({ event, isLast }: ImpactEntryProps) {
             <MarkdownContent content={description} className="max-w-3xl text-base sm:text-lg" />
 
             {event.imageUrl && (
-              <div className="mt-8 aspect-video sm:aspect-[21/9] rounded-2xl overflow-hidden">
-                <ImageWithFallback src={event.imageUrl} alt={pick(event.title, locale)} className="w-full h-full object-cover" />
+              <div className="mt-8 rounded-2xl overflow-hidden">
+                <ImageWithFallback src={event.imageUrl} alt={pick(event.title, locale)} className="w-full h-auto max-h-[65vh] object-cover block" />
               </div>
             )}
             {open && <CollapseFooter collapseLabel={t.life.collapse} onCollapse={() => setOpen(false)} className="max-w-3xl" />}

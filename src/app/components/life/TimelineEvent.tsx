@@ -6,7 +6,6 @@ import { ExpandToggleLabel, CollapseFooter } from './ExpandToggle';
 import { useI18n, type Locale } from '../../context/i18n';
 import { pick } from '../../lib/localized';
 import { excerptFromMarkdown } from '../../lib/excerpt';
-import { colorForCategory } from '../../lib/categoryColor';
 import type { LifeEvent } from '../../data/life-events';
 
 interface TimelineEventProps {
@@ -25,7 +24,6 @@ function formatDate(year: number, month: number, day: number, locale: Locale) {
 export function TimelineEvent({ event, side }: TimelineEventProps) {
   const { locale, t } = useI18n();
   const [open, setOpen] = useState(false);
-  const color = colorForCategory(event.category);
   const dateStr = formatDate(event.year, event.month, event.day, locale);
   const description = pick(event.description, locale);
 
@@ -46,14 +44,8 @@ export function TimelineEvent({ event, side }: TimelineEventProps) {
         {/* Toggle button holds only text — no nested links/images, so it stays valid + fully clickable. */}
         <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="block w-full text-left cursor-pointer">
           <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
-            <span className="text-sm tabular-nums" style={{ color: 'var(--foreground)', fontWeight: 'var(--font-weight-medium)' }}>
+            <span className="text-sm tabular-nums" style={{ color: 'var(--brand)', fontWeight: 'var(--font-weight-medium)' }}>
               {dateStr}
-            </span>
-            <span
-              className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs border"
-              style={{ color, borderColor: color, background: 'transparent', fontWeight: 'var(--font-weight-medium)' }}
-            >
-              {event.category}
             </span>
           </div>
 
@@ -81,8 +73,8 @@ export function TimelineEvent({ event, side }: TimelineEventProps) {
         >
           <div className="pt-4 max-w-3xl">
             {event.imageUrl && (
-              <div className="aspect-video rounded-lg overflow-hidden mb-5">
-                <ImageWithFallback src={event.imageUrl} alt={pick(event.title, locale)} className="w-full h-full object-cover" />
+              <div className="rounded-lg overflow-hidden mb-5">
+                <ImageWithFallback src={event.imageUrl} alt={pick(event.title, locale)} className="w-full h-auto max-h-[65vh] object-cover block" />
               </div>
             )}
             <MarkdownContent content={description} className="text-base sm:text-lg" />
@@ -92,10 +84,10 @@ export function TimelineEvent({ event, side }: TimelineEventProps) {
       </div>
 
       <div
-        className={`absolute left-2.5 top-5 size-4 rounded-full border-2 border-background z-10 shrink-0 ${
+        className={`absolute left-2.5 top-5 size-4 rounded-full border-2 border-background z-10 shrink-0 transition-colors ${
           open ? '' : 'md:left-1/2 md:-translate-x-1/2'
         }`}
-        style={{ background: color }}
+        style={{ background: 'var(--brand)' }}
       />
     </div>
   );

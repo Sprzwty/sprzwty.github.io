@@ -60,7 +60,7 @@ export function TableOfContents({ headings }: TableOfContentsProps) {
               onClick={() => scrollTo(h.id)}
               className="text-left w-full py-0.5 transition-colors hover:text-foreground leading-snug"
               style={{
-                color: active ? 'var(--foreground)' : 'var(--muted-foreground)',
+                color: active ? 'var(--brand)' : 'var(--muted-foreground)',
                 fontWeight: active ? 'var(--font-weight-medium)' : 'var(--font-weight-normal)',
               }}
             >
