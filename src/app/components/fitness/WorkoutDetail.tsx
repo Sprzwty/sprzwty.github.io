@@ -2,7 +2,7 @@ import { useI18n } from '../../context/i18n';
 import type { Workout } from '../../lib/fitness/motra';
 import { exerciseName, listSeparator, muscleName } from '../../lib/fitness/names';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
-import { HrBar } from './HrBar';
+import { HrZoneBreakdown } from './HrBar';
 import { formatDuration, formatKilograms, formatVolume } from './theme';
 
 export function WorkoutDetail({ workout, volumeInKg = false }: { workout: Workout; volumeInKg?: boolean }) {
@@ -28,12 +28,7 @@ export function WorkoutDetail({ workout, volumeInKg = false }: { workout: Workou
         ))}
       </dl>
 
-      {workout.hrZonesSec && (
-        <div className="flex flex-col gap-1.5 max-w-md">
-          <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{f.hr}</span>
-          <HrBar zonesSec={workout.hrZonesSec} className="h-2" />
-        </div>
-      )}
+      {workout.hrZonesSec && <HrZoneBreakdown zonesSec={workout.hrZonesSec} />}
 
       {workout.sets.length > 0 && (
         <div className="overflow-x-auto">
