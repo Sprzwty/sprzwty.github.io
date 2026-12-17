@@ -87,6 +87,8 @@ const MUSCLES: Record<string, Record<Locale, [string, string]>> = {
   hipFlexors: { en: ['Hip flexors', 'HipF'], zh: ['髋屈肌', '髋屈'], ja: ['腸腰筋', '腸腰'] },
   abductors: { en: ['Abductors', 'Abd'], zh: ['髋外展肌', '外展'], ja: ['外転筋', '外転'] },
   adductors: { en: ['Adductors', 'Add'], zh: ['髋内收肌', '内收'], ja: ['内転筋', '内転'] },
+  tibialisAnterior: { en: ['Tibialis anterior', 'Tib'], zh: ['胫骨前肌', '胫前'], ja: ['前脛骨筋', '前脛'] },
+  forearms: { en: ['Forearms', 'FArm'], zh: ['前臂', '前臂'], ja: ['前腕', '前腕'] },
 };
 
 export function exerciseName(id: string, locale: Locale): string {

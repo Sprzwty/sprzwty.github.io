@@ -1,17 +1,55 @@
 import { useMemo, useState } from 'react';
 import { Bar, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from 'recharts';
 import { useI18n } from '../../context/i18n';
-import type { Workout } from '../../lib/fitness/motra';
+import type { Workout, WorkoutSet } from '../../lib/fitness/motra';
 import { exerciseName, muscleName } from '../../lib/fitness/names';
 import { exerciseHistory, exerciseNames, muscleSetCounts } from '../../lib/fitness/stats';
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, type ChartConfig } from '../ui/chart';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { Pager } from './Pager';
 import { ACTIVITY_COLORS, HR_ZONE_COLORS, dateFormatter, formatVolume } from './theme';
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE_OPTIONS = [5, 10, 20, 50] as const;
+const PAGE_SIZE_STORAGE_KEY = 'fitness-exercise-page-size';
 const ALL = 'all';
+
+function getInitialPageSize(): number {
+  if (typeof window === 'undefined') return 10;
+  const stored = Number(window.localStorage.getItem(PAGE_SIZE_STORAGE_KEY));
+  return (PAGE_SIZE_OPTIONS as readonly number[]).includes(stored) ? stored : 10;
+}
+
+interface WeightGroup {
+  weightKg: number;
+  reps: number[];
+}
+
+/**
+ * Collapses consecutive sets at the same weight into a single visual pill.
+ * Keeps order intact so warmup → working → drop-set structure stays visible.
+ */
+function groupConsecutiveByWeight(sets: WorkoutSet[]): WeightGroup[] {
+  const groups: WeightGroup[] = [];
+  for (const s of sets) {
+    const prev = groups[groups.length - 1];
+    if (prev && prev.weightKg === s.weightKg) {
+      prev.reps.push(s.reps);
+    } else {
+      groups.push({ weightKg: s.weightKg, reps: [s.reps] });
+    }
+  }
+  return groups;
+}
+
+function formatGroupReps(reps: number[], locale: 'en' | 'zh' | 'ja'): string {
+  if (reps.length === 1) return `× ${reps[0]}`;
+  const allSame = reps.every((r) => r === reps[0]);
+  if (allSame) {
+    const unit = locale === 'zh' ? `${reps.length}组` : locale === 'ja' ? `${reps.length}セット` : `${reps.length} sets`;
+    return `× ${reps[0]} (${unit})`;
+  }
+  return `× ${reps.join(' / ')}`;
+}
 
 export function ExerciseHistory({ workouts }: { workouts: Workout[] }) {
   const { t, locale } = useI18n();
@@ -19,6 +57,15 @@ export function ExerciseHistory({ workouts }: { workouts: Workout[] }) {
   const [muscle, setMuscle] = useState<string>(ALL);
   const [picked, setPicked] = useState<string | null>(null);
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSizeState] = useState<number>(getInitialPageSize);
+
+  const setPageSize = (next: number) => {
+    setPageSizeState(next);
+    setPage(1);
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(PAGE_SIZE_STORAGE_KEY, String(next));
+    }
+  };
 
   const muscles = useMemo(() => muscleSetCounts(workouts).map((x) => x.muscle), [workouts]);
   const names = useMemo(() => {
@@ -48,8 +95,9 @@ export function ExerciseHistory({ workouts }: { workouts: Workout[] }) {
     est1rm: { label: t.fitness.chart.est1rm, color: HR_ZONE_COLORS[3] },
     volume: { label: t.fitness.chart.volume, color: ACTIVITY_COLORS.stairs },
   };
-  const pageCount = Math.max(1, Math.ceil(sessions.length / PAGE_SIZE));
+  const pageCount = Math.max(1, Math.ceil(sessions.length / pageSize));
   const current = Math.min(page, pageCount);
+  const visibleSessions = sessions.slice((current - 1) * pageSize, current * pageSize);
 
   return (
     <div className="flex flex-col gap-5">
@@ -92,36 +140,80 @@ export function ExerciseHistory({ workouts }: { workouts: Workout[] }) {
         </ComposedChart>
       </ChartContainer>
 
-      <div className="overflow-x-auto">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{e.date}</TableHead>
-              <TableHead>{e.sets}</TableHead>
-              <TableHead className="text-right">{e.topSet}</TableHead>
-              <TableHead className="text-right">{t.fitness.chart.volume}</TableHead>
-              <TableHead className="text-right">{t.fitness.chart.est1rm}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {sessions.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE).map((s) => {
-              const top = s.sets.reduce((a, b) => (b.weightKg > a.weightKg || (b.weightKg === a.weightKg && b.reps > a.reps) ? b : a));
-              return (
-                <TableRow key={s.workoutId}>
-                  <TableCell className="tabular-nums whitespace-nowrap">{fmtDate(s.date)}</TableCell>
-                  <TableCell className="tabular-nums whitespace-normal min-w-48" style={{ color: 'var(--muted-foreground)' }}>
-                    {s.sets.map((x) => `${x.weightKg}×${x.reps}`).join(' · ')}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums whitespace-nowrap">{top.weightKg} kg × {top.reps}</TableCell>
-                  <TableCell className="text-right tabular-nums">{Math.round(s.volume).toLocaleString()}</TableCell>
-                  <TableCell className="text-right tabular-nums">{Math.round(s.est1rm)}</TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
+      <div className="flex flex-col gap-2.5">
+        {visibleSessions.map((s) => {
+          const top = s.sets.reduce((a, b) => (b.weightKg > a.weightKg || (b.weightKg === a.weightKg && b.reps > a.reps) ? b : a));
+          const groups = groupConsecutiveByWeight(s.sets);
+
+          return (
+            <div
+              key={s.workoutId}
+              className="rounded-xl border px-3.5 py-3 flex flex-col gap-2.5"
+              style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
+            >
+              {/* Top row: Date + summary metrics */}
+              <div className="flex items-center justify-between gap-x-4 gap-y-1 flex-wrap">
+                <span className="text-sm font-medium tabular-nums" style={{ color: 'var(--foreground)' }}>
+                  {fmtDate(s.date)}
+                </span>
+                <div className="flex items-center gap-x-4 gap-y-1 flex-wrap text-xs tabular-nums">
+                  <span>
+                    <span style={{ color: 'var(--muted-foreground)' }}>{e.topSet} </span>
+                    <span className="font-medium" style={{ color: 'var(--foreground)' }}>
+                      {top.weightKg} kg × {top.reps}
+                    </span>
+                  </span>
+                  <span>
+                    <span style={{ color: 'var(--muted-foreground)' }}>{t.fitness.chart.volume} </span>
+                    <span style={{ color: 'var(--foreground)' }}>{Math.round(s.volume).toLocaleString()}</span>
+                  </span>
+                  <span>
+                    <span style={{ color: 'var(--muted-foreground)' }}>{t.fitness.chart.est1rm} </span>
+                    <span style={{ color: 'var(--foreground)' }}>{Math.round(s.est1rm)}</span>
+                  </span>
+                </div>
+              </div>
+
+              {/* Bottom row: Weight-grouped pills */}
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {groups.map((g, idx) => {
+                  const isTopWeight = g.weightKg === top.weightKg;
+                  return (
+                    <span
+                      key={`${g.weightKg}-${idx}`}
+                      className="inline-flex items-baseline gap-1.5 rounded-md border px-2 py-0.5 text-xs tabular-nums"
+                      style={{
+                        borderColor: isTopWeight ? 'color-mix(in srgb, var(--brand) 35%, var(--border))' : 'var(--border)',
+                        backgroundColor: isTopWeight ? 'var(--brand-soft)' : 'color-mix(in srgb, var(--muted) 50%, transparent)',
+                      }}
+                    >
+                      <span
+                        className="font-medium"
+                        style={{ color: isTopWeight ? 'var(--brand)' : 'var(--foreground)' }}
+                      >
+                        {g.weightKg} kg
+                      </span>
+                      <span style={{ color: 'var(--muted-foreground)' }}>
+                        {formatGroupReps(g.reps, locale)}
+                      </span>
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
       </div>
-      <Pager page={current} pageCount={pageCount} onChange={setPage} />
+
+      <Pager
+        page={current}
+        pageCount={pageCount}
+        onChange={setPage}
+        pageSize={pageSize}
+        pageSizeOptions={PAGE_SIZE_OPTIONS}
+        onPageSizeChange={setPageSize}
+        totalItems={sessions.length}
+      />
     </div>
   );
 }
