@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useLocation } from 'react-router';
 import { Sparkles, List } from 'lucide-react';
 import { ImpactView } from '../components/life/ImpactView';
 import { Timeline } from '../components/life/Timeline';
@@ -19,6 +20,7 @@ function getInitialView(): ViewMode {
 
 export function LifePage() {
   const { t } = useI18n();
+  const { hash } = useLocation();
   const [view, setViewState] = useState<ViewMode>(getInitialView);
   const entries = useMemo(
     () => lifeEvents.map((event) => ({ ...event, description: lifeBodies[event.id] })),
@@ -28,9 +30,9 @@ export function LifePage() {
   useDocumentTitle(t.life.title);
 
   useEffect(() => {
-    if (!window.location.hash) return;
-    document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
-  }, []);
+    if (!hash) return;
+    document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [hash]);
 
   const setView = (v: ViewMode) => {
     setViewState(v);
