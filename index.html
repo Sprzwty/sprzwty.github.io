@@ -44,7 +44,7 @@
           }
           var path = location.pathname;
           if (path.length > 1 && path.charAt(path.length - 1) === "/") {
-            history.replaceState(null, "", path.slice(0, -1) + location.search);
+            history.replaceState(null, "", path.slice(0, -1) + location.search + location.hash);
           }
         })();
       </script>
