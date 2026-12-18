@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router';
-import { PenLine, Menu, X } from 'lucide-react';
+import { PenLine, Menu, X, Settings } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { useState } from 'react';
 import { SearchBar } from './SearchBar';
 import { AccentColorPicker } from './AccentColorPicker';
@@ -57,7 +58,20 @@ export function TopNav() {
         {/* Right-side controls */}
         <div className="flex items-center gap-1">
           <SearchBar />
-          <AccentColorPicker />
+          <Popover>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                aria-label={t.nav.settings}
+                className="inline-flex items-center justify-center size-9 rounded-md transition-colors hover:bg-accent"
+              >
+                <Settings className="size-4 text-foreground" />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-auto p-4">
+              <AccentColorPicker />
+            </PopoverContent>
+          </Popover>
           <ModeToggle />
           <div className="hidden sm:flex">
             <LanguageSwitcher />

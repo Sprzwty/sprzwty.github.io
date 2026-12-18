@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
@@ -6,7 +6,8 @@ import rehypeKatex from 'rehype-katex';
 import rehypeHighlight from 'rehype-highlight';
 import { Check, Copy, ExternalLink } from 'lucide-react';
 import { ImageWithFallback } from '../figma/ImageWithFallback';
-import { useI18n, localeSerifFontFamily, localeReadingLetterSpacing } from '../../context/i18n';
+import { useI18n, localeSerifFontFamily, localeReadingLetterSpacing, ensureCjkFont } from '../../context/i18n';
+import { contentLanguage } from '../../lib/localized';
 import { normalizeNotionMarkdown, remarkNotionCallout, remarkNotionHtml } from '../../lib/remarkNotion';
 import { slugifyHeading } from '../../lib/headings';
 import 'katex/dist/katex.min.css';
@@ -16,7 +17,6 @@ import '../../../styles/code-highlight.css';
 const MONO_STACK = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
 
 const REHYPE_HIGHLIGHT_OPTIONS = {
-  detect: true,
   aliases: {
     shell: 'bash',
     sh: 'bash',
@@ -84,12 +84,28 @@ function formatLangLabel(lang: string): string {
   return LANG_LABELS[key] ?? lang.charAt(0).toUpperCase() + lang.slice(1);
 }
 
+const MARKDOWN_PREVIEW_LANGS = new Set(['markdown', 'md', 'mdx']);
+
 function extractLang(className?: string): string | null {
   if (!className) {
     return null;
   }
   const match = /language-([^\s]+)/.exec(className);
-  return match?.[1] ?? null;
+  return match?.[1]?.toLowerCase() ?? null;
+}
+
+/**
+ * Render a code block as Markdown when Notion labeled it Markdown, or when it has no language
+ * and the body is a heading plus prose. An explicit language such as Shell stays source code.
+ */
+function shouldPreviewMarkdown(lang: string | null, source: string): boolean {
+  if (lang && MARKDOWN_PREVIEW_LANGS.has(lang)) {
+    return true;
+  }
+  if (lang && lang !== 'plaintext') {
+    return false;
+  }
+  return source.trim().length > 80 && /^#{1,6}\s+\S/m.test(source);
 }
 
 // Minimal hast shapes for inspecting a paragraph's children.
@@ -203,7 +219,14 @@ function textFromChildren(children: ReactNode): string {
 
 export function MarkdownContent({ content, className }: MarkdownContentProps) {
   const { locale } = useI18n();
+  const lang = contentLanguage(content);
+  const cjk = lang === 'zh-CN' || lang === 'ja';
   const headingCounts = new Map<string, number>();
+
+  useEffect(() => {
+    if (lang === 'zh-CN') ensureCjkFont('zh');
+    if (lang === 'ja') ensureCjkFont('ja');
+  }, [lang]);
 
   const nextHeadingId = (children: ReactNode): string => {
     const base = slugifyHeading(textFromChildren(children));
@@ -214,8 +237,12 @@ export function MarkdownContent({ content, className }: MarkdownContentProps) {
 
   return (
     <div
+      lang={lang}
       className={`markdown-content ${className ?? ''}`}
-      style={{ fontFamily: localeSerifFontFamily[locale], letterSpacing: localeReadingLetterSpacing[locale] }}
+      style={{
+        fontFamily: lang === 'zh-CN' ? localeSerifFontFamily.zh : lang === 'ja' ? localeSerifFontFamily.ja : localeSerifFontFamily[locale],
+        letterSpacing: cjk ? '0.05em' : localeReadingLetterSpacing[locale],
+      }}
     >
       <ReactMarkdown
         remarkPlugins={[remarkGfm, remarkMath, remarkNotionHtml, remarkNotionCallout]}
@@ -274,7 +301,7 @@ export function MarkdownContent({ content, className }: MarkdownContentProps) {
             ) : null,
           blockquote: ({ children }) => (
             <blockquote
-              className="pl-5 pr-4 py-2.5 mb-5 last:mb-0 italic rounded-r-lg"
+              className={`pl-5 pr-4 py-2.5 mb-5 last:mb-0 rounded-r-lg ${cjk ? 'not-italic' : 'italic'}`}
               style={{
                 borderLeft: '3px solid var(--brand)',
                 backgroundColor: 'color-mix(in srgb, var(--brand) 6%, transparent)',
@@ -316,6 +343,10 @@ export function MarkdownContent({ content, className }: MarkdownContentProps) {
           pre: ({ children }) => <>{children}</>,
           code: ({ className: codeClassName, children, ...props }) => {
             const isBlock = codeClassName?.includes('hljs') ?? false;
+            const source = textFromChildren(children).replace(/\n$/, '');
+            if (isBlock && shouldPreviewMarkdown(extractLang(codeClassName), source)) {
+              return <MarkdownContent content={source} />;
+            }
             if (isBlock) {
               return <CodeBlock className={codeClassName}>{children}</CodeBlock>;
             }

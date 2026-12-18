@@ -5,24 +5,41 @@ export type Locale = 'en' | 'zh' | 'ja';
 
 const LOCALE_STORAGE_KEY = 'locale';
 
+function localeFromTag(tag: string): Locale | null {
+  const value = tag.toLowerCase();
+  if (value.startsWith('zh')) return 'zh';
+  if (value.startsWith('ja')) return 'ja';
+  if (value.startsWith('en')) return 'en';
+  return null;
+}
+
+/** First visit follows the browser language list. Later visits use the saved choice. */
 function getInitialLocale(): Locale {
-  if (typeof window === 'undefined') return 'en';
+  if (typeof window === 'undefined') return 'zh';
   const stored = window.localStorage.getItem(LOCALE_STORAGE_KEY);
-  return stored === 'en' || stored === 'zh' || stored === 'ja' ? stored : 'en';
+  if (stored === 'en' || stored === 'zh' || stored === 'ja') return stored;
+  const tags = window.navigator.languages?.length
+    ? window.navigator.languages
+    : [window.navigator.language];
+  for (const tag of tags) {
+    const match = localeFromTag(tag);
+    if (match) return match;
+  }
+  return 'zh';
 }
 
 export interface Translations {
-  nav: { home: string; articles: string; life: string; about: string; contact: string; search: string; searchPlaceholder: string };
+  nav: { home: string; articles: string; life: string; about: string; contact: string; search: string; searchPlaceholder: string; settings: string; backToTop: string };
   hero: { badge: string; title: string; subtitle: string };
-  home: { featured: string; latest: string; viewAll: string };
+  home: { featured: string; latest: string; viewAll: string; recentLife: string };
   articles: { title: string; subtitle: (count: number) => string; all: string; empty: string };
   postDetail: { back: string; notFound: string; toc: string; prev: string; next: string; chineseOnlyNotice: string; switchToChinese: string };
   about: { role: string; bio1: string; bio2: string; bio3: string; recentWriting: string; viewAll: string };
   contact: { title: string; subtitle: string; email: string; responseTime: string; responseTimeValue: string; openTo: string; openToValue: string; send: string; newsletterTitle: string; newsletterDesc: string; emailPlaceholder: string; subscribe: string; subscribed: string; newsletterMaintenance: string; invalidEmail: string };
   footer: { tagline: string; navigation: string; follow: string; rss: string; copyright: string };
   notFound: { title: string; desc: string; goHome: string };
-  search: { noResults: string };
-  life: { title: string; subtitle: string; views: { impact: string; normal: string }; entryCount: (n: number) => string; expand: string; collapse: string };
+  search: { noResults: string; articles: string; life: string };
+  life: { title: string; subtitle: string; views: { impact: string; normal: string }; entryCount: (n: number) => string; expand: string; collapse: string; heatmap: string; less: string; more: string };
   diary: { empty: string };
   fitness: FitnessTranslations;
   readMore: string;
@@ -48,17 +65,17 @@ export interface Translations {
 }
 
 const en: Translations = {
-  nav: { home: 'Home', articles: 'Articles', life: 'Life', about: 'About', contact: 'Contact', search: 'Search', searchPlaceholder: 'Search articles…' },
-  hero: { badge: 'Personal Blog', title: 'Ideas Worth Sharing', subtitle: 'Notes on AI research, engineering, and life — written in Notion, published automatically.' },
-  home: { featured: 'Featured Post', latest: 'Latest Articles', viewAll: 'View All Articles' },
+  nav: { home: 'Home', articles: 'Articles', life: 'Life', about: 'About', contact: 'Contact', search: 'Search', searchPlaceholder: 'Search articles and diary…', settings: 'Settings', backToTop: 'Back to top' },
+  hero: { badge: 'Personal Blog', title: 'Ideas Worth Sharing', subtitle: 'Notes on engineering and everyday life — written in Notion, published automatically.' },
+  home: { featured: 'Featured', latest: 'Latest Articles', viewAll: 'View All Articles', recentLife: 'Recent life' },
   articles: { title: 'All Articles', subtitle: (n) => `${n} articles on engineering, thoughts, and everyday life.`, all: 'All', empty: 'No articles in this category yet.' },
-  postDetail: { back: '← Back to Articles', notFound: 'Post not found', toc: 'On this page', prev: 'Previous', next: 'Next', chineseOnlyNotice: 'This article is currently only available in Chinese.', switchToChinese: 'Switch to Chinese (中文)' },
-  about: { role: 'AI Researcher · JAIST Master\'s Student', bio1: 'Hi, I\'m Wang Tongyu — a master\'s student at JAIST researching trustworthy AI, knowledge representation, and description-logic learning.', bio2: 'This blog is where I write up research notes, engineering learnings, and the occasional life update. All of it is written in Notion and synced here automatically.', bio3: 'Outside of research, you\'ll usually find me tinkering with side projects or exploring somewhere new.', recentWriting: 'My Recent Writing', viewAll: 'View All Articles →' },
-  contact: { title: 'Get in Touch', subtitle: 'Have a question, a collaboration idea, or just want to say hello? I\'d love to hear from you.', email: 'Email', responseTime: 'Response Time', responseTimeValue: 'Usually within 2–3 business days', openTo: 'What I\'m open to', openToValue: 'Research discussions, collaboration ideas, and reader questions.', send: 'Send an Email', newsletterTitle: 'Subscribe to the newsletter', newsletterDesc: 'Get new articles delivered to your inbox. No spam, unsubscribe anytime.', emailPlaceholder: 'you@example.com', subscribe: 'Subscribe', subscribed: 'Thanks for subscribing!', newsletterMaintenance: 'Newsletter service is currently under maintenance — coming soon! In the meantime, feel free to follow via RSS.', invalidEmail: 'Please enter a valid email address.' },
-  footer: { tagline: 'Notes on AI research, engineering, and everyday life.', navigation: 'Navigation', follow: 'Follow Along', rss: 'RSS Feed', copyright: '© 2026 Wang Tongyu. All rights reserved.' },
+  postDetail: { back: '← Back to Articles', notFound: 'Post not found', toc: 'On this page', prev: 'Newer', next: 'Older', chineseOnlyNotice: 'This article is currently only available in Chinese.', switchToChinese: 'Switch to Chinese (中文)' },
+  about: { role: 'Software engineer', bio1: 'I\'m Tongyu, a software engineer. This is where I keep engineering notes, things I\'m learning, and some of my life.', bio2: 'This site runs on a Notion workflow. Everything is written in Notion, then deployed here automatically.', bio3: 'I left research after graduation, and I now work in Japan. In my spare time I build small projects (including this site) or go outside. I like 🚶‍♂️, 🧗, 🚲, and ⛺️, so I 🏋️‍♀️ five times a week to keep enjoying them. I also like exploring the city for ☕️, 🍸, 🍨, and 🎶.', recentWriting: 'My Recent Writing', viewAll: 'View All Articles →' },
+  contact: { title: 'Get in Touch', subtitle: 'Have a question, or just want to say hello? I\'d love to hear from you.', email: 'Email', responseTime: 'Response Time', responseTimeValue: 'Usually within 2–3 business days', openTo: 'What I\'m open to', openToValue: 'Engineering questions, notes, and a hello.', send: 'Send an Email', newsletterTitle: 'Subscribe via RSS', newsletterDesc: 'New writing shows up in your reader. No account and no mailing list.', emailPlaceholder: 'you@example.com', subscribe: 'Open the feed', subscribed: 'Thanks for subscribing!', newsletterMaintenance: 'Newsletter service is currently under maintenance — coming soon! In the meantime, feel free to follow via RSS.', invalidEmail: 'Please enter a valid email address.' },
+  footer: { tagline: 'Notes on engineering and everyday life.', navigation: 'Navigation', follow: 'Follow Along', rss: 'RSS Feed', copyright: '© 2026 Wang Tongyu. All rights reserved.' },
   notFound: { title: 'Page not found', desc: 'The page you\'re looking for doesn\'t exist or has been moved.', goHome: 'Go Home' },
-  search: { noResults: 'No results found.' },
-  life: { title: 'My Life', subtitle: 'A timeline of moments, milestones, and memories.', views: { impact: 'Impact', normal: 'Normal' }, entryCount: (n) => `${n} ${n === 1 ? 'entry' : 'entries'}`, expand: 'Read more', collapse: 'Show less' },
+  search: { noResults: 'No results found.', articles: 'Articles', life: 'Life' },
+  life: { title: 'My Life', subtitle: 'A timeline of moments, milestones, and memories.', views: { impact: 'Impact', normal: 'Normal' }, entryCount: (n) => `${n} ${n === 1 ? 'entry' : 'entries'}`, expand: 'Read more', collapse: 'Show less', heatmap: 'A year of entries', less: 'Less', more: 'More' },
   diary: { empty: 'No entries yet.' },
   fitness: fitnessEn,
   readMore: 'Read Article →',
@@ -84,17 +101,17 @@ const en: Translations = {
 };
 
 const zh: Translations = {
-  nav: { home: '首页', articles: '文章', life: '生活', about: '关于', contact: '联系', search: '搜索', searchPlaceholder: '搜索文章…' },
-  hero: { badge: '个人博客', title: '值得分享的想法', subtitle: '关于 AI 研究、工程与生活的记录——在 Notion 中写作，自动发布。' },
-  home: { featured: '精选文章', latest: '最新文章', viewAll: '查看全部文章' },
+  nav: { home: '首页', articles: '文章', life: '生活', about: '关于', contact: '联系', search: '搜索', searchPlaceholder: '搜索文章和日记…', settings: '设置', backToTop: '回到顶部' },
+  hero: { badge: '个人博客', title: '值得分享的想法', subtitle: '关于工程与生活的记录——在 Notion 中写作，自动发布。' },
+  home: { featured: '精选', latest: '最新文章', viewAll: '查看全部文章', recentLife: '最近的生活' },
   articles: { title: '全部文章', subtitle: (n) => `共 ${n} 篇关于技术、思考与生活的文章。`, all: '全部', empty: '该分类暂无文章。' },
-  postDetail: { back: '← 返回文章列表', notFound: '文章未找到', toc: '目录', prev: '上一篇', next: '下一篇', chineseOnlyNotice: '本文目前仅提供中文版本。', switchToChinese: '切换至中文界面' },
-  about: { role: 'AI 研究者 · JAIST 硕士生', bio1: '你好，我是王童语 —— JAIST 的硕士研究生，研究方向为可信赖人工智能、知识表示与描述逻辑学习。', bio2: '这个博客用来记录研究笔记、工程实践与生活点滴。全部内容都在 Notion 中撰写，并自动同步到这里。', bio3: '研究之外，我通常在折腾一些个人项目，或者探索没去过的地方。', recentWriting: '我的近期文章', viewAll: '查看全部文章 →' },
-  contact: { title: '联系我', subtitle: '有问题、合作想法，或者只是想打个招呼？我很乐意收到你的消息。', email: '邮件', responseTime: '回复时间', responseTimeValue: '通常在 2–3 个工作日内', openTo: '开放合作', openToValue: '研究交流、合作想法及读者问题。', send: '发送邮件', newsletterTitle: '订阅新闻邮件', newsletterDesc: '新文章将直接送达你的邮箱。绝无垃圾邮件，可随时退订。', emailPlaceholder: 'you@example.com', subscribe: '订阅', subscribed: '感谢订阅！', newsletterMaintenance: '邮件订阅功能正在维护建设中，敬请期待！目前欢迎通过页脚的 RSS 订阅更新。', invalidEmail: '请输入有效的邮箱地址。' },
-  footer: { tagline: '记录 AI 研究、工程实践与日常生活。', navigation: '导航', follow: '关注我', rss: 'RSS 订阅', copyright: '© 2026 Wang Tongyu 版权所有。' },
+  postDetail: { back: '← 返回文章列表', notFound: '文章未找到', toc: '目录', prev: '较新', next: '较旧', chineseOnlyNotice: '本文目前仅提供中文版本。', switchToChinese: '切换至中文界面' },
+  about: { role: '软件工程师', bio1: '我是Tongyu，一名软件工程师。这里记录工程笔记、正在学的东西，以及一部分我的生活。', bio2: '这个网站用的是notion工作流，所有的创作都是在notion上完成之后自动部署到网站上。', bio3: '毕业之后就不做研究了，现在在日本工作。空下来会做些自己的小项目（包括这个），或者出去走走（我喜欢🚶‍♂️，🧗,🚲和⛺️这类户外活动，为了享受这些活动所以一周去五次🏋️‍♀️。也喜欢在城市里探索☕️，🍸，🍨和🎶）。', recentWriting: '我的近期文章', viewAll: '查看全部文章 →' },
+  contact: { title: '联系我', subtitle: '有问题，或者只是想打个招呼？我很乐意收到你的消息。', email: '邮件', responseTime: '回复时间', responseTimeValue: '通常在 2–3 个工作日内', openTo: '想聊的事', openToValue: '工程上的问题、笔记，或者只是打个招呼。', send: '发送邮件', newsletterTitle: '通过 RSS 订阅', newsletterDesc: '新文章会出现在你的阅读器里，不需要邮箱。', emailPlaceholder: 'you@example.com', subscribe: '打开订阅源', subscribed: '感谢订阅！', newsletterMaintenance: '邮件订阅功能正在维护建设中，敬请期待！目前欢迎通过页脚的 RSS 订阅更新。', invalidEmail: '请输入有效的邮箱地址。' },
+  footer: { tagline: '记录工程与日常生活。', navigation: '导航', follow: '关注我', rss: 'RSS 订阅', copyright: '© 2026 Wang Tongyu 版权所有。' },
   notFound: { title: '页面未找到', desc: '您访问的页面不存在或已被移动。', goHome: '返回首页' },
-  search: { noResults: '未找到相关结果。' },
-  life: { title: '我的生活', subtitle: '记录时光里的每一个片刻与里程碑。', views: { impact: '大图', normal: '时间轴' }, entryCount: (n) => `${n} 篇`, expand: '展开全文', collapse: '收起' },
+  search: { noResults: '未找到相关结果。', articles: '文章', life: '生活' },
+  life: { title: '我的生活', subtitle: '记录时光里的每一个片刻与里程碑。', views: { impact: '大图', normal: '时间轴' }, entryCount: (n) => `${n} 篇`, expand: '展开全文', collapse: '收起', heatmap: '这一年的记录', less: '少', more: '多' },
   diary: { empty: '暂无日记条目。' },
   fitness: fitnessZh,
   readMore: '阅读全文 →',
@@ -120,17 +137,17 @@ const zh: Translations = {
 };
 
 const ja: Translations = {
-  nav: { home: 'ホーム', articles: '記事', life: '人生', about: 'について', contact: 'お問い合わせ', search: '検索', searchPlaceholder: '記事を検索…' },
-  hero: { badge: 'パーソナルブログ', title: '共有する価値のあるアイデア', subtitle: 'AI 研究、エンジニアリング、生活についての記録。Notion で執筆し、自動的に公開されます。' },
-  home: { featured: '注目の記事', latest: '最新の記事', viewAll: 'すべての記事を見る' },
+  nav: { home: 'ホーム', articles: '記事', life: '人生', about: 'について', contact: 'お問い合わせ', search: '検索', searchPlaceholder: '記事と日記を検索…', settings: '設定', backToTop: '先頭へ戻る' },
+  hero: { badge: 'パーソナルブログ', title: '共有する価値のあるアイデア', subtitle: 'エンジニアリングと生活についての記録。Notion で執筆し、自動的に公開されます。' },
+  home: { featured: '注目', latest: '最新の記事', viewAll: 'すべての記事を見る', recentLife: '最近の生活' },
   articles: { title: 'すべての記事', subtitle: (n) => `技術、思考、日々の生活についての ${n} 本の記事。`, all: 'すべて', empty: 'このカテゴリにはまだ記事がありません。' },
-  postDetail: { back: '← 記事一覧に戻る', notFound: '記事が見つかりません', toc: '目次', prev: '前の記事', next: '次の記事', chineseOnlyNotice: 'この記事は現在中国語版のみ公開されています。', switchToChinese: '中国語表示に切り替える（中文）' },
-  about: { role: 'AI 研究者 · JAIST 修士課程学生', bio1: 'こんにちは、王童語（Wang Tongyu）です。JAIST の修士課程で、信頼できる AI・知識表現・記述論理学習について研究しています。', bio2: 'このブログでは研究ノート、エンジニアリングの学び、日々の記録を書いています。すべて Notion で執筆し、自動的にここへ同期されます。', bio3: '研究以外の時間は、個人プロジェクトをいじったり、新しい場所を探索したりしています。', recentWriting: '最近の記事', viewAll: 'すべての記事を見る →' },
-  contact: { title: 'お問い合わせ', subtitle: '質問、コラボレーションのアイデア、またはただのご挨拶でも、ぜひご連絡ください。', email: 'メール', responseTime: '返信時間', responseTimeValue: '通常 2〜3 営業日以内', openTo: '受け付けていること', openToValue: '研究に関する議論、共同研究のご相談、読者からの質問。', send: 'メールを送る', newsletterTitle: 'ニュースレターを購読', newsletterDesc: '新着記事をメールでお届けします。スパムなし、いつでも解除できます。', emailPlaceholder: 'you@example.com', subscribe: '購読する', subscribed: 'ご購読ありがとうございます！', newsletterMaintenance: 'ニュースレター機能は現在メンテナンス中です。公開までもうしばらくお待ちください（RSS 購読はご利用いただけます）。', invalidEmail: '有効なメールアドレスを入力してください。' },
-  footer: { tagline: 'AI 研究、エンジニアリング、日々の生活についての記録。', navigation: 'ナビゲーション', follow: 'フォロー', rss: 'RSS フィード', copyright: '© 2026 Wang Tongyu. All rights reserved.' },
+  postDetail: { back: '← 記事一覧に戻る', notFound: '記事が見つかりません', toc: '目次', prev: '新しい記事', next: '古い記事', chineseOnlyNotice: 'この記事は現在中国語版のみ公開されています。', switchToChinese: '中国語表示に切り替える（中文）' },
+  about: { role: 'ソフトウェアエンジニア', bio1: 'Tongyu です。ソフトウェアエンジニアとして、エンジニアリングのメモ、今学んでいること、そして生活の一部をここに残しています。', bio2: 'このサイトは Notion のワークフローで動いています。文章はすべて Notion で書いてから、自動でサイトにデプロイされます。', bio3: '卒業してからは研究をしておらず、今は日本で働いています。時間が空くと、このサイトを含む小さなプロジェクトを作るか、外に出かけます（🚶‍♂️、🧗、🚲、⛺️が好きで、これらを楽しむために週5回🏋️‍♀️しています。街で☕️、🍸、🍨、🎶を探すのも好きです）。', recentWriting: '最近の記事', viewAll: 'すべての記事を見る →' },
+  contact: { title: 'お問い合わせ', subtitle: '質問でも、ただのご挨拶でも、ぜひご連絡ください。', email: 'メール', responseTime: '返信時間', responseTimeValue: '通常 2〜3 営業日以内', openTo: '受け付けていること', openToValue: 'エンジニアリングの質問、ノート、あるいは挨拶。', send: 'メールを送る', newsletterTitle: 'RSS で購読', newsletterDesc: '新しい文章はリーダーに届きます。メールアドレスは要りません。', emailPlaceholder: 'you@example.com', subscribe: 'フィードを開く', subscribed: 'ご購読ありがとうございます！', newsletterMaintenance: 'ニュースレター機能は現在メンテナンス中です。公開までもうしばらくお待ちください（RSS 購読はご利用いただけます）。', invalidEmail: '有効なメールアドレスを入力してください。' },
+  footer: { tagline: 'エンジニアリングと日々の生活についての記録。', navigation: 'ナビゲーション', follow: 'フォロー', rss: 'RSS フィード', copyright: '© 2026 Wang Tongyu. All rights reserved.' },
   notFound: { title: 'ページが見つかりません', desc: 'お探しのページは存在しないか、移動されました。', goHome: 'ホームへ戻る' },
-  search: { noResults: '結果が見つかりませんでした。' },
-  life: { title: '私の人生', subtitle: '瞬間、マイルストーン、思い出のタイムライン。', views: { impact: 'インパクト', normal: '通常' }, entryCount: (n) => `${n} 件`, expand: '続きを読む', collapse: '閉じる' },
+  search: { noResults: '結果が見つかりませんでした。', articles: '記事', life: '日記' },
+  life: { title: '私の人生', subtitle: '瞬間、マイルストーン、思い出のタイムライン。', views: { impact: 'インパクト', normal: '通常' }, entryCount: (n) => `${n} 件`, expand: '続きを読む', collapse: '閉じる', heatmap: 'この一年の記録', less: '少', more: '多' },
   diary: { empty: 'まだエントリがありません。' },
   fitness: fitnessJa,
   readMore: '記事を読む →',
@@ -194,6 +211,20 @@ const CJK_FONT_HREF: Record<Locale, string | null> = {
   ja: 'https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@400;500;600;700&display=swap',
 };
 
+/** Google Fonts serves Noto CJK by unicode-range, so this only downloads glyphs that are used. */
+export function ensureCjkFont(locale: 'zh' | 'ja') {
+  if (typeof document === 'undefined') return;
+  const href = CJK_FONT_HREF[locale];
+  if (!href) return;
+  const id = `cjk-font-${locale}`;
+  if (document.getElementById(id)) return;
+  const link = document.createElement('link');
+  link.id = id;
+  link.rel = 'stylesheet';
+  link.href = href;
+  document.head.appendChild(link);
+}
+
 interface I18nContextValue {
   locale: Locale;
   setLocale: (l: Locale) => void;
@@ -217,17 +248,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     document.documentElement.lang = LOCALE_HTML_LANG[locale];
   }, [locale]);
 
-  // Lazily load the heavy CJK webfont only when a CJK locale is selected
   useEffect(() => {
-    const href = CJK_FONT_HREF[locale];
-    if (!href) return;
-    const id = `cjk-font-${locale}`;
-    if (document.getElementById(id)) return;
-    const link = document.createElement('link');
-    link.id = id;
-    link.rel = 'stylesheet';
-    link.href = href;
-    document.head.appendChild(link);
+    if (locale === 'zh' || locale === 'ja') ensureCjkFont(locale);
   }, [locale]);
 
   return (
