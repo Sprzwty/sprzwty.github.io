@@ -3,8 +3,9 @@ import { useParams, Link } from 'react-router';
 import { ArrowLeft, ArrowRight, Languages } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Separator } from '../components/ui/separator';
-import { ImageWithFallback } from '../components/figma/ImageWithFallback';
 import { CategoryBadge } from '../components/blog/CategoryBadge';
+import { PostCover } from '../components/blog/PostCover';
+import { ReadingProgress } from '../components/blog/ReadingChrome';
 import { AuthorMeta } from '../components/blog/AuthorMeta';
 import { TableOfContents } from '../components/blog/TableOfContents';
 import { SelectionQuoteBar } from '../components/blog/SelectionQuoteBar';
@@ -12,8 +13,9 @@ import { Comments } from '../components/blog/Comments';
 import { MarkdownContent } from '../components/shared/MarkdownContent';
 import { siteConfig } from '../config/site';
 import { posts } from '../data/posts';
+import { postBodies } from '../data/post-bodies';
 import { useI18n } from '../context/i18n';
-import { isChineseOnlyFallback, pick } from '../lib/localized';
+import { displayTitle, isChineseOnlyFallback, pick } from '../lib/localized';
 import { extractHeadings } from '../lib/headings';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 
@@ -23,14 +25,15 @@ export function PostDetailPage() {
   const postIndex = posts.findIndex((p) => p.slug === slug);
   const post = postIndex >= 0 ? posts[postIndex] : undefined;
 
-  const title = post ? pick(post.title, locale) : t.postDetail.notFound;
+  const localizedBody = post ? postBodies[post.slug] ?? { en: '' } : { en: '' };
+  const title = post ? displayTitle(post.title, locale) : t.postDetail.notFound;
   const excerpt = post ? pick(post.excerpt, locale) : undefined;
-  const body = post ? pick(post.body, locale) : '';
+  const body = post ? pick(localizedBody, locale) : '';
 
   useDocumentTitle(title, excerpt);
 
   const headings = useMemo(() => extractHeadings(body), [body]);
-  const showChineseNotice = post ? isChineseOnlyFallback(post.body, locale) : false;
+  const showChineseNotice = post ? isChineseOnlyFallback(localizedBody, locale) : false;
 
   if (!post) {
     return (
@@ -48,6 +51,7 @@ export function PostDetailPage() {
 
   return (
     <article className="site-container-editorial py-12 sm:py-16 lg:py-20">
+      <ReadingProgress />
       <header className="flex flex-col gap-4 mb-8 lg:mb-10">
         <CategoryBadge category={post.category} />
         <h1
@@ -80,17 +84,13 @@ export function PostDetailPage() {
       )}
 
       <div className="rounded-xl lg:rounded-2xl overflow-hidden mb-10 lg:mb-14">
-        <ImageWithFallback
-          src={post.thumbnailUrl}
-          alt={title}
-          className="w-full h-auto max-h-[75vh] object-cover block"
-        />
+        <PostCover post={post} title={title} priority className="w-full h-auto max-h-[50vh] object-cover block" />
       </div>
 
-      <div className="xl:flex xl:items-start xl:gap-12">
+      <div className="lg:flex lg:items-start lg:gap-12">
         <div className="min-w-0 flex-1">
           {headings.length >= 2 && (
-            <div className="xl:hidden">
+            <div className="lg:hidden">
               <TableOfContents headings={headings} />
             </div>
           )}
@@ -98,7 +98,7 @@ export function PostDetailPage() {
           <SelectionQuoteBar
             title={title}
             author={post.author.name}
-            url={`${siteConfig.siteUrl}/#/articles/${post.slug}`}
+            url={`${siteConfig.siteUrl}/articles/${post.slug}`}
           >
             <MarkdownContent content={body} className="text-base sm:text-[1.0625rem]" />
           </SelectionQuoteBar>
@@ -124,7 +124,7 @@ export function PostDetailPage() {
                     className="text-sm line-clamp-2"
                     style={{ color: 'var(--foreground)', fontWeight: 'var(--font-weight-medium)' }}
                   >
-                    {pick(prevPost.title, locale)}
+                    {displayTitle(prevPost.title, locale)}
                   </span>
                 </Link>
               ) : (
@@ -145,7 +145,7 @@ export function PostDetailPage() {
                     className="text-sm line-clamp-2"
                     style={{ color: 'var(--foreground)', fontWeight: 'var(--font-weight-medium)' }}
                   >
-                    {pick(nextPost.title, locale)}
+                    {displayTitle(nextPost.title, locale)}
                   </span>
                 </Link>
               )}
@@ -160,7 +160,7 @@ export function PostDetailPage() {
         </div>
 
         {headings.length >= 2 && (
-          <div className="hidden xl:block">
+          <div className="hidden lg:block">
             <TableOfContents headings={headings} />
           </div>
         )}

@@ -9,14 +9,14 @@
   --background: #ffffff;
   --foreground: oklch(0.18 0.005 260);
   --brand: #660874;
+  --primary: var(--brand);
+  --primary-foreground: #ffffff;
   --brand-soft: color-mix(in srgb, var(--brand) 14%, transparent);
   --brand-selection: color-mix(in srgb, var(--brand) 22%, transparent);
   --card: #ffffff;
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: #030213;
-  --primary-foreground: oklch(1 0 0);
   --secondary: oklch(0.95 0.0058 264.53);
   --secondary-foreground: #030213;
   --muted: #ececf0;
@@ -51,15 +51,15 @@
 .dark {
   --background: oklch(0.165 0.004 260);
   --foreground: oklch(0.92 0.004 90);
-  --brand: #F37021;
+  --brand: #E4B8EF;
+  --primary: var(--brand);
+  --primary-foreground: #2A102E;
   --brand-soft: color-mix(in srgb, var(--brand) 18%, transparent);
   --brand-selection: color-mix(in srgb, var(--brand) 34%, transparent);
   --card: oklch(0.19 0.004 260);
   --card-foreground: oklch(0.92 0.004 90);
   --popover: oklch(0.19 0.004 260);
   --popover-foreground: oklch(0.92 0.004 90);
-  --primary: oklch(0.985 0 0);
-  --primary-foreground: oklch(0.205 0 0);
   --secondary: oklch(0.269 0 0);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);
@@ -89,6 +89,8 @@
 }
 
 @theme inline {
+  --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);

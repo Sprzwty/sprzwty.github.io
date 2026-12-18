@@ -37,7 +37,7 @@ function generateRss() {
     .map((post) => {
       const title = post.title.zh || post.title.en;
       const description = post.excerpt.zh || post.excerpt.en;
-      const link = `${SITE_URL}/#/articles/${encodeURIComponent(post.slug)}`;
+      const link = `${SITE_URL}/articles/${encodeURIComponent(post.slug)}`;
       return [
         "    <item>",
         `      <title>${escapeXml(title)}</title>`,
@@ -73,15 +73,36 @@ function generateSitemap() {
     .sort()
     .pop() || new Date().toISOString().slice(0, 10);
 
+  const urls = [
+    { loc: `${SITE_URL}/`, priority: "1.0" },
+    { loc: `${SITE_URL}/articles`, priority: "0.8" },
+    { loc: `${SITE_URL}/life`, priority: "0.8" },
+    { loc: `${SITE_URL}/about`, priority: "0.5" },
+    { loc: `${SITE_URL}/contact`, priority: "0.4" },
+    ...posts.map((post) => ({
+      loc: `${SITE_URL}/articles/${encodeURIComponent(post.slug)}`,
+      priority: "0.7",
+      lastmod: post.publishedAt,
+    })),
+  ];
+
+  const body = urls
+    .map((url) =>
+      [
+        "  <url>",
+        `    <loc>${escapeXml(url.loc)}</loc>`,
+        `    <lastmod>${url.lastmod || latestDate}</lastmod>`,
+        "    <changefreq>weekly</changefreq>",
+        `    <priority>${url.priority}</priority>`,
+        "  </url>",
+      ].join("\n"),
+    )
+    .join("\n");
+
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-    "  <url>",
-    `    <loc>${SITE_URL}/</loc>`,
-    `    <lastmod>${latestDate}</lastmod>`,
-    "    <changefreq>weekly</changefreq>",
-    "    <priority>1.0</priority>",
-    "  </url>",
+    body,
     "</urlset>",
     "",
   ].join("\n");

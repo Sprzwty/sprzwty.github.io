@@ -1,10 +1,27 @@
-const CHART_COLORS = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)'];
+/** Fixed category colors. The same hue is used in light and dark mode. */
+const CATEGORY_COLORS: Record<string, string> = {
+  Research: '#660874',
+  Thought: '#0F6E56',
+  Experience: '#9A3412',
+  Fitness: '#1D4E89',
+  Announcement: '#854D0E',
+  Diary: '#6D28D9',
+};
 
-/** Deterministic color per free-form category name (Notion "Category" select values aren't a fixed enum). */
+const HIDDEN_CATEGORIES = new Set(['test', 'uncategorized']);
+
+/** Notebook stock photo used when a Notion page has no cover. */
+const STOCK_COVER_IDS = ['photo-1517694712202-14dd9538aa97'];
+
+export function isPublicCategory(category: string): boolean {
+  return !HIDDEN_CATEGORIES.has(category.trim().toLowerCase());
+}
+
+export function isStockCover(url: string | undefined): boolean {
+  if (!url) return true;
+  return STOCK_COVER_IDS.some((id) => url.includes(id));
+}
+
 export function colorForCategory(category: string): string {
-  let hash = 0;
-  for (let i = 0; i < category.length; i++) {
-    hash = (hash * 31 + category.charCodeAt(i)) >>> 0;
-  }
-  return CHART_COLORS[hash % CHART_COLORS.length];
+  return CATEGORY_COLORS[category] ?? '#3F3F46';
 }
