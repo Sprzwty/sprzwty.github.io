@@ -412,7 +412,8 @@ export function sanitizeTitle(title) {
 /**
  * Splits a single page's Markdown into per-language sections using explicit
  * `---LANG:EN---` / `---LANG:ZH---` / `---LANG:JA---` markers. A marker on its own
- * paragraph is the intended form; one glued to the previous paragraph is still split.
+ * paragraph is the intended form; one glued to the previous paragraph is still split,
+ * and the text before the first marker is kept.
  * Pages that don't use any markers are
  * treated as a single un-tagged block and returned entirely under `en` — content isn't
  * lost, it's just not localized yet, which keeps older un-tagged pages working as-is.
@@ -425,12 +426,23 @@ export function splitLocalizedMarkdown(markdown) {
   }
 
   const sections = {};
+  // Text before the first marker is the untagged body. A marker glued to the
+  // previous paragraph (`上周---LANG:JA---`) must keep that paragraph.
+  const lead = markdown.slice(0, matches[0].index).trim();
   for (let i = 0; i < matches.length; i++) {
     const lang = matches[i][1].toLowerCase();
     const start = matches[i].index + matches[i][0].length;
     const end = i + 1 < matches.length ? matches[i + 1].index : markdown.length;
     const text = markdown.slice(start, end).trim();
     if (text) sections[lang] = text;
+  }
+
+  if (lead) {
+    if (!sections.en || isPlaceholderCopy(sections.en)) {
+      sections.en = lead;
+    } else {
+      sections.en = `${lead}\n\n${sections.en}`;
+    }
   }
 
   // LocalizedText requires `en` as the guaranteed fallback — if the author only tagged
