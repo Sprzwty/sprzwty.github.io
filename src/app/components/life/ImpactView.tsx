@@ -6,7 +6,7 @@ import { MarkdownContent } from '../shared/MarkdownContent';
 import { CollapsibleSection } from './CollapsibleSection';
 import { ExpandToggleLabel, CollapseFooter } from './ExpandToggle';
 import { useI18n, type Locale } from '../../context/i18n';
-import { pick } from '../../lib/localized';
+import { displayTitle, pick } from '../../lib/localized';
 import { excerptFromMarkdown } from '../../lib/excerpt';
 import type { LifeEvent } from '../../data/life-events';
 
@@ -26,10 +26,10 @@ function ImpactEntry({ event, isLast }: ImpactEntryProps) {
   const { locale, t } = useI18n();
   const [open, setOpen] = useState(false);
   const { day, month } = formatMonth(event.year, event.month, event.day, locale);
-  const description = pick(event.description, locale);
+  const description = event.description ? pick(event.description, locale) : '';
 
   return (
-    <article className="group">
+    <article id={event.id} className="group scroll-mt-24">
       <div className="py-10 sm:py-14">
         {/* Toggle button holds only text — no nested links/images, so it stays valid + fully clickable. */}
         <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="block w-full text-left cursor-pointer">
@@ -49,7 +49,7 @@ function ImpactEntry({ event, isLast }: ImpactEntryProps) {
             className="text-3xl sm:text-4xl mb-3"
             style={{ color: 'var(--foreground)', fontWeight: 'var(--font-weight-medium)', lineHeight: 1.2, letterSpacing: '-0.02em' }}
           >
-            {pick(event.title, locale)}
+            {displayTitle(event.title, locale)}
           </h2>
 
           {!open && (
@@ -72,7 +72,7 @@ function ImpactEntry({ event, isLast }: ImpactEntryProps) {
 
             {event.imageUrl && (
               <div className="mt-8 rounded-2xl overflow-hidden">
-                <ImageWithFallback src={event.imageUrl} alt={pick(event.title, locale)} className="w-full h-auto max-h-[65vh] object-cover block" />
+                <ImageWithFallback src={event.imageUrl} alt={displayTitle(event.title, locale)} className="w-full h-auto max-h-[50vh] object-cover block" />
               </div>
             )}
             {open && <CollapseFooter collapseLabel={t.life.collapse} onCollapse={() => setOpen(false)} className="max-w-3xl" />}

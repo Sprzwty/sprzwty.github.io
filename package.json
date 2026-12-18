@@ -11,7 +11,7 @@
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "generate:feeds": "node scripts/generate-feeds.mjs",
-    "build": "npm run generate:feeds && vite build",
+    "build": "npm run generate:feeds && vite build && node scripts/prerender.mjs",
     "preview": "vite preview",
     "sync:diary": "node scripts/fetch-notion-diary.mjs",
     "sync:posts": "node scripts/fetch-notion-posts.mjs",

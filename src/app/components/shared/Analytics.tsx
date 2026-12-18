@@ -13,7 +13,7 @@ declare global {
 const SCRIPT_ID = 'goatcounter-script';
 
 /**
- * Privacy-friendly GoatCounter analytics for HashRouter SPAs.
+ * Privacy-friendly GoatCounter analytics. Counts the path after each navigation.
  * Active only when `VITE_GOATCOUNTER_URL` is configured.
  */
 export function Analytics() {

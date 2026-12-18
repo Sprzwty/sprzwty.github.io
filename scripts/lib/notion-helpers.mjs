@@ -364,19 +364,64 @@ export function excerptFromMarkdown(markdown, maxLen = 160) {
   return `${plain.slice(0, maxLen).trim()}…`;
 }
 
-const LANG_MARKER_RE = /^---LANG:(EN|ZH|JA)---[ \t]*$/gim;
+// Also matches a marker glued to the previous paragraph (`上周---LANG:JA---`),
+// which Notion's Markdown export produces when the marker is not its own block.
+const LANG_MARKER_RE = /---LANG:(EN|ZH|JA)---/gi;
+
+const PLACEHOLDER_COPIES = [
+  "this is the english version of the post.",
+  "これはこの記事の日本語版です。",
+];
+
+/** Notion language-template sentences are not real translations. */
+export function isPlaceholderCopy(value) {
+  if (!value) return false;
+  const normalized = String(value).trim().replace(/[。.]/g, "").toLowerCase();
+  return PLACEHOLDER_COPIES.some((item) => item.replace(/[。.]/g, "").toLowerCase() === normalized);
+}
+
+/** Drop a leading YYYY-MM-DD / YYYY.MM.DD. The page already shows the date. */
+export function stripDatePrefix(value) {
+  return String(value).replace(/^(?:\d{4}-\d{2}-\d{2}|\d{4}\.\d{2}\.\d{2})[\s-]+/, "");
+}
+
+/** Remove placeholder language sections. Identical copies are not stored twice. */
+export function omitPlaceholder(sections) {
+  const next = {};
+  for (const [key, value] of Object.entries(sections ?? {})) {
+    if (typeof value === "string" && value.trim() && !isPlaceholderCopy(value)) next[key] = value;
+  }
+  if (next.zh && next.en === next.zh) delete next.en;
+  if (next.ja && (next.ja === next.zh || next.ja === next.en)) delete next.ja;
+  if (!next.en) next.en = next.zh || next.ja || "";
+  if (next.zh && next.en === next.zh) next.en = "";
+  return next;
+}
+
+export function sanitizeTitle(title) {
+  const next = {};
+  for (const [key, value] of Object.entries(title ?? {})) {
+    if (typeof value !== "string") continue;
+    const stripped = stripDatePrefix(value).trim();
+    if (stripped) next[key] = stripped;
+  }
+  if (!next.en) next.en = next.zh || next.ja || "";
+  return next;
+}
 
 /**
  * Splits a single page's Markdown into per-language sections using explicit
- * `---LANG:EN---` / `---LANG:ZH---` / `---LANG:JA---` marker lines typed as their own
- * paragraph in Notion (see docs/NOTION_SYNC.md). Pages that don't use any markers are
+ * `---LANG:EN---` / `---LANG:ZH---` / `---LANG:JA---` markers. A marker on its own
+ * paragraph is the intended form; one glued to the previous paragraph is still split.
+ * Pages that don't use any markers are
  * treated as a single un-tagged block and returned entirely under `en` — content isn't
  * lost, it's just not localized yet, which keeps older un-tagged pages working as-is.
  */
 export function splitLocalizedMarkdown(markdown) {
+  LANG_MARKER_RE.lastIndex = 0;
   const matches = [...markdown.matchAll(LANG_MARKER_RE)];
   if (matches.length === 0) {
-    return { en: markdown.trim() };
+    return omitPlaceholder({ en: markdown.trim() });
   }
 
   const sections = {};
@@ -390,11 +435,7 @@ export function splitLocalizedMarkdown(markdown) {
 
   // LocalizedText requires `en` as the guaranteed fallback — if the author only tagged
   // ZH/JA sections, borrow one of those rather than leaving `en` empty.
-  if (!sections.en) {
-    sections.en = sections.zh || sections.ja || "";
-  }
-
-  return sections;
+  return omitPlaceholder(sections);
 }
 
 /** Combine a required base string with optional ZH/JA overrides into a `LocalizedText`. */
@@ -417,7 +458,7 @@ export function buildLocalizedTitleFromNotion(notionTitle, notionTitleEn, notion
   if (notionTitleJa) {
     result.ja = notionTitleJa;
   }
-  return result;
+  return sanitizeTitle(result);
 }
 
 /**
@@ -485,7 +526,7 @@ export function toTs(value, indent = 0) {
   }
   if (typeof value === "object") {
     const entries = Object.entries(value).filter(([, v]) => v !== undefined);
-    const body = entries.map(([k, v]) => `${pad}  ${k}: ${toTs(v, indent + 1)}`).join(",\n");
+    const body = entries.map(([k, v]) => `${pad}  ${JSON.stringify(k)}: ${toTs(v, indent + 1)}`).join(",\n");
     return `{\n${body},\n${pad}}`;
   }
   return JSON.stringify(value);

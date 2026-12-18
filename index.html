@@ -17,6 +17,7 @@
       <meta name="twitter:title" content="Wang Tongyu" />
       <meta name="twitter:description" content="Personal blog of Wang Tongyu — engineering notes, thoughts, and life." />
       <meta name="twitter:image" content="https://sprzwty.github.io/assets/profile.webp" />
+      <link rel="canonical" href="https://sprzwty.github.io/" />
       <link rel="alternate" type="application/rss+xml" title="Wang Tongyu RSS" href="/feed.xml" />
       <link rel="icon" href="/favicon.ico" />
       <!-- Reading typeface for long-form content (diary entries, article bodies): Source Serif 4,
@@ -34,7 +35,19 @@
     </head>
 
     <body>
-      
+      <script>
+        (function () {
+          var hash = location.hash || "";
+          if (hash.indexOf("#/") === 0) {
+            history.replaceState(null, "", hash.slice(1));
+            return;
+          }
+          var path = location.pathname;
+          if (path.length > 1 && path.charAt(path.length - 1) === "/") {
+            history.replaceState(null, "", path.slice(0, -1) + location.search);
+          }
+        })();
+      </script>
       <div id="root"></div>
       <script type="module" src="/src/main.tsx"></script>
       

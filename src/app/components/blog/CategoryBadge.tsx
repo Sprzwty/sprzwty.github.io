@@ -1,5 +1,5 @@
 import { Badge } from '../ui/badge';
-import { colorForCategory } from '../../lib/categoryColor';
+import { colorForCategory, isPublicCategory } from '../../lib/categoryColor';
 import type { Category } from '../../data/posts';
 
 interface CategoryBadgeProps {
@@ -7,6 +7,7 @@ interface CategoryBadgeProps {
 }
 
 export function CategoryBadge({ category }: CategoryBadgeProps) {
+  if (!isPublicCategory(category)) return null;
   const color = colorForCategory(category);
   return (
     <Badge variant="outline" style={{ color, borderColor: color }}>
