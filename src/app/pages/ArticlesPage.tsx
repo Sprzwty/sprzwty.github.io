@@ -1,49 +1,75 @@
-import { useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
 import { Badge } from '../components/ui/badge';
 import { PostGrid } from '../components/blog/PostGrid';
 import { posts } from '../data/posts';
-import type { Category } from '../data/posts';
 import { useI18n } from '../context/i18n';
+import { displayTitle, pick } from '../lib/localized';
+import { isPublicCategory } from '../lib/categoryColor';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 
 export function ArticlesPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   useDocumentTitle(t.nav.articles);
-  const [activeCategory, setActiveCategory] = useState<Category | null>(null);
-  const allCategories = Array.from(new Set(posts.map((p) => p.category)));
+  const [params, setParams] = useSearchParams();
+  const activeCategory = params.get('category');
 
-  const filtered = activeCategory
-    ? posts.filter((p) => p.category === activeCategory)
-    : posts;
+  const counts = new Map<string, number>();
+  for (const post of posts) {
+    if (!isPublicCategory(post.category)) continue;
+    counts.set(post.category, (counts.get(post.category) ?? 0) + 1);
+  }
+  const categories = [...counts.keys()];
+  const filtered = activeCategory ? posts.filter((post) => post.category === activeCategory) : posts;
+  const series = activeCategory === 'Research';
+
+  const selectCategory = (category: string | null) => {
+    const next = new URLSearchParams(params);
+    if (!category || category === activeCategory) next.delete('category');
+    else next.set('category', category);
+    setParams(next);
+  };
 
   return (
-    <div className="site-container py-12 sm:py-16 lg:py-20">
-      <div className="mb-10 sm:mb-12">
-        <h1 className="text-3xl sm:text-4xl tracking-tight" style={{ color: 'var(--foreground)' }}>{t.articles.title}</h1>
-        <p className="mt-2" style={{ color: 'var(--muted-foreground)' }}>
-          {t.articles.subtitle(posts.length)}
-        </p>
+    <div className="site-container py-12 sm:py-16">
+      <div className="mb-8">
+        <h1 className="text-3xl sm:text-4xl tracking-tight text-foreground">{t.articles.title}</h1>
+        <p className="mt-2 text-muted-foreground">{t.articles.subtitle(posts.length)}</p>
       </div>
 
-      <div className="flex flex-wrap gap-2 mb-8 sm:mb-10">
-        <button onClick={() => setActiveCategory(null)} className="rounded-md">
+      <div className="flex flex-wrap gap-2 mb-8">
+        <button type="button" onClick={() => selectCategory(null)}>
           <Badge variant={activeCategory === null ? 'default' : 'outline'} className="cursor-pointer px-3 py-1">
-            {t.articles.all}
+            {t.articles.all} {posts.length}
           </Badge>
         </button>
-        {allCategories.map((cat) => (
-          <button key={cat} onClick={() => setActiveCategory(cat === activeCategory ? null : cat)} className="rounded-md">
-            <Badge variant={activeCategory === cat ? 'default' : 'outline'} className="cursor-pointer px-3 py-1">
-              {cat}
+        {categories.map((category) => (
+          <button key={category} type="button" onClick={() => selectCategory(category)}>
+            <Badge variant={activeCategory === category ? 'default' : 'outline'} className="cursor-pointer px-3 py-1">
+              {category} {counts.get(category)}
             </Badge>
           </button>
         ))}
       </div>
 
-      {filtered.length > 0 ? (
-        <PostGrid posts={filtered} columns={4} />
+      {filtered.length === 0 ? (
+        <p className="text-muted-foreground">{t.articles.empty}</p>
+      ) : series ? (
+        <ol className="border-t border-border">
+          {filtered.map((post, index) => (
+            <li key={post.id} className="border-b border-border">
+              <Link to={`/articles/${post.slug}`} className="grid grid-cols-[2.5rem_1fr_auto] gap-4 py-4 items-baseline">
+                <span className="text-sm tabular-nums text-muted-foreground">{String(index + 1).padStart(2, '0')}</span>
+                <span>
+                  <span className="block text-lg text-foreground">{displayTitle(post.title, locale)}</span>
+                  <span className="mt-1 block text-sm text-muted-foreground line-clamp-2">{pick(post.excerpt, locale)}</span>
+                </span>
+                <span className="hidden sm:block text-sm tabular-nums text-muted-foreground">{post.publishedAt}</span>
+              </Link>
+            </li>
+          ))}
+        </ol>
       ) : (
-        <p style={{ color: 'var(--muted-foreground)' }}>{t.articles.empty}</p>
+        <PostGrid posts={filtered} columns={4} />
       )}
     </div>
   );

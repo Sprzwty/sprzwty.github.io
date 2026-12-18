@@ -76,7 +76,7 @@ export function TableOfContents({ headings }: TableOfContentsProps) {
     <>
       {/* Mobile / tablet collapsible TOC */}
       <details
-        className="xl:hidden mb-8 rounded-lg border px-4 py-3"
+        className="lg:hidden mb-8 rounded-lg border px-4 py-3"
         style={{ borderColor: 'var(--border)', background: 'var(--card)' }}
       >
         <summary
@@ -92,7 +92,7 @@ export function TableOfContents({ headings }: TableOfContentsProps) {
       </details>
 
       {/* Desktop sticky sidebar TOC */}
-      <aside className="hidden xl:block w-56 shrink-0" aria-label={t.postDetail.toc}>
+      <aside className="hidden lg:block w-56 shrink-0" aria-label={t.postDetail.toc}>
         <div className="sticky top-24">
           <p
             className="text-xs uppercase tracking-wider mb-3 flex items-center gap-1.5"

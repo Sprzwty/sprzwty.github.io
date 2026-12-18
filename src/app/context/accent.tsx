@@ -3,9 +3,9 @@ import { useTheme } from 'next-themes';
 
 export type AccentMode = 'auto' | 'default' | 'custom';
 
-/** Curated default accents: Tsinghua Purple on light, Hermès Orange on dark. */
+/** One brand hue. Dark mode only raises the lightness so it stays readable. */
 export const DEFAULT_LIGHT_ACCENT = '#660874';
-export const DEFAULT_DARK_ACCENT = '#F37021';
+export const DEFAULT_DARK_ACCENT = '#E4B8EF';
 
 export const PRESET_HUES = {
   tsinghua: 292,
@@ -148,8 +148,11 @@ export function AccentColorProvider({ children }: { children: ReactNode }) {
   }, [mode, systemColor, hue, isDark]);
 
   useEffect(() => {
-    document.documentElement.style.setProperty('--brand', activeColor);
-  }, [activeColor]);
+    const root = document.documentElement;
+    root.style.setProperty('--brand', activeColor);
+    root.style.setProperty('--primary', activeColor);
+    root.style.setProperty('--primary-foreground', isDark ? '#1A1020' : '#FFFFFF');
+  }, [activeColor, isDark]);
 
   return (
     <AccentContext.Provider

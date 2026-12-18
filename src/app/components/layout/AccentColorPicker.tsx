@@ -1,5 +1,4 @@
 import { Monitor, RotateCcw, Sparkles } from 'lucide-react';
-import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { useAccentColor, type AccentMode } from '../../context/accent';
 import { useI18n } from '../../context/i18n';
 
@@ -22,26 +21,7 @@ export function AccentColorPicker() {
   const railGradient = buildLightRailGradient(isDark);
 
   return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          aria-label={t.accent.label}
-          title={t.accent.label}
-          className="inline-flex items-center justify-center size-9 rounded-md transition-colors hover:bg-accent cursor-pointer relative outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <span
-            className="size-4 rounded-full transition-transform duration-200 hover:scale-110"
-            style={{
-              backgroundColor: 'var(--brand)',
-              boxShadow:
-                '0 0 0 2px var(--background), 0 0 0 3.5px color-mix(in srgb, var(--brand) 40%, transparent), 0 0 10px color-mix(in srgb, var(--brand) 45%, transparent)',
-            }}
-          />
-        </button>
-      </PopoverTrigger>
-
-      <PopoverContent align="end" sideOffset={10} className="z-[70] w-[19rem] rounded-xl p-4 shadow-xl">
+    <div className="w-[17rem]">
         {/* Header */}
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
@@ -146,7 +126,6 @@ export function AccentColorPicker() {
             )}
           </p>
         )}
-      </PopoverContent>
-    </Popover>
+    </div>
   );
 }

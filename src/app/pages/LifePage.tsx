@@ -1,9 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Sparkles, List } from 'lucide-react';
 import { ImpactView } from '../components/life/ImpactView';
 import { Timeline } from '../components/life/Timeline';
+import { DiaryHeatmap } from '../components/life/DiaryHeatmap';
+import { lifeEvents } from '../data/life-events';
+import { lifeBodies } from '../data/life-bodies';
 import { useI18n } from '../context/i18n';
-import { useDiary } from '../context/diary';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 
 type ViewMode = 'impact' | 'normal';
@@ -17,10 +19,18 @@ function getInitialView(): ViewMode {
 
 export function LifePage() {
   const { t } = useI18n();
-  const { entries } = useDiary();
   const [view, setViewState] = useState<ViewMode>(getInitialView);
+  const entries = useMemo(
+    () => lifeEvents.map((event) => ({ ...event, description: lifeBodies[event.id] })),
+    [],
+  );
 
   useDocumentTitle(t.life.title);
+
+  useEffect(() => {
+    if (!window.location.hash) return;
+    document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+  }, []);
 
   const setView = (v: ViewMode) => {
     setViewState(v);
@@ -65,6 +75,8 @@ export function LifePage() {
           </button>
         </div>
       </div>
+
+      <DiaryHeatmap events={sorted} label={t.life.heatmap} less={t.life.less} more={t.life.more} />
 
       {sorted.length === 0 ? (
         <div className="text-center py-24" style={{ color: 'var(--muted-foreground)' }}>

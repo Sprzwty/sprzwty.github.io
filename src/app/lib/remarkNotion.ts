@@ -30,8 +30,49 @@ const BR_RE = /^<br\s*\/?>$/i;
  * which CommonMark treats as ONE html block (children are never parsed as Markdown). Put every tag
  * on its own block so children are parsed normally.
  */
+const INDENTED_LINE = /^(?: {4}|\t)(.*)$/;
+
+/**
+ * Notion nests a toggle's children with a 4-space indent. CommonMark reads that as a code
+ * block, and language auto-detect then labels the prose "Shell". If the indented run contains
+ * a Markdown heading, it is article text — dedent it. Real code stays indented unless it has one.
+ */
+export function dedentIndentedMarkdown(source: string): string {
+  const lines = source.split('\n');
+  const out: string[] = [];
+  let index = 0;
+  while (index < lines.length) {
+    if (!INDENTED_LINE.test(lines[index])) {
+      out.push(lines[index]);
+      index += 1;
+      continue;
+    }
+
+    const start = index;
+    let end = index;
+    while (end < lines.length && (lines[end].trim() === '' || INDENTED_LINE.test(lines[end]))) {
+      end += 1;
+    }
+
+    const body = lines.slice(start, end).map((line) => {
+      const match = INDENTED_LINE.exec(line);
+      return match ? match[1] : line;
+    }).join('\n');
+
+    if (/^#{1,6}\s+\S/m.test(body)) {
+      out.push(body);
+    } else {
+      for (let line = start; line < end; line += 1) {
+        out.push(lines[line]);
+      }
+    }
+    index = end;
+  }
+  return out.join('\n');
+}
+
 export function normalizeNotionMarkdown(source: string): string {
-  return source
+  return dedentIndentedMarkdown(source)
     .replace(/(<details[^>\n]*>)[ \t]*\n/gi, '$1\n\n')
     .replace(/(<\/summary>)[ \t]*\n/gi, '$1\n\n')
     .replace(/\n[ \t]*(<\/details>)/gi, '\n\n$1');

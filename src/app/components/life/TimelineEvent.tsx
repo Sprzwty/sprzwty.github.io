@@ -4,7 +4,7 @@ import { ImageWithFallback } from '../figma/ImageWithFallback';
 import { MarkdownContent } from '../shared/MarkdownContent';
 import { ExpandToggleLabel, CollapseFooter } from './ExpandToggle';
 import { useI18n, type Locale } from '../../context/i18n';
-import { pick } from '../../lib/localized';
+import { displayTitle, pick } from '../../lib/localized';
 import { excerptFromMarkdown } from '../../lib/excerpt';
 import type { LifeEvent } from '../../data/life-events';
 
@@ -25,11 +25,12 @@ export function TimelineEvent({ event, side }: TimelineEventProps) {
   const { locale, t } = useI18n();
   const [open, setOpen] = useState(false);
   const dateStr = formatDate(event.year, event.month, event.day, locale);
-  const description = pick(event.description, locale);
+  const description = event.description ? pick(event.description, locale) : '';
 
   return (
     <div
-      className={`group relative flex items-start mb-10 pl-10 md:pl-0 ${
+      id={event.id}
+      className={`group relative scroll-mt-24 flex items-start mb-10 pl-10 md:pl-0 ${
         !open && (side === 'left' ? 'md:flex-row-reverse' : 'md:flex-row')
       }`}
     >
@@ -53,7 +54,7 @@ export function TimelineEvent({ event, side }: TimelineEventProps) {
             className={open ? 'text-xl sm:text-2xl mb-3' : 'text-base mb-2'}
             style={{ color: 'var(--foreground)', fontWeight: 'var(--font-weight-medium)', lineHeight: 1.4 }}
           >
-            {pick(event.title, locale)}
+            {displayTitle(event.title, locale)}
           </h4>
 
           {!open && (
@@ -74,7 +75,7 @@ export function TimelineEvent({ event, side }: TimelineEventProps) {
           <div className="pt-4 max-w-3xl">
             {event.imageUrl && (
               <div className="rounded-lg overflow-hidden mb-5">
-                <ImageWithFallback src={event.imageUrl} alt={pick(event.title, locale)} className="w-full h-auto max-h-[65vh] object-cover block" />
+                <ImageWithFallback src={event.imageUrl} alt={displayTitle(event.title, locale)} className="w-full h-auto max-h-[50vh] object-cover block" />
               </div>
             )}
             <MarkdownContent content={description} className="text-base sm:text-lg" />
