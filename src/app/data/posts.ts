@@ -63,7 +63,7 @@ export const posts: Post[] = [
     "excerpt": {
       "en": "为什么要看这篇文章 说实话，地道且易懂的英文写作对于我这样一个中文母语的人来说一直都是一个难以跨越的沟壑。随着AI的普及，可以说最近愈发感觉到，不止英语，我的中文写作甚至都出现了一些之前未曾感受到过的壁垒。用Agent写作或者是辅助写作早已经是工作流的一部分了。在和AI进行一番深刻的交流之后经常会以”给我（用英文）总结…",
     },
-    "category": "Uncategorized",
+    "category": "Thought",
     "thumbnailUrl": "",
     "author": {
       "name": "Wang Tongyu",
@@ -102,6 +102,32 @@ export const posts: Post[] = [
       },
     },
     "publishedAt": "2026-12-02",
+    "readTimeMin": 5,
+    "featured": false,
+  },
+  {
+    "id": "notion-428e2eb1-2d4d-804d-82da-ca79b2ef73a2",
+    "slug": "不饱和脂肪酸",
+    "title": {
+      "en": "不饱和脂肪酸",
+      "zh": "不饱和脂肪酸",
+    },
+    "excerpt": {
+      "en": "油脂 液态为油，固态或半固态为脂。 主要的构成成分是占比90% 95%的甘油三酯。而甘油三酯的组成则是顾名思义： 甘油三酯 = 一个甘油分子（骨架） + 三个脂肪酸分子（通过酯键连接三条脂肪酸链构成） 然后这里面脂肪酸的占比高达95%，所以可以说油的基本成分就是脂肪酸，这个对位关系有点像是蛋白质和氨基酸。 不饱和脂肪酸…",
+    },
+    "category": "Health",
+    "thumbnailUrl": "",
+    "author": {
+      "name": "Wang Tongyu",
+      "avatarUrl": "/assets/profile.webp",
+      "initials": "WT",
+      "bio": {
+        "en": "Software engineer. Notes on engineering and everyday life.",
+        "zh": "软件工程师。记录工程与日常。",
+        "ja": "ソフトウェアエンジニア。エンジニアリングと日常の記録。",
+      },
+    },
+    "publishedAt": "2026-11-30",
     "readTimeMin": 5,
     "featured": false,
   },
