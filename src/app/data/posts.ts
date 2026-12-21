@@ -34,8 +34,8 @@ export const posts: Post[] = [
       "zh": "AWS SAA 学习笔记 — VPC 路由与防火墙",
     },
     "excerpt": {
-      "en": "Public subnets, NAT Gateways, Security Groups vs NACLs, and ephemeral ports.",
-      "zh": "公有子网、NAT 网关、安全组与网络 ACL 的区别，以及临时端口。",
+      "en": "How traffic gets in and out of a VPC: gateways, route tables, Security Groups vs NACLs, endpoints, peering and Transit Gateway.",
+      "zh": "流量如何进出 VPC：网关、路由表、安全组与网络 ACL、终端节点、对等连接与 Transit Gateway。",
     },
     "category": "Study",
     "thumbnailUrl": "",
@@ -50,7 +50,7 @@ export const posts: Post[] = [
       },
     },
     "publishedAt": "2026-12-18",
-    "readTimeMin": 3,
+    "readTimeMin": 8,
     "featured": false,
   },
   {
