@@ -27,6 +27,33 @@ export interface Post {
 
 export const posts: Post[] = [
   {
+    "id": "notion-43ae2eb1-2d4d-81aa-a25b-f7811170c4a4",
+    "slug": "aws-saa-notes-vpc-routing-and-firewalls",
+    "title": {
+      "en": "AWS SAA Notes — VPC Routing and Firewalls",
+      "zh": "AWS SAA 学习笔记 — VPC 路由与防火墙",
+    },
+    "excerpt": {
+      "en": "Public subnets, NAT Gateways, Security Groups vs NACLs, and ephemeral ports.",
+      "zh": "公有子网、NAT 网关、安全组与网络 ACL 的区别，以及临时端口。",
+    },
+    "category": "Study",
+    "thumbnailUrl": "",
+    "author": {
+      "name": "Wang Tongyu",
+      "avatarUrl": "/assets/profile.webp",
+      "initials": "WT",
+      "bio": {
+        "en": "Software engineer. Notes on engineering and everyday life.",
+        "zh": "软件工程师。记录工程与日常。",
+        "ja": "ソフトウェアエンジニア。エンジニアリングと日常の記録。",
+      },
+    },
+    "publishedAt": "2026-12-18",
+    "readTimeMin": 3,
+    "featured": false,
+  },
+  {
     "id": "notion-436e2eb1-2d4d-8068-90a7-f815eb674f3d",
     "slug": "摘要与思考-good-writing-with-or-without-an-agent",
     "title": {
@@ -37,7 +64,7 @@ export const posts: Post[] = [
       "en": "为什么要看这篇文章 说实话，地道且易懂的英文写作对于我这样一个中文母语的人来说一直都是一个难以跨越的沟壑。随着AI的普及，可以说最近愈发感觉到，不止英语，我的中文写作甚至都出现了一些之前未曾感受到过的壁垒。用Agent写作或者是辅助写作早已经是工作流的一部分了。在和AI进行一番深刻的交流之后经常会以”给我（用英文）总结…",
     },
     "category": "Uncategorized",
-    "thumbnailUrl": "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=800",
+    "thumbnailUrl": "",
     "author": {
       "name": "Wang Tongyu",
       "avatarUrl": "/assets/profile.webp",
@@ -143,7 +170,7 @@ export const posts: Post[] = [
       "zh": "读懂、生成、推理 — 评测 LLM 形式语言能力的三个层次。",
     },
     "category": "Research",
-    "thumbnailUrl": "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=800",
+    "thumbnailUrl": "",
     "author": {
       "name": "Wang Tongyu",
       "avatarUrl": "/assets/profile.webp",
@@ -170,7 +197,7 @@ export const posts: Post[] = [
       "zh": "OWL 2 面向人类的类表达式语法，与描述逻辑构造子对照速查。",
     },
     "category": "Research",
-    "thumbnailUrl": "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=800",
+    "thumbnailUrl": "",
     "author": {
       "name": "Wang Tongyu",
       "avatarUrl": "/assets/profile.webp",
@@ -197,7 +224,7 @@ export const posts: Post[] = [
       "zh": "知识表示研究知识库索引：描述逻辑、Manchester 语法、知识图谱与 LLM 桥接。",
     },
     "category": "Research",
-    "thumbnailUrl": "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=800",
+    "thumbnailUrl": "",
     "author": {
       "name": "Wang Tongyu",
       "avatarUrl": "/assets/profile.webp",
@@ -226,7 +253,7 @@ export const posts: Post[] = [
       "ja": "ダメ文字：たった1バイトの 0x5C が起こす惨劇 結論 ： 能 はShift JISで 0x94 0x5C 。2バイト目の 0x5C はASCIIの \\ （バックスラッシュ）そのもの。文字自体はコメント記号ではないが、 内部の \\ が文字列とコメントを乗っ取る のが「ダメ文字」問題。 原因 Shift JISは可変長…",
     },
     "category": "Experience",
-    "thumbnailUrl": "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=800",
+    "thumbnailUrl": "",
     "author": {
       "name": "Wang Tongyu",
       "avatarUrl": "/assets/profile.webp",
@@ -254,7 +281,7 @@ export const posts: Post[] = [
       "zh": "新界面终于来啦！ 终于是赶在了 7 月 1 号上线了这个新网站！（拍手庆祝） 一直关注网站的人可能知道，这个新界面我真的盼了很久了。翻看网上千篇一律的个人 Blog 和技术 Blog，在不断提升自己网站设计审美的同时，也在打磨自己的技术。但最重要的部分其实是——「我到底需要一个什么样的网站」，以及「创作工作流如何打通」…",
     },
     "category": "Announcement",
-    "thumbnailUrl": "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=800",
+    "thumbnailUrl": "",
     "author": {
       "name": "Wang Tongyu",
       "avatarUrl": "/assets/profile.webp",
@@ -325,7 +352,7 @@ export const posts: Post[] = [
   },
   {
     "id": "notion-390e2eb1-2d4d-81a9-b984-d83914635891",
-    "slug": "2023-07-26-一些些小想法",
+    "slug": "一些些小想法",
     "title": {
       "en": "一些些小想法",
       "zh": "一些些小想法",
@@ -352,7 +379,7 @@ export const posts: Post[] = [
   },
   {
     "id": "notion-390e2eb1-2d4d-81b5-9153-e1a7579c01b8",
-    "slug": "2022-10-21-贰拾肆岁生日",
+    "slug": "贰拾肆岁生日",
     "title": {
       "en": "贰拾肆岁生日",
       "zh": "贰拾肆岁生日",
