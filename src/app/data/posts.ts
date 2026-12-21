@@ -34,8 +34,8 @@ export const posts: Post[] = [
       "zh": "AWS SAA 学习笔记 — VPC 路由与防火墙",
     },
     "excerpt": {
-      "en": "How traffic gets in and out of a VPC: gateways, route tables, Security Groups vs NACLs, endpoints, peering and Transit Gateway.",
-      "zh": "流量如何进出 VPC：网关、路由表、安全组与网络 ACL、终端节点、对等连接与 Transit Gateway。",
+      "en": "Everything I've learned about VPC networking so far: gateways, route tables, Security Groups vs NACLs, ephemeral ports, traffic paths, endpoints, peering and Transit Gateway.",
+      "zh": "目前学到的 VPC 网络全部要点：网关、路由表、安全组与网络 ACL、临时端口、流量路径、终端节点、对等连接与 Transit Gateway。",
     },
     "category": "Study",
     "thumbnailUrl": "",
@@ -50,7 +50,7 @@ export const posts: Post[] = [
       },
     },
     "publishedAt": "2026-12-18",
-    "readTimeMin": 8,
+    "readTimeMin": 21,
     "featured": false,
   },
   {
