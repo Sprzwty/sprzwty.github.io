@@ -18,6 +18,17 @@ export interface LifeEvent {
 
 export const lifeEvents: LifeEvent[] = [
   {
+    "id": "notion-43ee2eb1-2d4d-8056-978a-d333e8de5e89",
+    "year": 2026,
+    "month": 12,
+    "day": 22,
+    "title": {
+      "en": "花了笔大钱",
+      "zh": "花了笔大钱",
+    },
+    "category": "Diary",
+  },
+  {
     "id": "notion-43ae2eb1-2d4d-80bb-81a1-c211c073570d",
     "year": 2026,
     "month": 12,

@@ -53,7 +53,7 @@ export const posts: Post[] = [
     },
     "publishedAt": "2026-12-18",
     "readTimeMin": 23,
-    "featured": false,
+    "featured": true,
     "updatedAt": "2026-12-22",
   },
   {
@@ -266,7 +266,7 @@ export const posts: Post[] = [
     },
     "publishedAt": "2026-07-07",
     "readTimeMin": 2,
-    "featured": true,
+    "featured": false,
   },
   {
     "id": "notion-391e2eb1-2d4d-80f7-9cb6-db7e187ace17",
@@ -377,7 +377,7 @@ export const posts: Post[] = [
     },
     "publishedAt": "2023-09-25",
     "readTimeMin": 2,
-    "featured": true,
+    "featured": false,
   },
   {
     "id": "notion-390e2eb1-2d4d-81a9-b984-d83914635891",
@@ -431,7 +431,7 @@ export const posts: Post[] = [
     },
     "publishedAt": "2022-10-21",
     "readTimeMin": 6,
-    "featured": true,
+    "featured": false,
   },
   {
     "id": "notion-390e2eb1-2d4d-8117-943b-c2c5509ea59f",
