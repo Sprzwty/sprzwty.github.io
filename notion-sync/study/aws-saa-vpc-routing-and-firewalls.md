@@ -23,7 +23,7 @@ Target: **4/5** in every area ("can do it on my own").
 | Area | Level |
 |------|-------|
 | IAM & access control | 1/5 ← next |
-| VPC networking | 3/5 |
+| VPC networking | 2/5 |
 | Compute & scaling | 2/5 |
 | Storage | 1/5 |
 | Databases | 1/5 |
@@ -33,7 +33,7 @@ Target: **4/5** in every area ("can do it on my own").
 | Cost optimization | 1/5 |
 | Edge & hybrid | 0/5 |
 
-Overall: about **30%**.
+Overall: about **28%**.
 
 *Levels: 0 unaware · 1 heard of it · 2 can follow along · 3 can do with help · 4 can do on my own · 5 can teach it / handle edge cases.*
 
@@ -45,6 +45,7 @@ Each milestone (a level change or a finished topic) is logged here, newest first
 
 | Date | Milestone | Overall |
 |------|-----------|---------|
+| 2026-12-22 | **VPC networking 3 → 2/5.** Failed a surprise review: I said a public web server still works with the Internet Gateway detached. Worked through inbound direction, same-VPC routing and what NAT really changes. | 30% → 28% |
 | 2026-12-22 | Started **IAM**. First question: if the app's keys move to Secrets Manager, what credentials does it use to call Secrets Manager? Added this changelog and a Chinese version. | 30% |
 | 2026-12-21 | Rewrote the notes as Chapters 0–13, with a 68-point checklist and 14 practice scenarios. | 30% |
 | 2026-12-18 → 21 | **VPC networking 2 → 3/5.** Covered NAT Gateway placement, rule order, end-to-end traffic paths, VPC endpoints, and peering vs Transit Gateway. Dropped back to 2/5 after failing a review on the Internet Gateway's role, then earned 3/5 again. | 28% → 30% |
@@ -328,6 +329,13 @@ Things I got wrong or half-right at the start, so I don't repeat them:
 - **A stopped EC2 instance isn't completely free.** Its EBS volumes are still billed, and so is an Elastic IP that isn't attached to a running instance.
 - **Good instincts to build on:** a *buffer* between tiers, spreading instances across *AZs*, and moving content *closer to users*. The AWS services for these come later.
 
+### From my VPC review
+
+- **Loading a public web page is inbound.** The browser's request starts on the internet and enters the VPC through the IGW. Detach the IGW and the page stops loading.
+- **Detaching the IGW breaks patching too.** The request still reaches the NAT Gateway, but the public subnet's internet route now points at a gateway that's gone. The packet knows its destination IP; it has no way out.
+- **NAT doesn't connect subnets.** Traffic between subnets in the same VPC uses the `local` route and goes directly. `10.0.1.5` matches both `10.0.0.0/16` and `0.0.0.0/0`, and the more specific route wins (longest prefix match).
+- **NAT's real job is changing the source address.** Private IPs aren't routable on the internet, so without the swap a reply could never come back. The new source is the NAT Gateway's own address, not "the subnet's IP". Inside the VPC, private IPs work across all subnets, not just one.
+
 ## Chapter 11 — Full checklist
 
 Tick only what I can explain without looking.
@@ -359,6 +367,8 @@ Tick only what I can explain without looking.
 - [ ] Many instances can share one NAT Gateway
 - [ ] A NAT Gateway can't be moved; delete and recreate
 - [ ] NAT Gateway charges per GB processed
+- [ ] Traffic between subnets in one VPC uses the `local` route, not the NAT Gateway
+- [ ] Without the IGW, both inbound web traffic and outbound NAT traffic fail
 - [ ] I can fix "patches fail" (public subnet missing IGW route)
 - [ ] I can fix "private subnet routed to IGW" (four steps)
 
@@ -503,7 +513,7 @@ From my diagnostic, to answer properly once I've covered the topic:
 | 领域 | 等级 |
 |------|-------|
 | IAM 与访问控制 | 1/5 ← 下一个 |
-| VPC 网络 | 3/5 |
+| VPC 网络 | 2/5 |
 | 计算与伸缩 | 2/5 |
 | 存储 | 1/5 |
 | 数据库 | 1/5 |
@@ -513,7 +523,7 @@ From my diagnostic, to answer properly once I've covered the topic:
 | 成本优化 | 1/5 |
 | 边缘与混合云 | 0/5 |
 
-总体进度：约 **30%**。
+总体进度：约 **28%**。
 
 *等级说明：0 没听说过 · 1 听说过 · 2 能跟上讲解 · 3 在帮助下能完成 · 4 能独立完成 · 5 能教别人、能处理边界情况。*
 
@@ -525,6 +535,7 @@ From my diagnostic, to answer properly once I've covered the topic:
 
 | 日期 | 里程碑 | 总体 |
 |------|-----------|---------|
+| 2026-12-22 | **VPC 网络 3 → 2/5。** 突击复习没通过：我以为卸载互联网网关后，公有 Web 服务器仍然能访问。随后理清了入站方向、同一 VPC 内的路由，以及 NAT 到底改了什么。 | 30% → 28% |
 | 2026-12-22 | 开始学习 **IAM**。第一个问题：如果把应用的密钥移到 Secrets Manager，那么应用用什么凭证去调用 Secrets Manager？新增了这份更新记录和中文版。 | 30% |
 | 2026-12-21 | 把笔记重写为第 0–13 章，附 68 条自查清单和 14 个练习场景。 | 30% |
 | 2026-12-18 → 21 | **VPC 网络 2 → 3/5。** 学习了 NAT 网关的位置、规则顺序、端到端流量路径、VPC 终端节点，以及对等连接与 Transit Gateway 的对比。中途因为没答对互联网网关的作用，复习时退回 2/5，之后重新拿到 3/5。 | 28% → 30% |
@@ -808,6 +819,13 @@ pl-xxxx（S3 的 IP 范围）     vpce-s3-endpoint
 - **停止的 EC2 实例并不是完全免费。** 它的 EBS 卷仍然计费，没有关联到运行中实例的弹性 IP 也一样。
 - **值得继续发展的好直觉：** 层与层之间加缓冲、把实例分散到多个可用区、把内容放到离用户更近的地方。对应的 AWS 服务之后会学到。
 
+### 来自 VPC 复习的纠正
+
+- **打开公有网页是入站流量。** 浏览器的请求从互联网出发，经过 IGW 进入 VPC。卸载 IGW 后，网页就打不开了。
+- **卸载 IGW 也会让补丁下载失败。** 请求仍能到达 NAT 网关，但公有子网的互联网路由指向了一个已经不存在的网关。数据包知道目标 IP，只是没有出口。
+- **NAT 不负责连接子网。** 同一 VPC 内子网之间的流量走 `local` 路由，直接到达。`10.0.1.5` 同时匹配 `10.0.0.0/16` 和 `0.0.0.0/0`，更具体的路由胜出（最长前缀匹配）。
+- **NAT 真正的工作是改写源地址。** 私有 IP 在互联网上不可路由，不改写的话，回复永远回不来。新的源地址是 NAT 网关自己的地址，不是“子网的 IP”。在 VPC 内部，私有 IP 在所有子网之间都通用，不只限于一个子网。
+
 ## 第 11 章 — 完整自查清单
 
 只勾选不看笔记也能讲清楚的条目。
@@ -839,6 +857,8 @@ pl-xxxx（S3 的 IP 范围）     vpce-s3-endpoint
 - [ ] 多个实例可以共用一个 NAT 网关
 - [ ] NAT 网关不能移动，只能删除重建
 - [ ] NAT 网关按处理的 GB 数收费
+- [ ] 同一 VPC 内子网之间的流量走 `local` 路由，不经过 NAT 网关
+- [ ] 没有 IGW，入站网页流量和经 NAT 的出站流量都会失败
 - [ ] 我能修好“补丁下载失败”（公有子网缺少 IGW 路由）
 - [ ] 我能修好“私有子网路由到了 IGW”（四个步骤）
 
