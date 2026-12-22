@@ -262,7 +262,7 @@ export const posts: Post[] = [
       },
     },
     "publishedAt": "2026-07-07",
-    "readTimeMin": 1,
+    "readTimeMin": 2,
     "featured": true,
   },
   {
