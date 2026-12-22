@@ -21,6 +21,8 @@ export interface Post {
   thumbnailUrl: string;
   author: Author;
   publishedAt: string;
+  /** Newest date in the article's update history, when it has one. */
+  updatedAt?: string;
   readTimeMin: number;
   featured: boolean;
 }
@@ -52,6 +54,7 @@ export const posts: Post[] = [
     "publishedAt": "2026-12-18",
     "readTimeMin": 21,
     "featured": false,
+    "updatedAt": "2026-12-22",
   },
   {
     "id": "notion-436e2eb1-2d4d-8068-90a7-f815eb674f3d",

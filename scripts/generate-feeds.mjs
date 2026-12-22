@@ -69,7 +69,7 @@ function generateRss() {
 
 function generateSitemap() {
   const latestDate = posts
-    .map((p) => p.publishedAt)
+    .flatMap((p) => [p.publishedAt, p.updatedAt ?? ""])
     .sort()
     .pop() || new Date().toISOString().slice(0, 10);
 
@@ -82,7 +82,7 @@ function generateSitemap() {
     ...posts.map((post) => ({
       loc: `${SITE_URL}/articles/${encodeURIComponent(post.slug)}`,
       priority: "0.7",
-      lastmod: post.publishedAt,
+      lastmod: [post.publishedAt, post.updatedAt ?? ""].sort().pop(),
     })),
   ];
 

@@ -1,5 +1,6 @@
 import { Link, useSearchParams } from 'react-router';
 import { Badge } from '../components/ui/badge';
+import { UpdatedLabel } from '../components/blog/UpdateHistory';
 import { PostGrid } from '../components/blog/PostGrid';
 import { posts } from '../data/posts';
 import { useI18n } from '../context/i18n';
@@ -62,6 +63,7 @@ export function ArticlesPage() {
                 <span>
                   <span className="block text-lg text-foreground">{displayTitle(post.title, locale)}</span>
                   <span className="mt-1 block text-sm text-muted-foreground line-clamp-2">{pick(post.excerpt, locale)}</span>
+                  <UpdatedLabel post={post} className="mt-1" />
                 </span>
                 <span className="hidden sm:block text-sm tabular-nums text-muted-foreground">{post.publishedAt}</span>
               </Link>

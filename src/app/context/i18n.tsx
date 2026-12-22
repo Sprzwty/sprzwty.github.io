@@ -44,6 +44,7 @@ export interface Translations {
   fitness: FitnessTranslations;
   readMore: string;
   minRead: (n: number) => string;
+  updates: { updated: (date: string) => string; count: (n: number) => string; history: string };
   theme: { toggle: string };
   accent: {
     label: string;
@@ -80,6 +81,7 @@ const en: Translations = {
   fitness: fitnessEn,
   readMore: 'Read Article →',
   minRead: (n) => `${n} min read`,
+  updates: { updated: (date) => `Updated ${date}`, count: (n) => `${n} ${n === 1 ? 'update' : 'updates'}`, history: 'Update history' },
   theme: { toggle: 'Toggle theme' },
   accent: {
     label: 'Accent color',
@@ -116,6 +118,7 @@ const zh: Translations = {
   fitness: fitnessZh,
   readMore: '阅读全文 →',
   minRead: (n) => `${n} 分钟阅读`,
+  updates: { updated: (date) => `更新于 ${date}`, count: (n) => `${n} 次更新`, history: '更新记录' },
   theme: { toggle: '切换主题' },
   accent: {
     label: '主题高亮色',
@@ -152,6 +155,7 @@ const ja: Translations = {
   fitness: fitnessJa,
   readMore: '記事を読む →',
   minRead: (n) => `${n} 分で読めます`,
+  updates: { updated: (date) => `${date} 更新`, count: (n) => `更新 ${n} 回`, history: '更新履歴' },
   theme: { toggle: 'テーマを切り替え' },
   accent: {
     label: 'アクセントカラー',

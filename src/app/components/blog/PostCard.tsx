@@ -2,16 +2,11 @@ import { Link } from 'react-router';
 import { Card, CardContent } from '../ui/card';
 import { CategoryBadge } from './CategoryBadge';
 import { PostCover } from './PostCover';
+import { UpdatedLabel } from './UpdateHistory';
 import { useI18n } from '../../context/i18n';
 import { displayTitle, pick } from '../../lib/localized';
+import { formatDate } from '../../lib/formatDate';
 import type { Post } from '../../data/posts';
-
-function formatDate(iso: string, locale: string): string {
-  return new Date(iso).toLocaleDateString(
-    locale === 'zh' ? 'zh-CN' : locale === 'ja' ? 'ja-JP' : 'en-US',
-    { month: 'short', day: 'numeric', year: 'numeric' }
-  );
-}
 
 export function PostCard({ post }: { post: Post }) {
   const { locale, t } = useI18n();
@@ -32,6 +27,7 @@ export function PostCard({ post }: { post: Post }) {
           <p className="pt-4 text-sm text-muted-foreground">
             {formatDate(post.publishedAt, locale)} · {t.minRead(post.readTimeMin)}
           </p>
+          <UpdatedLabel post={post} className="mt-1" />
         </div>
       </Card>
     </Link>
