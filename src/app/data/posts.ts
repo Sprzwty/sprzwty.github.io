@@ -52,7 +52,7 @@ export const posts: Post[] = [
       },
     },
     "publishedAt": "2026-12-18",
-    "readTimeMin": 21,
+    "readTimeMin": 23,
     "featured": false,
     "updatedAt": "2026-12-22",
   },
