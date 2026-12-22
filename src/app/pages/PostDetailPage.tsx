@@ -7,13 +7,14 @@ import { CategoryBadge } from '../components/blog/CategoryBadge';
 import { PostCover } from '../components/blog/PostCover';
 import { ReadingProgress } from '../components/blog/ReadingChrome';
 import { AuthorMeta } from '../components/blog/AuthorMeta';
+import { UpdateHistory } from '../components/blog/UpdateHistory';
 import { TableOfContents } from '../components/blog/TableOfContents';
 import { SelectionQuoteBar } from '../components/blog/SelectionQuoteBar';
 import { Comments } from '../components/blog/Comments';
 import { MarkdownContent } from '../components/shared/MarkdownContent';
 import { siteConfig } from '../config/site';
 import { posts } from '../data/posts';
-import { postBodies } from '../data/post-bodies';
+import { postBodies, postUpdates } from '../data/post-bodies';
 import { useI18n } from '../context/i18n';
 import { displayTitle, isChineseOnlyFallback, pick } from '../lib/localized';
 import { extractHeadings } from '../lib/headings';
@@ -29,6 +30,8 @@ export function PostDetailPage() {
   const title = post ? displayTitle(post.title, locale) : t.postDetail.notFound;
   const excerpt = post ? pick(post.excerpt, locale) : undefined;
   const body = post ? pick(localizedBody, locale) : '';
+  const history = post ? postUpdates[post.slug] : undefined;
+  const updates = history?.[locale] ?? history?.en ?? history?.zh ?? history?.ja;
 
   useDocumentTitle(title, excerpt);
 
@@ -60,7 +63,11 @@ export function PostDetailPage() {
         >
           {title}
         </h1>
-        <AuthorMeta author={post.author} date={post.publishedAt} readTime={post.readTimeMin} />
+        <AuthorMeta author={post.author} date={post.publishedAt} readTime={post.readTimeMin}>
+          {post.updatedAt && updates && (
+            <UpdateHistory key={post.slug} updates={updates} updatedAt={post.updatedAt} />
+          )}
+        </AuthorMeta>
       </header>
 
       {showChineseNotice && (

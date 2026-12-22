@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { Button } from '../ui/button';
 import { CategoryBadge } from './CategoryBadge';
 import { PostCover } from './PostCover';
+import { UpdatedLabel } from './UpdateHistory';
 import { useI18n } from '../../context/i18n';
 import { displayTitle, pick } from '../../lib/localized';
 import type { Post } from '../../data/posts';
@@ -31,6 +32,7 @@ export function FeaturedPost({ post }: FeaturedPostProps) {
         </Link>
         <p className="text-muted-foreground leading-relaxed">{pick(post.excerpt, locale)}</p>
         <p className="text-sm text-muted-foreground">{post.publishedAt} · {t.minRead(post.readTimeMin)}</p>
+        <UpdatedLabel post={post} />
         <div>
           <Button variant="outline" asChild>
             <Link to={`/articles/${post.slug}`}>{t.readMore}</Link>
