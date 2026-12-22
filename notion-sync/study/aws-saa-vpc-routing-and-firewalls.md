@@ -37,6 +37,17 @@ Overall: about **30%**.
 
 The exam's four domains: secure architectures, resilient architectures, high-performing architectures, cost-optimized architectures. VPC networking shows up in all four.
 
+### Changelog
+
+Each milestone (a level change or a finished topic) is logged here, newest first.
+
+| Date | Milestone | Overall |
+|------|-----------|---------|
+| 2026-12-22 | Started **IAM**. First question: if the app's keys move to Secrets Manager, what credentials does it use to call Secrets Manager? Added this changelog. | 30% |
+| 2026-12-21 | Rewrote the notes as Chapters 0–13, with a 68-point checklist and 14 practice scenarios. | 30% |
+| 2026-12-18 → 21 | **VPC networking 2 → 3/5.** Covered NAT Gateway placement, rule order, end-to-end traffic paths, VPC endpoints, and peering vs Transit Gateway. Dropped back to 2/5 after failing a review on the Internet Gateway's role, then earned 3/5 again. | 28% → 30% |
+| 2026-12-18 | Started the course. A diagnostic placed all 10 areas. **VPC networking reached 2/5** (public subnets, Security Groups vs NACLs, ephemeral ports). Published the first version of this post. | 28% |
+
 ## Chapter 1 — The big picture
 
 ### What a VPC is
