@@ -160,7 +160,7 @@ export function PostDetailPage() {
         </div>
 
         {headings.length >= 2 && (
-          <div className="hidden lg:block">
+          <div className="hidden lg:block shrink-0 self-stretch">
             <TableOfContents headings={headings} />
           </div>
         )}

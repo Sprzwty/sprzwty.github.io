@@ -1,7 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { List } from 'lucide-react';
 import type { TocHeading } from '../../lib/headings';
 import { useI18n } from '../../context/i18n';
+
+/** Distance from the viewport top at which a heading becomes current (just below its scroll-mt-20 landing spot). */
+const ACTIVE_OFFSET_PX = 100;
 
 interface TableOfContentsProps {
   headings: TocHeading[];
@@ -11,30 +14,50 @@ export function TableOfContents({ headings }: TableOfContentsProps) {
   const { t } = useI18n();
   const [activeId, setActiveId] = useState<string>(headings[0]?.id ?? '');
 
+  const navRef = useRef<HTMLElement>(null);
+
+  // The current section is the last heading scrolled past the offset. Headings are looked up on each
+  // update because the Markdown renderer can replace their DOM nodes when it re-renders.
   useEffect(() => {
     if (headings.length === 0) return;
-    setActiveId(headings[0].id);
 
-    const elements = headings
-      .map((h) => document.getElementById(h.id))
-      .filter((el): el is HTMLElement => el !== null);
-    if (elements.length === 0) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((e) => e.isIntersecting)
-          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-        if (visible[0]?.target.id) {
-          setActiveId(visible[0].target.id);
+    const update = () => {
+      let current = headings[0].id;
+      const { scrollHeight } = document.documentElement;
+      const atBottom = window.scrollY > 0 && window.innerHeight + window.scrollY >= scrollHeight - 2;
+      if (atBottom) {
+        current = headings[headings.length - 1].id;
+      } else {
+        for (const h of headings) {
+          const el = document.getElementById(h.id);
+          if (!el) continue;
+          if (el.getBoundingClientRect().top > ACTIVE_OFFSET_PX) break;
+          current = h.id;
         }
-      },
-      { rootMargin: '-80px 0px -65% 0px', threshold: 0 },
-    );
+      }
+      setActiveId(current);
+    };
 
-    elements.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
   }, [headings]);
+
+  // Keep the current item visible in a long list, scrolling only the list and never the page.
+  useEffect(() => {
+    const nav = navRef.current;
+    const item = nav?.querySelector<HTMLElement>('[aria-current]');
+    if (!nav || !item) return;
+    const navBox = nav.getBoundingClientRect();
+    const itemBox = item.getBoundingClientRect();
+    if (itemBox.top < navBox.top || itemBox.bottom > navBox.bottom) {
+      nav.scrollTop += itemBox.top - navBox.top - (navBox.height - itemBox.height) / 2;
+    }
+  }, [activeId]);
 
   if (headings.length < 2) return null;
 
@@ -42,10 +65,7 @@ export function TableOfContents({ headings }: TableOfContentsProps) {
 
   const scrollTo = (id: string) => {
     const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      setActiveId(id);
-    }
+    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const list = (
@@ -58,8 +78,10 @@ export function TableOfContents({ headings }: TableOfContentsProps) {
             <button
               type="button"
               onClick={() => scrollTo(h.id)}
-              className="text-left w-full py-0.5 transition-colors hover:text-foreground leading-snug"
+              aria-current={active ? 'location' : undefined}
+              className="text-left w-full border-l-2 pl-2.5 py-0.5 transition-colors hover:text-foreground leading-snug"
               style={{
+                borderColor: active ? 'var(--brand)' : 'transparent',
                 color: active ? 'var(--brand)' : 'var(--muted-foreground)',
                 fontWeight: active ? 'var(--font-weight-medium)' : 'var(--font-weight-normal)',
               }}
@@ -91,8 +113,8 @@ export function TableOfContents({ headings }: TableOfContentsProps) {
         </div>
       </details>
 
-      {/* Desktop sticky sidebar TOC */}
-      <aside className="hidden lg:block w-56 shrink-0" aria-label={t.postDetail.toc}>
+      {/* Desktop sidebar TOC. Full height, so the sticky block can travel alongside the article. */}
+      <aside className="hidden lg:block w-56 h-full" aria-label={t.postDetail.toc}>
         <div className="sticky top-24">
           <p
             className="text-xs uppercase tracking-wider mb-3 flex items-center gap-1.5"
@@ -101,7 +123,7 @@ export function TableOfContents({ headings }: TableOfContentsProps) {
             <List className="size-3.5" />
             <span>{t.postDetail.toc}</span>
           </p>
-          <nav className="max-h-[calc(100vh-8rem)] overflow-y-auto pr-2">
+          <nav ref={navRef} className="max-h-[calc(100vh-8rem)] overflow-y-auto pr-2">
             {list}
           </nav>
         </div>
