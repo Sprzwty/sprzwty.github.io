@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'react';
-import { useTheme } from 'next-themes';
-import { useI18n, type Locale } from '../../context/i18n';
+import { useI18n, localeFontFamily, type Locale } from '../../context/i18n';
 import { siteConfig } from '../../config/site';
+import { buildGiscusTheme } from '../../lib/giscusTheme';
+
+const GISCUS_ORIGIN = 'https://giscus.app';
 
 const GISCUS_LANG: Record<Locale, string> = {
   en: 'en',
@@ -19,13 +21,12 @@ interface CommentsProps {
  * Renders nothing until `VITE_GISCUS_REPO_ID` and `VITE_GISCUS_CATEGORY_ID` are configured.
  */
 export function Comments({ term }: CommentsProps) {
-  const { resolvedTheme } = useTheme();
   const { locale } = useI18n();
   const containerRef = useRef<HTMLDivElement>(null);
 
   const { repo, repoId, category, categoryId } = siteConfig.giscus;
-  const theme = resolvedTheme === 'dark' ? 'dark' : 'light';
   const lang = GISCUS_LANG[locale];
+  const fontFamily = localeFontFamily[locale];
 
   useEffect(() => {
     if (!repoId || !categoryId) return;
@@ -33,34 +34,60 @@ export function Comments({ term }: CommentsProps) {
     if (!container) return;
 
     container.innerHTML = '';
-    const script = document.createElement('script');
-    script.src = 'https://giscus.app/client.js';
-    script.async = true;
-    script.crossOrigin = 'anonymous';
-    script.setAttribute('data-repo', repo);
-    script.setAttribute('data-repo-id', repoId);
-    script.setAttribute('data-category', category);
-    script.setAttribute('data-category-id', categoryId);
-    script.setAttribute('data-mapping', 'specific');
-    script.setAttribute('data-term', term);
-    script.setAttribute('data-strict', '1');
-    script.setAttribute('data-reactions-enabled', '1');
-    script.setAttribute('data-emit-metadata', '0');
-    script.setAttribute('data-input-position', 'top');
-    script.setAttribute('data-theme', theme);
-    script.setAttribute('data-lang', lang);
-    script.setAttribute('data-loading', 'lazy');
-    container.appendChild(script);
-  }, [repo, repoId, category, categoryId, term, lang]);
+    let appliedTheme = '';
+    let ready = false;
 
-  // Sync theme changes without reloading the iframe.
-  useEffect(() => {
-    const iframe = containerRef.current?.querySelector<HTMLIFrameElement>('iframe.giscus-frame');
-    iframe?.contentWindow?.postMessage(
-      { giscus: { setConfig: { theme } } },
-      'https://giscus.app',
-    );
-  }, [theme]);
+    // Re-theme in place, so a half-written comment survives a light/dark or accent change.
+    const syncTheme = () => {
+      if (!ready) return;
+      const theme = buildGiscusTheme(fontFamily);
+      if (theme === appliedTheme) return;
+      const iframe = container.querySelector<HTMLIFrameElement>('iframe.giscus-frame');
+      iframe?.contentWindow?.postMessage({ giscus: { setConfig: { theme } } }, GISCUS_ORIGIN);
+      appliedTheme = theme;
+    };
+
+    // Giscus can only receive a theme once it has booted, which its first message signals.
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== GISCUS_ORIGIN || ready) return;
+      ready = true;
+      syncTheme();
+    };
+
+    // Mode and accent colour are applied to <html> as a class and inline custom properties.
+    const observer = new MutationObserver(syncTheme);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'] });
+    window.addEventListener('message', onMessage);
+
+    // Deferred so the theme providers' own mount effects have applied their tokens first.
+    const timer = window.setTimeout(() => {
+      appliedTheme = buildGiscusTheme(fontFamily);
+      const script = document.createElement('script');
+      script.src = `${GISCUS_ORIGIN}/client.js`;
+      script.async = true;
+      script.crossOrigin = 'anonymous';
+      script.setAttribute('data-repo', repo);
+      script.setAttribute('data-repo-id', repoId);
+      script.setAttribute('data-category', category);
+      script.setAttribute('data-category-id', categoryId);
+      script.setAttribute('data-mapping', 'specific');
+      script.setAttribute('data-term', term);
+      script.setAttribute('data-strict', '1');
+      script.setAttribute('data-reactions-enabled', '1');
+      script.setAttribute('data-emit-metadata', '0');
+      script.setAttribute('data-input-position', 'top');
+      script.setAttribute('data-theme', appliedTheme);
+      script.setAttribute('data-lang', lang);
+      script.setAttribute('data-loading', 'lazy');
+      container.appendChild(script);
+    });
+
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('message', onMessage);
+      observer.disconnect();
+    };
+  }, [repo, repoId, category, categoryId, term, lang, fontFamily]);
 
   if (!repoId || !categoryId) return null;
 
