@@ -29,6 +29,34 @@ export interface Post {
 
 export const posts: Post[] = [
   {
+    "id": "notion-43fe2eb1-2d4d-81a7-821e-c0a213fbfa42",
+    "slug": "aws-saa-notes-iam-and-access-control",
+    "title": {
+      "en": "AWS SAA Notes — IAM and Access Control",
+      "zh": "AWS SAA 学习笔记 — IAM 与访问控制",
+    },
+    "excerpt": {
+      "en": "Users vs roles, temporary credentials, default deny, explicit deny and least privilege.",
+      "zh": "用户与角色、临时凭证、默认拒绝、显式拒绝与最小权限。",
+    },
+    "category": "Study",
+    "thumbnailUrl": "",
+    "author": {
+      "name": "Wang Tongyu",
+      "avatarUrl": "/assets/profile.webp",
+      "initials": "WT",
+      "bio": {
+        "en": "Software engineer. Notes on engineering and everyday life.",
+        "zh": "软件工程师。记录工程与日常。",
+        "ja": "ソフトウェアエンジニア。エンジニアリングと日常の記録。",
+      },
+    },
+    "publishedAt": "2026-12-23",
+    "readTimeMin": 6,
+    "featured": false,
+    "updatedAt": "2026-12-23",
+  },
+  {
     "id": "notion-43ae2eb1-2d4d-81aa-a25b-f7811170c4a4",
     "slug": "aws-saa-notes-vpc-routing-and-firewalls",
     "title": {
@@ -54,7 +82,7 @@ export const posts: Post[] = [
     "publishedAt": "2026-12-18",
     "readTimeMin": 23,
     "featured": false,
-    "updatedAt": "2026-12-22",
+    "updatedAt": "2026-12-23",
   },
   {
     "id": "notion-436e2eb1-2d4d-8068-90a7-f815eb674f3d",
