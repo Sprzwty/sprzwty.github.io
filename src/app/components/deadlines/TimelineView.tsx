@@ -2,12 +2,13 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Pin } from 'lucide-react';
 import { useI18n } from '../../context/i18n';
 import { byPriority, isOpen } from '../../lib/deadlines/insights';
-import type { Category, Deadline } from '../../lib/deadlines/model';
-import { DAY, HOUR, addDays, dueMs, startMs, startOfDay } from '../../lib/deadlines/time';
+import type { Category, Deadline, Period } from '../../lib/deadlines/model';
+import { DAY, HOUR, addDays, dueMs, spanBetween, spanToPeriod, startMs, startOfDay } from '../../lib/deadlines/time';
 import { Button } from '../ui/button';
 import { ToggleGroup, ToggleGroupItem } from '../ui/toggle-group';
 import { BAR_COLOR, OVERDUE_COLOR, categoryColor } from './theme';
 import { useDeadlineText } from './useDeadlineText';
+import { useSpanDrag } from './useSpanDrag';
 
 /** Pixels per day, days shown before today, and the least and most days shown after it. */
 const SCALES = {
@@ -23,6 +24,11 @@ const LABEL_SPACE = 320;
 const LABEL_PADDING = 12;
 const MIN_BAR_WIDTH = 6;
 const NOW_LINE_WIDTH = 3;
+/** The selected period is written above the pointer, or below it when the timeline or the site header ends there. */
+const PERIOD_ABOVE = 52;
+const PERIOD_BELOW = 32;
+const PERIOD_HEIGHT = 28;
+const HEADER_HEIGHT = 65;
 /** "Now" sits a third of the way in, so most of the view is the time that is left. */
 const NOW_POSITION = 1 / 3;
 
@@ -33,17 +39,20 @@ interface TimelineViewProps {
   scale: Scale;
   onScaleChange: (scale: Scale) => void;
   onOpen: (item: Deadline) => void;
+  /** A period was selected for a new item. */
+  onCreate: (period: Period) => void;
 }
 
 interface Segment { key: number; left: number; width: number; label: string; current: boolean }
 
-export function TimelineView({ items, categories, now, scale, onScaleChange, onOpen }: TimelineViewProps) {
+export function TimelineView({ items, categories, now, scale, onScaleChange, onOpen, onCreate }: TimelineViewProps) {
   const { t, locale } = useI18n();
   const d = t.deadlines;
   const text = useDeadlineText();
   /** Items whose label does not fit inside the visible part of the bar and is shown after it. */
   const [outside, setOutside] = useState<ReadonlySet<string>>(new Set());
   const scroller = useRef<HTMLDivElement>(null);
+  const area = useRef<HTMLDivElement>(null);
   const labels = useRef(new Map<string, HTMLElement>());
   const frame = useRef(0);
 
@@ -57,6 +66,17 @@ export function TimelineView({ items, categories, now, scale, onScaleChange, onO
   const x = (ms: number) => ((ms - from) / DAY) * dayWidth;
   const totalWidth = x(addDays(from, dayCount));
   const nowX = x(now);
+
+  const wholeDays = scale !== 'day';
+  const toSpan = (...positions: [number, number]) => {
+    const [a, b] = positions.map((px) => Math.round(from + (Math.min(Math.max(px, 0), totalWidth) / dayWidth) * DAY));
+    return spanBetween(a, b, wholeDays);
+  };
+  const selection = useSpanDrag(scroller, area, toSpan, (span) => onCreate(spanToPeriod(span, wholeDays)));
+
+  const periodTop = selection && (Math.min(selection.y, selection.clientY - HEADER_HEIGHT) < PERIOD_ABOVE
+    ? Math.min(selection.y + PERIOD_BELOW, area.current!.offsetHeight - PERIOD_HEIGHT)
+    : selection.y - PERIOD_ABOVE);
 
   const bars = rows.map((item) => {
     // An item can be added after it was already due.
@@ -103,15 +123,12 @@ export function TimelineView({ items, categories, now, scale, onScaleChange, onO
     const box = scroller.current;
     box?.scrollTo({ left: nowX - box.clientWidth * NOW_POSITION, behavior });
   };
-  const hasRows = rows.length > 0;
-  useLayoutEffect(() => scrollToNow('instant'), [scale, hasRows]);
+  useLayoutEffect(() => scrollToNow('instant'), [scale]);
 
   const page = (direction: 1 | -1) => {
     const box = scroller.current;
     box?.scrollBy({ left: direction * box.clientWidth * 0.8, behavior: 'smooth' });
   };
-
-  if (!hasRows) return <p className="py-10 text-center text-sm" style={{ color: 'var(--muted-foreground)' }}>{d.timeline.empty}</p>;
 
   const label = (item: Deadline) => {
     const overdue = dueMs(item)! < now;
@@ -120,7 +137,7 @@ export function TimelineView({ items, categories, now, scale, onScaleChange, onO
         type="button"
         ref={(el) => { if (el) labels.current.set(item.id, el); else labels.current.delete(item.id); }}
         onClick={() => onOpen(item)}
-        className="sticky z-10 flex h-full w-max flex-col justify-center rounded-md text-left"
+        className="sticky z-10 flex h-full w-max cursor-pointer flex-col justify-center rounded-md text-left"
         style={{ left: LABEL_PADDING, marginLeft: LABEL_PADDING }}
       >
         <span className="flex items-center gap-1.5 text-sm sm:text-base" style={{ color: 'var(--foreground)', lineHeight: 1.5 }}>
@@ -141,6 +158,10 @@ export function TimelineView({ items, categories, now, scale, onScaleChange, onO
         <ToggleGroup type="single" variant="outline" size="sm" aria-label={d.timeline.scale} value={scale} onValueChange={(v) => v && onScaleChange(v as Scale)}>
           {(Object.keys(SCALES) as Scale[]).map((s) => <ToggleGroupItem key={s} value={s} className="flex-none px-3">{d.timeline[s]}</ToggleGroupItem>)}
         </ToggleGroup>
+        <p className="order-last w-full text-xs sm:order-none sm:w-auto sm:flex-1" style={{ color: 'var(--muted-foreground)' }}>
+          <span className="pointer-coarse:hidden">{d.timeline.dragHint}</span>
+          <span className="hidden pointer-coarse:inline">{d.timeline.holdHint}</span>
+        </p>
         <div className="flex items-center gap-1">
           <Button variant="ghost" size="icon" aria-label={d.timeline.earlier} onClick={() => page(-1)}><ChevronLeft className="size-4" /></Button>
           <Button variant="outline" size="sm" onClick={() => scrollToNow('smooth')}>{d.timeline.now}</Button>
@@ -156,7 +177,28 @@ export function TimelineView({ items, categories, now, scale, onScaleChange, onO
           frame.current = requestAnimationFrame(placeLabels);
         }}
       >
-        <div style={{ width: totalWidth }}>
+        {/* The space below the last bar leaves room to start a selection. */}
+        <div ref={area} className="relative cursor-crosshair pb-14 select-none" style={{ width: totalWidth }}>
+          {selection && (
+            <div aria-hidden className="pointer-events-none absolute inset-0 z-20 flex overflow-clip">
+              <div
+                className="absolute inset-y-0 rounded-md border-x-2"
+                style={{
+                  left: x(selection.start),
+                  width: x(selection.end) - x(selection.start),
+                  borderColor: 'var(--brand)',
+                  background: 'color-mix(in oklab, var(--brand) 16%, transparent)',
+                }}
+              />
+              <div className="shrink-0" style={{ width: x(selection.start) }} />
+              <span
+                className="sticky inset-x-0 h-fit w-max shrink-0 rounded-md border bg-popover px-2 py-1 text-xs whitespace-nowrap text-popover-foreground tabular-nums shadow-md"
+                style={{ marginTop: periodTop! }}
+              >
+                {text.span(selection, wholeDays)}
+              </span>
+            </div>
+          )}
           <div className="relative h-6">
             {groups.map((g) => (
               <div key={g.key} className="absolute inset-y-0" style={{ left: g.left, width: g.width }}>
@@ -180,6 +222,7 @@ export function TimelineView({ items, categories, now, scale, onScaleChange, onO
               </span>
             ))}
           </div>
+          {rows.length === 0 && <p className="sticky left-0 w-fit py-10 text-sm" style={{ color: 'var(--muted-foreground)' }}>{d.timeline.empty}</p>}
           <ul className="flex flex-col gap-2">
             {bars.map(({ item, left, right, clipped }) => (
               <li key={item.id} className="relative flex h-14">
