@@ -1,4 +1,5 @@
 import { RouterProvider } from 'react-router';
+import { MotionConfig } from 'framer-motion';
 import { ThemeProvider } from 'next-themes';
 import { AccentColorProvider } from './context/accent';
 import { I18nProvider } from './context/i18n';
@@ -9,7 +10,9 @@ export default function App() {
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
       <AccentColorProvider>
         <I18nProvider>
-          <RouterProvider router={router} />
+          <MotionConfig reducedMotion="user">
+            <RouterProvider router={router} />
+          </MotionConfig>
         </I18nProvider>
       </AccentColorProvider>
     </ThemeProvider>

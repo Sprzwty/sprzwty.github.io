@@ -4,6 +4,7 @@ import { useI18n } from '../../context/i18n';
 import { byPriority, isOpen } from '../../lib/deadlines/insights';
 import type { Category, Deadline, Period } from '../../lib/deadlines/model';
 import { DAY, HOUR, addDays, dueMs, spanBetween, spanToPeriod, startMs, startOfDay } from '../../lib/deadlines/time';
+import { smoothScroll } from '../../lib/motion';
 import { Button } from '../ui/button';
 import { ToggleGroup, ToggleGroupItem } from '../ui/toggle-group';
 import { BAR_COLOR, OVERDUE_COLOR, categoryColor } from './theme';
@@ -127,7 +128,7 @@ export function TimelineView({ items, categories, now, scale, onScaleChange, onO
 
   const page = (direction: 1 | -1) => {
     const box = scroller.current;
-    box?.scrollBy({ left: direction * box.clientWidth * 0.8, behavior: 'smooth' });
+    box?.scrollBy({ left: direction * box.clientWidth * 0.8, behavior: smoothScroll() });
   };
 
   const label = (item: Deadline) => {
