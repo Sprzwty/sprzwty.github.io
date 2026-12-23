@@ -1,13 +1,5 @@
-const CATEGORY_COLORS: Record<string, string> = {
-  Research: '#660874',
-  Thought: '#0F6E56',
-  Experience: '#9A3412',
-  Fitness: '#1D4E89',
-  Announcement: '#854D0E',
-  Diary: '#6D28D9',
-  Study: '#3F6212',
-  Health: '#9F1239',
-};
+/** Each has its own colour, see `--category-*` in theme.css. */
+const COLORED_CATEGORIES = new Set(['Research', 'Thought', 'Experience', 'Fitness', 'Announcement', 'Diary', 'Study', 'Health']);
 
 const HIDDEN_CATEGORIES = new Set(['test', 'uncategorized']);
 
@@ -23,12 +15,7 @@ export function isStockCover(url: string | undefined): boolean {
   return STOCK_COVER_IDS.some((id) => url.includes(id));
 }
 
-/** Text and border colour of labels. Differs between light and dark mode, see `--category-*` in theme.css. */
+/** For text and borders, and thinned out for panels. Differs between light and dark mode. */
 export function labelColorForCategory(category: string): string {
-  return CATEGORY_COLORS[category] ? `var(--category-${category.toLowerCase()})` : 'var(--category-other)';
-}
-
-/** Solid cover colour under white text, the same in light and dark mode. */
-export function colorForCategory(category: string): string {
-  return CATEGORY_COLORS[category] ?? '#3F3F46';
+  return COLORED_CATEGORIES.has(category) ? `var(--category-${category.toLowerCase()})` : 'var(--category-other)';
 }

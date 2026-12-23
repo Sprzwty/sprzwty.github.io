@@ -1,34 +1,29 @@
 import { ImageWithFallback } from '../figma/ImageWithFallback';
-import { colorForCategory, isStockCover } from '../../lib/categoryColor';
-import { contentLanguage } from '../../lib/localized';
+import { cn } from '../ui/utils';
+import { isPublicCategory, isStockCover, labelColorForCategory } from '../../lib/categoryColor';
 import type { Post } from '../../data/posts';
 
 interface PostCoverProps {
   post: Post;
-  title: string;
   className?: string;
+  /** For the photo at the top of a page: the browser loads it before everything else. */
   priority?: boolean;
 }
 
-/** Photo when the post has its own cover. Otherwise a typeset panel in the category color. */
-export function PostCover({ post, title, className, priority = false }: PostCoverProps) {
+/** Photo when the post has its own cover. Otherwise a quiet panel with the name of the category. The title always stands beside it. */
+export function PostCover({ post, className, priority = false }: PostCoverProps) {
   if (isStockCover(post.thumbnailUrl)) {
+    const color = labelColorForCategory(post.category);
     return (
-      <div
-        className={`flex items-end p-5 sm:p-6 ${className ?? ''}`}
-        style={{ backgroundColor: colorForCategory(post.category) }}
-      >
-        <p lang={contentLanguage(title)} className="text-lg sm:text-xl font-medium text-white line-clamp-4 leading-snug">{title}</p>
+      <div className={cn('flex items-end p-5', className)} style={{ color, background: `color-mix(in srgb, ${color} 12%, var(--card))` }}>
+        {isPublicCategory(post.category) && (
+          <span lang="en" className="text-3xl font-normal leading-none" style={{ fontFamily: '"Source Serif 4", serif' }}>{post.category}</span>
+        )}
       </div>
     );
   }
 
-  return (
-    <ImageWithFallback
-      src={post.thumbnailUrl}
-      alt={title}
-      loading={priority ? 'eager' : 'lazy'}
-      className={className}
-    />
-  );
+  // React 18 only knows this attribute in lower case, its types don't know it at all.
+  const first = priority ? { fetchpriority: 'high' } : undefined;
+  return <ImageWithFallback src={post.thumbnailUrl} alt="" loading={priority ? 'eager' : 'lazy'} className={className} {...first} />;
 }

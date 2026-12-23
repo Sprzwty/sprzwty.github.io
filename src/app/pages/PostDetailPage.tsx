@@ -96,7 +96,7 @@ export function PostDetailPage() {
       {/* The fixed shape keeps the text in place while the photo loads. */}
       {!isStockCover(post.thumbnailUrl) && (
         <div className="aspect-[5/2] rounded-xl lg:rounded-2xl overflow-hidden mb-10 lg:mb-14">
-          <PostCover post={post} title={title} priority className="size-full object-cover block" />
+          <PostCover post={post} priority className="size-full object-cover block" />
         </div>
       )}
 
@@ -117,7 +117,7 @@ export function PostDetailPage() {
 
           {(prevPost || nextPost) && (
             <nav
-              aria-label="Article navigation"
+              aria-label={t.postDetail.nearby}
               className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8"
             >
               {prevPost ? (

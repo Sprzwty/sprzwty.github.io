@@ -7,6 +7,7 @@ import { posts } from '../data/posts';
 import { useI18n } from '../context/i18n';
 import { contentLanguage, displayTitle, pick } from '../lib/localized';
 import { isPublicCategory } from '../lib/categoryColor';
+import { formatDate } from '../lib/formatDate';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 
 export function ArticlesPage() {
@@ -38,14 +39,14 @@ export function ArticlesPage() {
         <p className="mt-2 text-muted-foreground">{t.articles.subtitle(posts.length)}</p>
       </div>
 
-      <div className="flex flex-wrap gap-2 mb-8">
-        <button type="button" onClick={() => selectCategory(null)}>
+      <div role="group" aria-label={t.articles.category} className="flex flex-wrap gap-2 mb-8">
+        <button type="button" aria-pressed={activeCategory === null} onClick={() => selectCategory(null)}>
           <Badge variant={activeCategory === null ? 'default' : 'outline'} className="cursor-pointer px-3 py-1">
             {t.articles.all} {posts.length}
           </Badge>
         </button>
         {categories.map((category) => (
-          <button key={category} type="button" onClick={() => selectCategory(category)}>
+          <button key={category} type="button" lang="en" aria-pressed={activeCategory === category} onClick={() => selectCategory(category)}>
             <Badge variant={activeCategory === category ? 'default' : 'outline'} className="cursor-pointer px-3 py-1">
               {category} {counts.get(category)}
             </Badge>
@@ -59,23 +60,24 @@ export function ArticlesPage() {
         <ol className="border-t border-border">
           {filtered.map((post, index) => (
             <li key={post.id} className="border-b border-border">
-              <Link to={`/articles/${post.slug}`} className="grid grid-cols-[2.5rem_1fr_auto] gap-4 py-4 items-baseline">
+              <Link to={`/articles/${post.slug}`} className="grid grid-cols-[2rem_1fr] sm:grid-cols-[2.5rem_1fr_auto] gap-x-4 gap-y-1 py-4 items-baseline">
                 <span className="text-sm tabular-nums text-muted-foreground">{String(index + 1).padStart(2, '0')}</span>
-                <span>
-                  <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <span lang={contentLanguage(displayTitle(post.title, locale))} className="text-lg text-foreground">{displayTitle(post.title, locale)}</span>
+                <div>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <h2 lang={contentLanguage(displayTitle(post.title, locale))} className="text-lg font-normal text-foreground">{displayTitle(post.title, locale)}</h2>
                     <LanguageTag languages={post.languages} />
-                  </span>
-                  <span lang={contentLanguage(pick(post.excerpt, locale))} className="mt-1 block text-sm text-muted-foreground line-clamp-2">{pick(post.excerpt, locale)}</span>
+                  </div>
+                  <p lang={contentLanguage(pick(post.excerpt, locale))} className="mt-1 text-sm text-muted-foreground line-clamp-2">{pick(post.excerpt, locale)}</p>
                   <UpdatedLabel post={post} className="mt-1" />
-                </span>
-                <span className="hidden sm:block text-sm tabular-nums text-muted-foreground">{post.publishedAt}</span>
+                </div>
+                {/* Below the text on phones, in a column of its own elsewhere. */}
+                <span className="col-start-2 sm:col-start-3 sm:row-start-1 text-sm tabular-nums text-muted-foreground">{formatDate(post.publishedAt, locale)}</span>
               </Link>
             </li>
           ))}
         </ol>
       ) : (
-        <PostGrid posts={filtered} columns={4} />
+        <PostGrid posts={filtered} columns={4} headingLevel={2} />
       )}
     </div>
   );

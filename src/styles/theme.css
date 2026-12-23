@@ -269,11 +269,13 @@
     padding-inline: var(--page-gutter);
   }
 
+  /* For reading: a narrower column that starts at the same left edge as the header and the other pages. */
   .site-container-editorial {
     width: 100%;
-    max-width: var(--container-editorial);
+    max-width: var(--container-wide);
     margin-inline: auto;
-    padding-inline: var(--page-gutter);
+    padding-left: var(--page-gutter);
+    padding-right: max(var(--page-gutter), min(100%, var(--container-wide)) - var(--container-editorial) + var(--page-gutter));
   }
 
   .site-container-reading {
