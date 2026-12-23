@@ -3,10 +3,17 @@ name: Sync Notion & Deploy
 on:
   push:
     branches: [master]
+    # Notes reach the site through Notion: "Sync to Notion" runs first, then triggers this.
+    paths-ignore:
+      - "notion-sync/**"
   workflow_dispatch:
-  schedule:
-    # Every 6 hours (UTC) — keeps the site in sync with Notion without manual pushes.
-    - cron: "0 */6 * * *"
+  # Runs after every "Sync to Notion", even a failed one. That workflow has the 6-hour schedule,
+  # so this also keeps the site in sync with Notion. Starting both at once hit Notion's rate limit
+  # and could publish a page while it was being rewritten.
+  workflow_run:
+    workflows: ["Sync to Notion"]
+    types: [completed]
+    branches: [master]
 
 permissions:
   contents: write

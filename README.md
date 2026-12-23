@@ -47,7 +47,7 @@ npm run preview        # preview the production build locally
 
 ## Deployment
 
-`.github/workflows/deploy.yml` runs on push to `master`, on a 6-hour schedule, and on demand (`workflow_dispatch`). Each run: syncs both Notion databases → commits changed data files → `npm run build` → publishes `dist/` to the `gh-pages` branch via `peaceiris/actions-gh-pages`.
+`.github/workflows/deploy.yml` runs on push to `master` (except pushes that only change `notion-sync/`), after every `sync-to-notion.yml` run (which has the 6-hour schedule), and on demand (`workflow_dispatch`). Each run: syncs both Notion databases → commits changed data files → `npm run build` → publishes `dist/` to the `gh-pages` branch via `peaceiris/actions-gh-pages`.
 
 ## License
 
