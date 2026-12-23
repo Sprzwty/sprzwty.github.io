@@ -248,21 +248,32 @@ async function replacePageContent(pageId, blocks) {
   }
 
   for (const blockChunk of chunk(blocks, 100)) {
-    await notion.blocks.children.append({ block_id: pageId, children: blockChunk });
+    await appendBlocks(pageId, blockChunk);
   }
+}
+
+function appendBlocks(pageId, children) {
+  return withNotionRetry(
+    () => notion.blocks.children.append({ block_id: pageId, children }),
+    { label: "blocks.children.append", rateLimitOnly: true }
+  );
 }
 
 async function createPage(meta, blocks) {
   const [firstChunk, ...restChunks] = chunk(blocks, 100);
 
-  const page = await notion.pages.create({
-    parent: { database_id: DATABASE_ID },
-    properties: buildProperties(meta),
-    children: firstChunk ?? [],
-  });
+  const page = await withNotionRetry(
+    () =>
+      notion.pages.create({
+        parent: { database_id: DATABASE_ID },
+        properties: buildProperties(meta),
+        children: firstChunk ?? [],
+      }),
+    { label: "pages.create", rateLimitOnly: true }
+  );
 
   for (const restChunk of restChunks) {
-    await notion.blocks.children.append({ block_id: page.id, children: restChunk });
+    await appendBlocks(page.id, restChunk);
   }
 
   return page;

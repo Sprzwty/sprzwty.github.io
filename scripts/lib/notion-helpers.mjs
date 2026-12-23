@@ -106,13 +106,18 @@ function readRetryAfterMs(error) {
   return Math.round(seconds * 1000);
 }
 
+/** Notion has asked for waits of 47 s; retrying sooner is just refused again. */
+const MAX_RETRY_AFTER_MS = 120000;
+
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 /**
  * Retry a Notion API call with exponential back-off (+ jitter).
- * Honors Retry-After when present (rate limits).
+ * Honors Retry-After when present (rate limits), up to MAX_RETRY_AFTER_MS.
+ * `rateLimitOnly` is for calls that add content: Notion has not run a rate-limited call,
+ * but after any other error it may have, and a retry would add the content twice.
  */
 export async function withNotionRetry(
   fn,
@@ -121,6 +126,7 @@ export async function withNotionRetry(
     initialDelayMs = 1000,
     maxDelayMs = 30000,
     label = "notion request",
+    rateLimitOnly = false,
   } = {}
 ) {
   let lastError;
@@ -131,7 +137,8 @@ export async function withNotionRetry(
     } catch (error) {
       lastError = error;
 
-      if (!isRetryableNotionError(error) || attempt >= maxAttempts) {
+      const retryable = rateLimitOnly ? error?.status === 429 : isRetryableNotionError(error);
+      if (!retryable || attempt >= maxAttempts) {
         throw error;
       }
 
@@ -139,7 +146,7 @@ export async function withNotionRetry(
       const expoMs = Math.min(maxDelayMs, initialDelayMs * 2 ** (attempt - 1));
       const jitterMs = Math.round(expoMs * (0.7 + Math.random() * 0.6));
       const delayMs = retryAfterMs !== undefined
-        ? Math.min(maxDelayMs, Math.max(retryAfterMs, jitterMs))
+        ? Math.min(MAX_RETRY_AFTER_MS, Math.max(retryAfterMs, jitterMs))
         : jitterMs;
 
       const code = error.code || error.name || error.type || "error";
@@ -152,6 +159,49 @@ export async function withNotionRetry(
   }
 
   throw lastError;
+}
+
+/** Run at most `max` calls of the returned function's tasks at once; the rest wait their turn. */
+function createLimiter(max) {
+  let active = 0;
+  const waiting = [];
+
+  return async function limit(task) {
+    if (active >= max) {
+      await new Promise((resolve) => waiting.push(resolve));
+    } else {
+      active++;
+    }
+    try {
+      return await task();
+    } finally {
+      const next = waiting.shift();
+      if (next) next(); // hands this slot over, so `active` stays the same
+      else active--;
+    }
+  };
+}
+
+/**
+ * The part of the Notion client that notion-to-md uses, with retries. The library calls the
+ * client directly, so without this a single 429 fails the whole sync. Callers convert every
+ * page in parallel; the limit keeps that from flooding the API.
+ */
+function createBlockReader(notion) {
+  const limit = createLimiter(3);
+  return {
+    blocks: {
+      children: {
+        list: (args) =>
+          limit(() =>
+            withNotionRetry(() => notion.blocks.children.list(args), {
+              maxAttempts: 8,
+              label: "blocks.children.list",
+            })
+          ),
+      },
+    },
+  };
 }
 
 function extensionFromUrl(url) {
@@ -217,7 +267,7 @@ export async function rehostNotionFile(url, key, rootDir) {
  * through untouched (their URL is already permanent).
  */
 export function createNotionToMd(notion, rootDir) {
-  const n2m = new NotionToMarkdown({ notionClient: notion });
+  const n2m = new NotionToMarkdown({ notionClient: createBlockReader(notion) });
 
   // Image: alt text = the Notion caption only (rendered as a figure caption by <MarkdownContent>).
   // notion-to-md would otherwise fall back to the file name for external images.

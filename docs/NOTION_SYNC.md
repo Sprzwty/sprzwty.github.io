@@ -116,7 +116,7 @@ Notion API 暂不支持通过脚本创建数据库模板或 `/button` 按钮，�
 
 ## 同步频率
 
-`.github/workflows/deploy.yml` 每 6 小时自动跑一次：拉取两个数据库 → 若数据文件有变化则提交 → `npm run build` → 部署到 `gh-pages`。也可以在 GitHub 的 Actions 标签页手动触发（`workflow_dispatch`），不用等 6 小时。
+`sync-to-notion.yml` 每 6 小时自动跑一次，结束后触发 `.github/workflows/deploy.yml`：拉取两个数据库 → 若数据文件有变化则提交 → `npm run build` → 部署到 `gh-pages`。也可以在 GitHub 的 Actions 标签页手动触发（`workflow_dispatch`），不用等 6 小时。
 
 ## 反向同步：本地 Markdown → Notion 博客
 
