@@ -8,7 +8,7 @@ import rehypeHighlight from 'rehype-highlight';
 import { Check, Copy, ExternalLink } from 'lucide-react';
 import { ImageWithFallback } from '../figma/ImageWithFallback';
 import { useI18n, localeSerifFontFamily, localeReadingLetterSpacing, ensureCjkFont } from '../../context/i18n';
-import { contentLanguage } from '../../lib/localized';
+import { contentLocale, LOCALE_HTML_LANG } from '../../lib/localized';
 import { normalizeNotionMarkdown, remarkNotionCallout, remarkNotionHtml } from '../../lib/remarkNotion';
 import { slugifyHeading } from '../../lib/headings';
 import 'katex/dist/katex.min.css';
@@ -221,14 +221,12 @@ function textFromChildren(children: ReactNode): string {
 /** Memoized: rendering a long article takes a while, and most changes on a page don't touch its text. */
 export const MarkdownContent = memo(function MarkdownContent({ content, className }: MarkdownContentProps) {
   const { locale } = useI18n();
-  const lang = contentLanguage(content);
-  const cjk = lang === 'zh-CN' || lang === 'ja';
+  const written = contentLocale(content) ?? locale;
   const headingCounts = new Map<string, number>();
 
   useEffect(() => {
-    if (lang === 'zh-CN') ensureCjkFont('zh');
-    if (lang === 'ja') ensureCjkFont('ja');
-  }, [lang]);
+    if (written !== 'en') ensureCjkFont(written);
+  }, [written]);
 
   const nextHeadingId = (children: ReactNode): string => {
     const base = slugifyHeading(textFromChildren(children));
@@ -239,11 +237,11 @@ export const MarkdownContent = memo(function MarkdownContent({ content, classNam
 
   return (
     <div
-      lang={lang}
+      lang={LOCALE_HTML_LANG[written]}
       className={`markdown-content ${className ?? ''}`}
       style={{
-        fontFamily: lang === 'zh-CN' ? localeSerifFontFamily.zh : lang === 'ja' ? localeSerifFontFamily.ja : localeSerifFontFamily[locale],
-        letterSpacing: cjk ? '0.05em' : localeReadingLetterSpacing[locale],
+        fontFamily: localeSerifFontFamily[written],
+        letterSpacing: localeReadingLetterSpacing[written],
       }}
     >
       <ReactMarkdown
@@ -296,7 +294,7 @@ export const MarkdownContent = memo(function MarkdownContent({ content, classNam
             ) : null,
           blockquote: ({ children }) => (
             <blockquote
-              className={`pl-5 pr-4 py-2.5 mb-5 last:mb-0 rounded-r-lg ${cjk ? 'not-italic' : 'italic'}`}
+              className={`pl-5 pr-4 py-2.5 mb-5 last:mb-0 rounded-r-lg ${written === 'en' ? 'italic' : 'not-italic'}`}
               style={{
                 borderLeft: '3px solid var(--brand)',
                 backgroundColor: 'color-mix(in srgb, var(--brand) 6%, transparent)',

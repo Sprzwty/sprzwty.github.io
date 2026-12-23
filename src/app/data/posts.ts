@@ -18,6 +18,8 @@ export interface Post {
   title: LocalizedText;
   excerpt: LocalizedText;
   category: Category;
+  /** Languages the article is really written in. Pages without language markers are stored as "en". */
+  languages: Array<'en' | 'zh' | 'ja'>;
   thumbnailUrl: string;
   author: Author;
   publishedAt: string;
@@ -82,6 +84,10 @@ export const posts: Post[] = [
     "publishedAt": "2026-12-23",
     "readTimeMin": 15,
     "featured": false,
+    "languages": [
+      "en",
+      "zh",
+    ],
     "updatedAt": "2026-12-24",
   },
   {
@@ -110,6 +116,10 @@ export const posts: Post[] = [
     "publishedAt": "2026-12-18",
     "readTimeMin": 23,
     "featured": false,
+    "languages": [
+      "en",
+      "zh",
+    ],
     "updatedAt": "2026-12-24",
   },
   {
@@ -137,6 +147,9 @@ export const posts: Post[] = [
     "publishedAt": "2026-12-14",
     "readTimeMin": 8,
     "featured": false,
+    "languages": [
+      "zh",
+    ],
   },
   {
     "id": "notion-42ae2eb1-2d4d-8083-bcf5-f6402853130c",
@@ -163,6 +176,9 @@ export const posts: Post[] = [
     "publishedAt": "2026-12-02",
     "readTimeMin": 5,
     "featured": false,
+    "languages": [
+      "zh",
+    ],
   },
   {
     "id": "notion-428e2eb1-2d4d-804d-82da-ca79b2ef73a2",
@@ -189,6 +205,9 @@ export const posts: Post[] = [
     "publishedAt": "2026-11-30",
     "readTimeMin": 5,
     "featured": false,
+    "languages": [
+      "zh",
+    ],
   },
   {
     "id": "notion-41ee2eb1-2d4d-80b4-801c-c3b79439c1ba",
@@ -216,6 +235,9 @@ export const posts: Post[] = [
     "publishedAt": "2026-11-19",
     "readTimeMin": 3,
     "featured": false,
+    "languages": [
+      "zh",
+    ],
   },
   {
     "id": "notion-40ce2eb1-2d4d-8028-b334-cd5c36cf7706",
@@ -242,6 +264,9 @@ export const posts: Post[] = [
     "publishedAt": "2026-11-02",
     "readTimeMin": 2,
     "featured": false,
+    "languages": [
+      "zh",
+    ],
   },
   {
     "id": "notion-396e2eb1-2d4d-81a4-8eb4-ebdf2fd52267",
@@ -269,6 +294,9 @@ export const posts: Post[] = [
     "publishedAt": "2026-07-07",
     "readTimeMin": 1,
     "featured": false,
+    "languages": [
+      "zh",
+    ],
   },
   {
     "id": "notion-396e2eb1-2d4d-8140-9378-d724b7579679",
@@ -296,6 +324,9 @@ export const posts: Post[] = [
     "publishedAt": "2026-07-07",
     "readTimeMin": 2,
     "featured": false,
+    "languages": [
+      "zh",
+    ],
   },
   {
     "id": "notion-396e2eb1-2d4d-81ca-b5c8-fb99ea7632bd",
@@ -323,6 +354,9 @@ export const posts: Post[] = [
     "publishedAt": "2026-07-07",
     "readTimeMin": 2,
     "featured": true,
+    "languages": [
+      "zh",
+    ],
   },
   {
     "id": "notion-391e2eb1-2d4d-80f7-9cb6-db7e187ace17",
@@ -352,6 +386,11 @@ export const posts: Post[] = [
     "publishedAt": "2026-07-02",
     "readTimeMin": 1,
     "featured": false,
+    "languages": [
+      "en",
+      "zh",
+      "ja",
+    ],
   },
   {
     "id": "notion-392e2eb1-2d4d-80ef-9eaf-d7b247822c84",
@@ -378,8 +417,13 @@ export const posts: Post[] = [
       },
     },
     "publishedAt": "2026-07-01",
-    "readTimeMin": 11,
+    "readTimeMin": 5,
     "featured": false,
+    "languages": [
+      "zh",
+      "en",
+      "ja",
+    ],
   },
   {
     "id": "notion-390e2eb1-2d4d-8173-8b48-e12c2fce5e00",
@@ -407,6 +451,9 @@ export const posts: Post[] = [
     "publishedAt": "2023-10-14",
     "readTimeMin": 1,
     "featured": false,
+    "languages": [
+      "zh",
+    ],
   },
   {
     "id": "notion-390e2eb1-2d4d-8136-b034-c8e22d1c1567",
@@ -434,6 +481,9 @@ export const posts: Post[] = [
     "publishedAt": "2023-09-25",
     "readTimeMin": 2,
     "featured": false,
+    "languages": [
+      "zh",
+    ],
   },
   {
     "id": "notion-390e2eb1-2d4d-81a9-b984-d83914635891",
@@ -461,6 +511,9 @@ export const posts: Post[] = [
     "publishedAt": "2023-07-25",
     "readTimeMin": 4,
     "featured": false,
+    "languages": [
+      "zh",
+    ],
   },
   {
     "id": "notion-390e2eb1-2d4d-81b5-9153-e1a7579c01b8",
@@ -488,6 +541,9 @@ export const posts: Post[] = [
     "publishedAt": "2022-10-21",
     "readTimeMin": 6,
     "featured": false,
+    "languages": [
+      "zh",
+    ],
   },
   {
     "id": "notion-390e2eb1-2d4d-8117-943b-c2c5509ea59f",
@@ -515,5 +571,8 @@ export const posts: Post[] = [
     "publishedAt": "2017-07-30",
     "readTimeMin": 42,
     "featured": false,
+    "languages": [
+      "en",
+    ],
   },
 ];

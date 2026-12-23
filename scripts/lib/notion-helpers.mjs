@@ -397,8 +397,9 @@ export function excerptFromMarkdown(markdown, maxLen = 160) {
 }
 
 // Also matches a marker glued to the previous paragraph (`上周---LANG:JA---`),
-// which Notion's Markdown export produces when the marker is not its own block.
-const LANG_MARKER_RE = /---LANG:(EN|ZH|JA)---/gi;
+// which Notion's Markdown export produces when the marker is not its own block, and
+// markers that Notion changed while typing: "- " starts a list, "--" becomes a long dash.
+const LANG_MARKER_RE = /(?:---|^[ \t]*(?:[-*+][ \t]+)?[-–—]+)LANG:(EN|ZH|JA)[-–—]+/gim;
 
 const PLACEHOLDER_COPIES = [
   "this is the english version of the post.",

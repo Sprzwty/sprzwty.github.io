@@ -182,6 +182,16 @@
     text-rendering: optimizeLegibility;
   }
 
+  /* One typeface per language, whatever the interface is set to. Without this, Chinese text in the
+     Japanese interface mixes two: Japanese fonts lack many simplified characters. */
+  [lang="zh-CN"] {
+    font-family: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  }
+
+  [lang="ja"] {
+    font-family: "Noto Sans JP", "Yu Gothic UI", "Hiragino Sans", system-ui, sans-serif;
+  }
+
   ::selection {
     background-color: var(--brand-selection);
     color: var(--foreground);

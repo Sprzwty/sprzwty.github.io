@@ -17,7 +17,7 @@ import { posts } from '../data/posts';
 import { postBodies, postUpdates } from '../data/post-bodies';
 import { useI18n } from '../context/i18n';
 import { isStockCover } from '../lib/categoryColor';
-import { displayTitle, isChineseOnlyFallback, pick } from '../lib/localized';
+import { contentLanguage, displayTitle, foreignLanguage, pick } from '../lib/localized';
 import { extractHeadings } from '../lib/headings';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 
@@ -37,7 +37,7 @@ export function PostDetailPage() {
   useDocumentTitle(title, excerpt);
 
   const headings = useMemo(() => extractHeadings(body), [body]);
-  const showChineseNotice = post ? isChineseOnlyFallback(localizedBody, locale) : false;
+  const showChineseNotice = post ? foreignLanguage(post.languages, locale) === 'zh' : false;
 
   if (!post) {
     return (
@@ -59,6 +59,7 @@ export function PostDetailPage() {
       <header className="flex flex-col gap-4 mb-8 lg:mb-10">
         <CategoryBadge category={post.category} />
         <h1
+          lang={contentLanguage(title)}
           className="text-3xl sm:text-4xl lg:text-5xl tracking-tight"
           style={{ color: 'var(--foreground)', lineHeight: '1.18' }}
         >
@@ -128,6 +129,7 @@ export function PostDetailPage() {
                     {t.postDetail.prev}
                   </span>
                   <span
+                    lang={contentLanguage(displayTitle(prevPost.title, locale))}
                     className="text-sm line-clamp-2"
                     style={{ color: 'var(--foreground)', fontWeight: 'var(--font-weight-medium)' }}
                   >
@@ -149,6 +151,7 @@ export function PostDetailPage() {
                     <ArrowRight className="size-3.5" />
                   </span>
                   <span
+                    lang={contentLanguage(displayTitle(nextPost.title, locale))}
                     className="text-sm line-clamp-2"
                     style={{ color: 'var(--foreground)', fontWeight: 'var(--font-weight-medium)' }}
                   >

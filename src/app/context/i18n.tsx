@@ -1,6 +1,9 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { deadlinesEn, deadlinesJa, deadlinesZh, type DeadlineTranslations } from './deadlines-i18n';
 import { fitnessEn, fitnessJa, fitnessZh, type FitnessTranslations } from './fitness-i18n';
+import { LOCALE_HTML_LANG } from '../lib/localized';
+
+export { LOCALE_HTML_LANG };
 
 export type Locale = 'en' | 'zh' | 'ja';
 
@@ -30,7 +33,7 @@ function getInitialLocale(): Locale {
 }
 
 export interface Translations {
-  nav: { home: string; articles: string; life: string; about: string; contact: string; search: string; searchPlaceholder: string; settings: string; backToTop: string; skip: string };
+  nav: { home: string; articles: string; life: string; about: string; contact: string; search: string; searchPlaceholder: string; settings: string; backToTop: string; skip: string; main: string; menu: string };
   hero: { badge: string; title: string; subtitle: string };
   home: { featured: string; latest: string; viewAll: string; recentLife: string };
   articles: { title: string; subtitle: (count: number) => string; all: string; empty: string };
@@ -40,11 +43,12 @@ export interface Translations {
   footer: { tagline: string; navigation: string; follow: string; rss: string; copyright: string };
   notFound: { title: string; desc: string; goHome: string };
   pageError: { title: string; desc: string; reload: string };
-  search: { noResults: string; articles: string; life: string };
+  search: { noResults: string; articles: string; life: string; hint: string; loading: string; failed: string; count: (n: number) => string };
   life: { title: string; subtitle: string; views: { impact: string; normal: string }; entryCount: (n: number) => string; expand: string; collapse: string; heatmap: string; less: string; more: string };
   diary: { empty: string };
   deadlines: DeadlineTranslations;
   fitness: FitnessTranslations;
+  close: string;
   readMore: string;
   minRead: (n: number) => string;
   updates: { updated: (date: string) => string; count: (n: number) => string; history: string };
@@ -69,7 +73,7 @@ export interface Translations {
 }
 
 const en: Translations = {
-  nav: { home: 'Home', articles: 'Articles', life: 'Life', about: 'About', contact: 'Contact', search: 'Search', searchPlaceholder: 'Search articles and diary…', settings: 'Settings', backToTop: 'Back to top', skip: 'Skip to content' },
+  nav: { home: 'Home', articles: 'Articles', life: 'Life', about: 'About', contact: 'Contact', search: 'Search', searchPlaceholder: 'Search articles and diary…', settings: 'Settings', backToTop: 'Back to top', skip: 'Skip to content', main: 'Main', menu: 'Menu' },
   hero: { badge: 'Personal Blog', title: 'Ideas Worth Sharing', subtitle: 'Notes on engineering and everyday life — written in Notion, published automatically.' },
   home: { featured: 'Featured', latest: 'Latest Articles', viewAll: 'View All Articles', recentLife: 'Recent life' },
   articles: { title: 'All Articles', subtitle: (n) => `${n} articles on engineering, thoughts, and everyday life.`, all: 'All', empty: 'No articles in this category yet.' },
@@ -79,11 +83,12 @@ const en: Translations = {
   footer: { tagline: 'Notes on engineering and everyday life.', navigation: 'Navigation', follow: 'Follow Along', rss: 'RSS Feed', copyright: '© 2026 Wang Tongyu. All rights reserved.' },
   notFound: { title: 'Page not found', desc: 'The page you\'re looking for doesn\'t exist or has been moved.', goHome: 'Go Home' },
   pageError: { title: 'Something went wrong', desc: 'This page could not be loaded. Reloading usually helps.', reload: 'Reload' },
-  search: { noResults: 'No results found.', articles: 'Articles', life: 'Life' },
+  search: { noResults: 'No results found.', articles: 'Articles', life: 'Life', hint: 'Type at least two characters.', loading: 'Loading…', failed: 'Search could not be loaded. Reloading usually helps.', count: (n) => `${n} ${n === 1 ? 'result' : 'results'}` },
   life: { title: 'My Life', subtitle: 'A timeline of moments, milestones, and memories.', views: { impact: 'Impact', normal: 'Normal' }, entryCount: (n) => `${n} ${n === 1 ? 'entry' : 'entries'}`, expand: 'Read more', collapse: 'Show less', heatmap: 'A year of entries', less: 'Less', more: 'More' },
   diary: { empty: 'No entries yet.' },
   deadlines: deadlinesEn,
   fitness: fitnessEn,
+  close: 'Close',
   readMore: 'Read Article →',
   minRead: (n) => `${n} min read`,
   updates: { updated: (date) => `Updated ${date}`, count: (n) => `${n} ${n === 1 ? 'update' : 'updates'}`, history: 'Update history' },
@@ -108,7 +113,7 @@ const en: Translations = {
 };
 
 const zh: Translations = {
-  nav: { home: '首页', articles: '文章', life: '生活', about: '关于', contact: '联系', search: '搜索', searchPlaceholder: '搜索文章和日记…', settings: '设置', backToTop: '回到顶部', skip: '跳到正文' },
+  nav: { home: '首页', articles: '文章', life: '生活', about: '关于', contact: '联系', search: '搜索', searchPlaceholder: '搜索文章和日记…', settings: '设置', backToTop: '回到顶部', skip: '跳到正文', main: '主导航', menu: '菜单' },
   hero: { badge: '个人博客', title: '值得分享的想法', subtitle: '关于工程与生活的记录——在 Notion 中写作，自动发布。' },
   home: { featured: '精选', latest: '最新文章', viewAll: '查看全部文章', recentLife: '最近的生活' },
   articles: { title: '全部文章', subtitle: (n) => `共 ${n} 篇关于技术、思考与生活的文章。`, all: '全部', empty: '该分类暂无文章。' },
@@ -118,11 +123,12 @@ const zh: Translations = {
   footer: { tagline: '记录工程与日常生活。', navigation: '导航', follow: '关注我', rss: 'RSS 订阅', copyright: '© 2026 Wang Tongyu 版权所有。' },
   notFound: { title: '页面未找到', desc: '您访问的页面不存在或已被移动。', goHome: '返回首页' },
   pageError: { title: '出了点问题', desc: '页面没能加载出来，重新加载通常就能解决。', reload: '重新加载' },
-  search: { noResults: '未找到相关结果。', articles: '文章', life: '生活' },
+  search: { noResults: '未找到相关结果。', articles: '文章', life: '生活', hint: '请输入至少两个字。', loading: '正在加载…', failed: '搜索没能加载出来，重新加载通常就能解决。', count: (n) => `${n} 条结果` },
   life: { title: '我的生活', subtitle: '记录时光里的每一个片刻与里程碑。', views: { impact: '大图', normal: '时间轴' }, entryCount: (n) => `${n} 篇`, expand: '展开全文', collapse: '收起', heatmap: '这一年的记录', less: '少', more: '多' },
   diary: { empty: '暂无日记条目。' },
   deadlines: deadlinesZh,
   fitness: fitnessZh,
+  close: '关闭',
   readMore: '阅读全文 →',
   minRead: (n) => `${n} 分钟阅读`,
   updates: { updated: (date) => `更新于 ${date}`, count: (n) => `${n} 次更新`, history: '更新记录' },
@@ -147,7 +153,7 @@ const zh: Translations = {
 };
 
 const ja: Translations = {
-  nav: { home: 'ホーム', articles: '記事', life: '人生', about: 'について', contact: 'お問い合わせ', search: '検索', searchPlaceholder: '記事と日記を検索…', settings: '設定', backToTop: '先頭へ戻る', skip: '本文へ移動' },
+  nav: { home: 'ホーム', articles: '記事', life: '人生', about: 'について', contact: 'お問い合わせ', search: '検索', searchPlaceholder: '記事と日記を検索…', settings: '設定', backToTop: '先頭へ戻る', skip: '本文へ移動', main: 'メイン', menu: 'メニュー' },
   hero: { badge: 'パーソナルブログ', title: '共有する価値のあるアイデア', subtitle: 'エンジニアリングと生活についての記録。Notion で執筆し、自動的に公開されます。' },
   home: { featured: '注目', latest: '最新の記事', viewAll: 'すべての記事を見る', recentLife: '最近の生活' },
   articles: { title: 'すべての記事', subtitle: (n) => `技術、思考、日々の生活についての ${n} 本の記事。`, all: 'すべて', empty: 'このカテゴリにはまだ記事がありません。' },
@@ -157,11 +163,12 @@ const ja: Translations = {
   footer: { tagline: 'エンジニアリングと日々の生活についての記録。', navigation: 'ナビゲーション', follow: 'フォロー', rss: 'RSS フィード', copyright: '© 2026 Wang Tongyu. All rights reserved.' },
   notFound: { title: 'ページが見つかりません', desc: 'お探しのページは存在しないか、移動されました。', goHome: 'ホームへ戻る' },
   pageError: { title: '問題が発生しました', desc: 'ページを読み込めませんでした。再読み込みすると直ることがあります。', reload: '再読み込み' },
-  search: { noResults: '結果が見つかりませんでした。', articles: '記事', life: '日記' },
+  search: { noResults: '結果が見つかりませんでした。', articles: '記事', life: '日記', hint: '2 文字以上で検索できます。', loading: '読み込み中…', failed: '検索を読み込めませんでした。再読み込みすると直ることがあります。', count: (n) => `${n} 件` },
   life: { title: '私の人生', subtitle: '瞬間、マイルストーン、思い出のタイムライン。', views: { impact: 'インパクト', normal: '通常' }, entryCount: (n) => `${n} 件`, expand: '続きを読む', collapse: '閉じる', heatmap: 'この一年の記録', less: '少', more: '多' },
   diary: { empty: 'まだエントリがありません。' },
   deadlines: deadlinesJa,
   fitness: fitnessJa,
+  close: '閉じる',
   readMore: '記事を読む →',
   minRead: (n) => `${n} 分で読めます`,
   updates: { updated: (date) => `${date} 更新`, count: (n) => `更新 ${n} 回`, history: '更新履歴' },
@@ -215,8 +222,6 @@ export const localeReadingLetterSpacing: Record<Locale, string> = {
   zh: '0.05em',
   ja: '0.05em',
 };
-
-export const LOCALE_HTML_LANG: Record<Locale, string> = { en: 'en', zh: 'zh-CN', ja: 'ja' };
 
 const CJK_FONT_HREF: Record<Locale, string | null> = {
   en: null,

@@ -8,7 +8,7 @@ import { ExpandToggleLabel, CollapseFooter } from './ExpandToggle';
 import { useDiaryEntry } from './useDiaryEntry';
 import { useDiaryYears } from './useDiaryYears';
 import { useI18n, type Locale } from '../../context/i18n';
-import { displayTitle, pick } from '../../lib/localized';
+import { contentLanguage, displayTitle, pick } from '../../lib/localized';
 import { excerptFromMarkdown } from '../../lib/excerpt';
 import type { LifeEvent } from '../../data/life-events';
 
@@ -28,6 +28,7 @@ function ImpactEntry({ event, isLast }: ImpactEntryProps) {
   const { locale, t } = useI18n();
   const { linked, open, toggleRef, toggle, closeFromBelow } = useDiaryEntry(event.id);
   const { day, month } = formatMonth(event.year, event.month, event.day, locale);
+  const title = displayTitle(event.title, locale);
   const description = event.description ? pick(event.description, locale) : '';
 
   return (
@@ -48,14 +49,15 @@ function ImpactEntry({ event, isLast }: ImpactEntryProps) {
           </div>
 
           <h2
+            lang={contentLanguage(title)}
             className="text-3xl sm:text-4xl mb-3"
             style={{ color: 'var(--foreground)', fontWeight: 'var(--font-weight-medium)', lineHeight: 1.2, letterSpacing: '-0.02em' }}
           >
-            {displayTitle(event.title, locale)}
+            {title}
           </h2>
 
           {!open && (
-            <p className="max-w-3xl text-base sm:text-lg mb-2" style={{ color: 'var(--muted-foreground)', lineHeight: 1.7 }}>
+            <p lang={contentLanguage(description)} className="max-w-3xl text-base sm:text-lg mb-2" style={{ color: 'var(--muted-foreground)', lineHeight: 1.7 }}>
               {excerptFromMarkdown(description, 160)}
             </p>
           )}
@@ -69,7 +71,7 @@ function ImpactEntry({ event, isLast }: ImpactEntryProps) {
 
             {event.imageUrl && (
               <div className="mt-8 rounded-2xl overflow-hidden">
-                <ImageWithFallback src={event.imageUrl} alt={displayTitle(event.title, locale)} className="w-full h-auto max-h-[50vh] object-cover block" />
+                <ImageWithFallback src={event.imageUrl} alt={title} className="w-full h-auto max-h-[50vh] object-cover block" />
               </div>
             )}
             <CollapseFooter collapseLabel={t.life.collapse} onCollapse={closeFromBelow} className="max-w-3xl" />

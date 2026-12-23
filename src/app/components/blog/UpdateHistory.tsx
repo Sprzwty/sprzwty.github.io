@@ -4,6 +4,7 @@ import { ChevronDown, History } from 'lucide-react';
 import type { PostUpdate } from '../../data/post-bodies';
 import { useI18n } from '../../context/i18n';
 import { formatDate } from '../../lib/formatDate';
+import { contentLanguage } from '../../lib/localized';
 
 /** Toggle plus timeline. Meant for a wrapping flex row: the timeline takes a full row of its own. */
 export function UpdateHistory({ updates, updatedAt }: { updates: PostUpdate[]; updatedAt: string }) {
@@ -53,7 +54,7 @@ export function UpdateHistory({ updates, updatedAt }: { updates: PostUpdate[]; u
                 <span className="block">{formatDate(update.date, locale, update.endDate)}</span>
                 {update.meta && <span className="block text-xs mt-0.5">{update.meta}</span>}
               </span>
-              <div className="min-w-0 text-sm leading-relaxed" style={{ color: 'var(--foreground)' }}>
+              <div lang={contentLanguage(update.note)} className="min-w-0 text-sm leading-relaxed" style={{ color: 'var(--foreground)' }}>
                 <ReactMarkdown>{update.note}</ReactMarkdown>
               </div>
             </li>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { List } from 'lucide-react';
 import type { TocHeading } from '../../lib/headings';
+import { contentLanguage } from '../../lib/localized';
 import { useI18n } from '../../context/i18n';
 
 /** Distance from the viewport top at which a heading becomes current (just below where a link to it lands). */
@@ -67,7 +68,7 @@ export function TableOfContents({ headings, variant }: TableOfContentsProps) {
   const minLevel = Math.min(...headings.map((h) => h.level));
 
   const list = (
-    <ul className="flex flex-col gap-1.5 text-sm">
+    <ul lang={contentLanguage(headings.map((h) => h.text).join(' '))} className="flex flex-col gap-1.5 text-sm">
       {headings.map((h) => {
         const active = activeId === h.id;
         const depth = h.level - minLevel;
