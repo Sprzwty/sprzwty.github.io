@@ -42,12 +42,23 @@ See [docs/NOTION_SYNC.md](docs/NOTION_SYNC.md) for the full authoring workflow a
 
 ```bash
 npm run build         # outputs to dist/
-npm run preview        # preview the production build locally
+npm run preview       # shows dist/ locally, by the rules of GitHub Pages
 ```
+
+## Tests
+
+```bash
+npm test              # scripts and data
+npm run test:browser  # the main tasks in dist/, in five browsers and screen sizes
+```
+
+The browser tests need `npm run build` first and, once, `npx playwright install firefox webkit`. Without those two, run `npm run test:browser -- --project=chrome --project=phone`.
 
 ## Deployment
 
-`.github/workflows/deploy.yml` runs on push to `master` (except pushes that only change `notion-sync/`), after every `sync-to-notion.yml` run (which has the 6-hour schedule), and on demand (`workflow_dispatch`). Each run: syncs both Notion databases → commits changed data files → `npm run build` → publishes `dist/` to the `gh-pages` branch via `peaceiris/actions-gh-pages`.
+`.github/workflows/deploy.yml` runs on push to `master` (except pushes that only change `notion-sync/`), after every `sync-to-notion.yml` run (which has the 6-hour schedule), and on demand (`workflow_dispatch`). Each run: syncs both Notion databases → tests and builds the site → tests the main tasks in Chrome → commits changed data files → publishes `dist/` to the `gh-pages` branch via `peaceiris/actions-gh-pages`. If a test fails, the site stays as it is.
+
+`.github/workflows/check.yml` runs the same tests for every other branch, also in Firefox and in WebKit, the engine of Safari.
 
 ## License
 

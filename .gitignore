@@ -9,6 +9,10 @@ node_modules/
 dist/
 .vite/
 
+# Browser tests
+test-results/
+playwright-report/
+
 # Local scratch (not part of the site)
 _local/
 

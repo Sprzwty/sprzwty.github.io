@@ -106,20 +106,6 @@ jobs:
           fi
           npm run encrypt:deadlines
 
-      - name: Commit synced content
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          mkdir -p public/notion-images public/fitness public/deadlines
-          git add src/app/data/life-events.ts src/app/data/life-bodies.ts src/app/data/posts.ts src/app/data/post-bodies public/notion-images public/fitness public/deadlines
-          if git diff --staged --quiet; then
-            echo "No content changes from Notion."
-          else
-            git commit -m "chore(content): sync diary and posts from Notion"
-            git pull --rebase origin "${GITHUB_REF_NAME}"
-            git push
-          fi
-
       - name: Typecheck
         run: npm run typecheck
 
@@ -135,6 +121,25 @@ jobs:
           VITE_GISCUS_CATEGORY: ${{ vars.VITE_GISCUS_CATEGORY }}
           VITE_GISCUS_CATEGORY_ID: ${{ vars.VITE_GISCUS_CATEGORY_ID }}
         run: npm run build
+
+      # In the Chrome of this machine. Other browsers: see check.yml.
+      - name: Test the main tasks in a browser
+        run: npm run test:browser -- --project=chrome --project=phone
+
+      # Only now, so that content which breaks the site never reaches the repository.
+      - name: Commit synced content
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p public/notion-images public/fitness public/deadlines
+          git add src/app/data/life-events.ts src/app/data/life-bodies.ts src/app/data/posts.ts src/app/data/post-bodies public/notion-images public/fitness public/deadlines
+          if git diff --staged --quiet; then
+            echo "No content changes from Notion."
+          else
+            git commit -m "chore(content): sync diary and posts from Notion"
+            git pull --rebase origin "${GITHUB_REF_NAME}"
+            git push
+          fi
 
       - name: Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@v4

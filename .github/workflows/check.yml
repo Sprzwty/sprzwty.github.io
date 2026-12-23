@@ -1,0 +1,46 @@
+name: Check
+
+# Tests every branch before it is merged, also in Firefox and WebKit, the engine of Safari.
+# The deploy itself (deploy.yml) tests in Chrome only.
+on:
+  push:
+    branches-ignore: [master, gh-pages]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Install browsers
+        run: npx playwright install --with-deps firefox webkit
+
+      - name: Test the main tasks in every browser
+        run: npm run test:browser
