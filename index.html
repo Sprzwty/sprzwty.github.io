@@ -20,6 +20,17 @@
       <link rel="canonical" href="https://sprzwty.github.io/" />
       <link rel="alternate" type="application/rss+xml" title="Wang Tongyu RSS" href="/feed.xml" />
       <link rel="icon" href="/favicon.ico" />
+      <!-- Light or dark before the first paint, by the same rules as next-themes in App.tsx. -->
+      <script>
+        (function () {
+          try {
+            var saved = localStorage.getItem("theme");
+            var dark = saved === "dark" || (saved !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+            document.documentElement.classList.add(dark ? "dark" : "light");
+            document.documentElement.style.colorScheme = dark ? "dark" : "light";
+          } catch (e) {}
+        })();
+      </script>
       <!-- Reading typeface for long-form content (diary entries, article bodies): Source Serif 4,
            paired with Source Han Serif's SC/JP cuts (lazy-loaded per-locale in I18nProvider,
            served by Google Fonts under the "Noto Serif SC/JP" name — same glyphs, dual-published).
