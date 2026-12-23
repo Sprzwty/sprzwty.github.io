@@ -6,10 +6,10 @@ const BLACK: Rgb = [0, 0, 0];
 /** WCAG 2.2 AA for text. */
 const MIN_CONTRAST = 4.5;
 
-/** The page, and the grey areas on which text is hardest to read (`--accent` in theme.css). */
-const SURFACES: Record<'light' | 'dark', { page: Rgb; grey: Rgb; tint: number }> = {
-  light: { page: WHITE, grey: [233, 235, 239], tint: 0.14 },
-  dark: { page: [13, 14, 16], grey: [38, 38, 38], tint: 0.18 },
+/** Where text is hardest to read: on cards and menus, and on grey areas (`--popover` and `--accent` in theme.css). */
+const SURFACES: Record<'light' | 'dark', { panel: Rgb; grey: Rgb; tint: number }> = {
+  light: { panel: WHITE, grey: [233, 235, 239], tint: 0.14 },
+  dark: { panel: [19, 20, 22], grey: [38, 38, 38], tint: 0.18 },
 };
 
 function luminance(color: Rgb): number {
@@ -28,10 +28,10 @@ export function contrast(a: Rgb, b: Rgb): number {
 
 const mix = (a: Rgb, b: Rgb, share: number) => a.map((value, i) => Math.round(value * (1 - share) + b[i] * share)) as Rgb;
 
-/** Whether text in this colour can be read on the page, on grey areas and on its own tint (`--brand-soft`). */
+/** Whether text in this colour can be read on panels, on grey areas and on its own tint (`--brand-soft`). */
 export function isReadable(color: Rgb, theme: 'light' | 'dark'): boolean {
-  const { page, grey, tint } = SURFACES[theme];
-  return [page, grey, mix(page, color, tint)].every((surface) => contrast(color, surface) >= MIN_CONTRAST);
+  const { panel, grey, tint } = SURFACES[theme];
+  return [panel, grey, mix(panel, color, tint)].every((surface) => contrast(color, surface) >= MIN_CONTRAST);
 }
 
 /** The same colour, darkened in the light theme or lightened in the dark one just enough to be readable. */
