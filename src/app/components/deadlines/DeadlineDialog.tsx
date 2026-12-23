@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { ExternalLink, Trash2 } from 'lucide-react';
 import { useI18n } from '../../context/i18n';
-import { LIMITS, STATUSES, type Category, type Deadline, type DeadlineInput, type Status } from '../../lib/deadlines/model';
-import { MINUTE, addDays, dueMs, isDateOnly, startMs, startOfDay, toIso, toLocalDay, toLocalInput } from '../../lib/deadlines/time';
+import { LIMITS, STATUSES, type Category, type Deadline, type DeadlineInput, type Period, type Status } from '../../lib/deadlines/model';
+import { MINUTE, addDays, dueMs, isDateOnly, startOfDay, toIso, toLocalDay, toLocalInput, toMs } from '../../lib/deadlines/time';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '../ui/alert-dialog';
 import { Button } from '../ui/button';
 import { Checkbox } from '../ui/checkbox';
@@ -17,25 +17,28 @@ import { OVERDUE_COLOR } from './theme';
 const DEFAULT_DUE_HOUR = 18;
 
 /** New items are due tomorrow evening until the user picks a time. */
-function defaultDue(): string {
-  return toLocalInput(new Date(addDays(startOfDay(Date.now()), 1)).setHours(DEFAULT_DUE_HOUR));
+function defaultPeriod(): Period {
+  return { rangeStart: null, due: toIso(toLocalInput(new Date(addDays(startOfDay(Date.now()), 1)).setHours(DEFAULT_DUE_HOUR))) };
 }
 
-function initialDue(item: Deadline | null): string {
-  if (!item) return defaultDue();
-  const due = dueMs(item);
-  if (due === null) return '';
-  return toLocalInput(isDateOnly(item.due!) ? due - MINUTE : due);
-}
-
-/** Empty unless a start was chosen: the bar then begins when the item was added. */
-function initialStart(item: Deadline | null): string {
-  return item?.rangeStart ? toLocalDay(startMs(item)) : '';
+/** What the two date fields show. The start is only a day, unless it already has a time. */
+function dateFields({ rangeStart, due }: Period) {
+  const start = rangeStart === null ? null : toMs(rangeStart);
+  const end = dueMs({ due });
+  const startHasTime = start !== null && start !== startOfDay(start);
+  return {
+    startHasTime,
+    start: start === null ? '' : startHasTime ? toLocalInput(start) : toLocalDay(start),
+    due: end === null ? '' : toLocalInput(isDateOnly(due!) ? end - MINUTE : end),
+  };
 }
 
 interface DeadlineDialogProps {
   /** Null creates a new deadline. */
   item: Deadline | null;
+  /** Dates and category to start a new deadline with. */
+  period?: Period;
+  defaultCategory: string | null;
   categories: Category[];
   onClose: () => void;
   /** Resolves to false when saving failed and the form should stay open. */
@@ -43,33 +46,36 @@ interface DeadlineDialogProps {
   onDelete: () => void;
 }
 
-export function DeadlineDialog({ item, categories, onClose, onSave, onDelete }: DeadlineDialogProps) {
+export function DeadlineDialog({ item, period, defaultCategory, categories, onClose, onSave, onDelete }: DeadlineDialogProps) {
   const { t } = useI18n();
   const f = t.deadlines.form;
   /** Gets the focus back on close; read before the title field takes it. */
   const [opener] = useState(() => document.activeElement as HTMLElement | null);
   const [title, setTitle] = useState(item?.title ?? '');
-  const [start, setStart] = useState(() => initialStart(item));
-  const [due, setDue] = useState(() => initialDue(item));
-  const [category, setCategory] = useState(item?.category ?? null);
+  const [dates] = useState<Period>(() => item ?? period ?? defaultPeriod());
+  const [initial] = useState(() => dateFields(dates));
+  const [start, setStart] = useState(initial.start);
+  const [due, setDue] = useState(initial.due);
+  const [category, setCategory] = useState(item ? item.category : defaultCategory);
   const [status, setStatus] = useState<Status>(item?.status ?? 'todo');
   const [pinned, setPinned] = useState(item?.pinned ?? false);
   const [notes, setNotes] = useState(item?.notes ?? '');
   const [saving, setSaving] = useState(false);
-  const startAfterDue = start !== '' && due !== '' && new Date(`${start}T00:00`) >= new Date(due);
+  // Dates that were not touched are saved as they are.
+  const datesChanged = start !== initial.start || due !== initial.due;
+  const startAfterDue = datesChanged && start !== '' && due !== '' && new Date(initial.startHasTime ? start : `${start}T00:00`) >= new Date(due);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (startAfterDue) return;
     setSaving(true);
     // Untouched fields keep their original value: a date without a time stays one, and formatted Notion text is not rewritten.
-    const startChanged = !item || start !== initialStart(item);
-    const dueChanged = !item || due !== initialDue(item);
+    const rangeStart = start === initial.start ? dates.rangeStart : start && initial.startHasTime ? toIso(start) : start || null;
     const saved = await onSave({
       title: title === item?.title ? title : title.trim(),
       // Notion cannot store a start without a due date.
-      rangeStart: !due ? null : startChanged ? start || null : item.rangeStart,
-      due: dueChanged ? (due ? toIso(due) : null) : item.due,
+      rangeStart: due ? rangeStart : null,
+      due: due === initial.due ? dates.due : due ? toIso(due) : null,
       category,
       status,
       pinned,
@@ -81,7 +87,7 @@ export function DeadlineDialog({ item, categories, onClose, onSave, onDelete }: 
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto" aria-describedby={undefined} onCloseAutoFocus={() => opener?.focus()}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto" aria-describedby={undefined} onCloseAutoFocus={() => opener?.focus({ preventScroll: true })}>
         <DialogHeader>
           <DialogTitle>{item ? f.edit : f.create}</DialogTitle>
         </DialogHeader>
@@ -92,13 +98,13 @@ export function DeadlineDialog({ item, categories, onClose, onSave, onDelete }: 
           </div>
           <div className="grid gap-x-3 gap-y-2 sm:grid-cols-2">
             <div className="flex flex-col gap-2">
-              <Label htmlFor="deadline-start">{f.start}</Label>
+              <Label htmlFor="deadline-start">{initial.startHasTime ? f.startTime : f.start}</Label>
               <Input
                 id="deadline-start"
-                type="date"
+                type={initial.startHasTime ? 'datetime-local' : 'date'}
                 value={start}
                 onChange={(e) => setStart(e.target.value)}
-                max="9999-12-31"
+                max={initial.startHasTime ? '9999-12-31T23:59' : '9999-12-31'}
                 disabled={!due}
                 aria-invalid={startAfterDue}
                 aria-describedby="deadline-start-note"

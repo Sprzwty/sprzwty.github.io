@@ -1,6 +1,6 @@
 import { LOCALE_HTML_LANG, useI18n } from '../../context/i18n';
 import type { Deadline } from '../../lib/deadlines/model';
-import { dueMs, isDateOnly, marginMs, splitDuration } from '../../lib/deadlines/time';
+import { DAY, dueMs, isDateOnly, marginMs, splitDuration, type Span } from '../../lib/deadlines/time';
 
 /** Localized wording for one deadline. */
 export function useDeadlineText() {
@@ -34,6 +34,17 @@ export function useDeadlineText() {
         month: 'short', day: 'numeric', weekday: 'short',
         ...(!dateOnly && { hour: 'numeric', minute: '2-digit' }),
       }).format(dateOnly ? due - 1 : due);
+    },
+    /** "Dec 24 – 26 · 3 days", or with times when the span is not made of whole days. */
+    span: ({ start, end }: Span, wholeDays: boolean): string => {
+      const range = new Intl.DateTimeFormat(lang, {
+        month: 'short', day: 'numeric',
+        ...(!wholeDays && { hour: 'numeric', minute: '2-digit' }),
+      }).formatRange(start, wholeDays ? end - 1 : end);
+      if (!wholeDays) return `${range} · ${duration(end - start)}`;
+      // A day with a daylight-saving change is still one day.
+      const days = Math.round((end - start) / DAY);
+      return `${range} · ${new Intl.NumberFormat(lang, { style: 'unit', unit: 'day', unitDisplay: 'long' }).format(days)}`;
     },
     format: (ms: number, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(lang, options).format(ms),
   };

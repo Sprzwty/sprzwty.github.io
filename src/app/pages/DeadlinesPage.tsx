@@ -14,7 +14,7 @@ import { Button } from '../components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { useI18n } from '../context/i18n';
 import { ACCESS_PUBLIC_PATH, decryptAccess, loadSession, saveSession, type NotionAccess } from '../lib/deadlines/access';
-import type { Deadline, DeadlineInput } from '../lib/deadlines/model';
+import type { Deadline, DeadlineInput, Period } from '../lib/deadlines/model';
 import { useCurrentMinute, useDeadlines } from '../lib/deadlines/useDeadlines';
 import type { EncryptedPayload } from '../lib/fitness/crypto';
 import { fetchEncryptedDataset } from '../lib/fitness/dataset';
@@ -39,8 +39,8 @@ function Board({ access, onLock, onUnauthorized }: { access: NotionAccess; onLoc
   // Kept here because a view is unmounted while another tab is open.
   const [scale, setScale] = useState<Scale>('month');
   const [grouping, setGrouping] = useState<Grouping>('status');
-  /** The open dialog: an existing item, or null for a new one. */
-  const [editing, setEditing] = useState<{ item: Deadline | null } | null>(null);
+  /** The open dialog: an existing item, or null for a new one, which can start with a period. */
+  const [editing, setEditing] = useState<{ item: Deadline | null; period?: Period } | null>(null);
 
   const attempt = async (action: Promise<void>): Promise<boolean> => {
     try {
@@ -93,7 +93,7 @@ function Board({ access, onLock, onUnauthorized }: { access: NotionAccess; onLoc
               <TabsTrigger value="board" className="px-3"><SquareKanban />{d.views.board}</TabsTrigger>
               <TabsTrigger value="insights" className="px-3"><ChartNoAxesColumn />{d.views.insights}</TabsTrigger>
             </TabsList>
-            <TabsContent value="timeline"><TimelineView {...view} scale={scale} onScaleChange={setScale} /></TabsContent>
+            <TabsContent value="timeline"><TimelineView {...view} scale={scale} onScaleChange={setScale} onCreate={(period) => setEditing({ item: null, period })} /></TabsContent>
             <TabsContent value="board"><BoardView {...view} grouping={grouping} onGroupingChange={setGrouping} onChange={change} /></TabsContent>
             <TabsContent value="insights"><InsightsView {...view} /></TabsContent>
           </Tabs>
@@ -102,7 +102,12 @@ function Board({ access, onLock, onUnauthorized }: { access: NotionAccess; onLoc
 
       {editing && (
         <DeadlineDialog
+          // What was typed for one item must never end up in another.
+          key={editing.item?.id ?? 'new'}
           item={editing.item}
+          period={editing.period}
+          // Otherwise a new item would not show up while its category is filtered out.
+          defaultCategory={active === ALL || active === UNCATEGORIZED ? null : active}
           categories={categories}
           // A slow save must not close a dialog that was opened after it.
           onClose={() => setEditing((current) => (current === editing ? null : current))}
