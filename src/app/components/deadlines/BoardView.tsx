@@ -76,7 +76,7 @@ export function BoardView({ items, categories, now, grouping, onGroupingChange, 
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
         <ToggleGroup type="single" variant="outline" size="sm" aria-label={d.board.groupBy} value={grouping} onValueChange={(v) => v && onGroupingChange(v as Grouping)}>
-          {GROUPINGS.map((g) => <ToggleGroupItem key={g} value={g} className="px-3">{d.board[g]}</ToggleGroupItem>)}
+          {GROUPINGS.map((g) => <ToggleGroupItem key={g} value={g} className="flex-none px-3">{d.board[g]}</ToggleGroupItem>)}
         </ToggleGroup>
         {grouping !== 'urgency' && <span className="hidden text-xs sm:inline" style={{ color: 'var(--muted-foreground)' }}>{d.board.dragHint}</span>}
       </div>

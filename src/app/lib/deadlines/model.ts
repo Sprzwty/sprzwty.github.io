@@ -6,7 +6,7 @@ export interface Deadline {
   title: string;
   /** ISO datetime, or `YYYY-MM-DD` when Notion has no time (due at the end of that day). */
   due: string | null;
-  /** Start of the Notion date range. Null when `Due` is a single date. */
+  /** Start of the Notion date range, as an ISO datetime or `YYYY-MM-DD`. Null when `Due` is a single date. */
   rangeStart: string | null;
   createdAt: string;
   category: string | null;
@@ -30,7 +30,7 @@ export interface DeadlineList {
 }
 
 /** The fields the site can edit. */
-export type DeadlineInput = Pick<Deadline, 'title' | 'due' | 'category' | 'status' | 'pinned' | 'notes'>;
+export type DeadlineInput = Pick<Deadline, 'title' | 'rangeStart' | 'due' | 'category' | 'status' | 'pinned' | 'notes'>;
 
 /** Notion accepts at most 2000 characters per text and 100 per select option. */
 export const LIMITS = { title: 200, category: 100, notes: 2000 } as const;

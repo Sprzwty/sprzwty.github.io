@@ -139,7 +139,7 @@ export function TimelineView({ items, categories, now, scale, onScaleChange, onO
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <ToggleGroup type="single" variant="outline" size="sm" aria-label={d.timeline.scale} value={scale} onValueChange={(v) => v && onScaleChange(v as Scale)}>
-          {(Object.keys(SCALES) as Scale[]).map((s) => <ToggleGroupItem key={s} value={s} className="px-3">{d.timeline[s]}</ToggleGroupItem>)}
+          {(Object.keys(SCALES) as Scale[]).map((s) => <ToggleGroupItem key={s} value={s} className="flex-none px-3">{d.timeline[s]}</ToggleGroupItem>)}
         </ToggleGroup>
         <div className="flex items-center gap-1">
           <Button variant="ghost" size="icon" aria-label={d.timeline.earlier} onClick={() => page(-1)}><ChevronLeft className="size-4" /></Button>
