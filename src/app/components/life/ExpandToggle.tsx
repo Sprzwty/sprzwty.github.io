@@ -8,10 +8,10 @@ interface ExpandToggleLabelProps {
   className?: string;
 }
 
-/** The "展开全文 / 收起 ⌄" label used inside the top toggle button of a diary entry. */
+/** The "展开全文 / 收起 ⌄" label under a diary entry. For the eye only: the button in the title says whether it is open. */
 export function ExpandToggleLabel({ open, expandLabel, collapseLabel, className }: ExpandToggleLabelProps) {
   return (
-    <span className={`inline-flex items-center gap-1 ${className ?? ''}`} style={{ color: 'var(--muted-foreground)' }}>
+    <span aria-hidden="true" className={`inline-flex items-center gap-1 text-muted-foreground ${className ?? ''}`}>
       {open ? collapseLabel : expandLabel}
       <motion.span animate={{ rotate: open ? 180 : 0 }} transition={{ duration: 0.25 }} className="flex">
         <ChevronDown className="size-3" />

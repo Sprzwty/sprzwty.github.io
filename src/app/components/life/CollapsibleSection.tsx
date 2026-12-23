@@ -6,7 +6,7 @@ interface CollapsibleSectionProps {
   defaultOpen: boolean;
   /** Opens the section when a link points inside it. */
   forceOpen: boolean;
-  /** Header is a render-prop so each view (Impact / Timeline) can keep its own header styling. */
+  /** Header is a render-prop so each view (Impact / Timeline) can keep its own header styling. It sits inside a button: text only. */
   header: (state: { open: boolean }) => ReactNode;
   children: ReactNode;
 }
@@ -21,14 +21,16 @@ export function CollapsibleSection({ defaultOpen, forceOpen, header, children }:
 
   return (
     <section>
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        className="block w-full text-left cursor-pointer"
-      >
-        {header({ open })}
-      </button>
+      <h2>
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          className="block w-full text-left cursor-pointer"
+        >
+          {header({ open })}
+        </button>
+      </h2>
       <Collapse open={open} instant={forceOpen}>{children}</Collapse>
     </section>
   );

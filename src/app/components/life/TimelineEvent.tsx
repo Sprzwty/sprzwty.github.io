@@ -3,9 +3,10 @@ import { MarkdownContent } from '../shared/MarkdownContent';
 import { Collapse } from './Collapse';
 import { ExpandToggleLabel, CollapseFooter } from './ExpandToggle';
 import { useDiaryEntry } from './useDiaryEntry';
-import { useI18n, type Locale } from '../../context/i18n';
+import { useI18n } from '../../context/i18n';
 import { contentLanguage, displayTitle, pick } from '../../lib/localized';
 import { excerptFromMarkdown } from '../../lib/excerpt';
+import { formatDate, isoDate } from '../../lib/formatDate';
 import type { LifeEvent } from '../../data/life-events';
 
 interface TimelineEventProps {
@@ -13,18 +14,10 @@ interface TimelineEventProps {
   side: 'left' | 'right';
 }
 
-function formatDate(year: number, month: number, day: number, locale: Locale) {
-  const d = new Date(year, month - 1, day);
-  const opts: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', year: 'numeric' };
-  if (locale === 'zh') return d.toLocaleDateString('zh-CN', opts);
-  if (locale === 'ja') return d.toLocaleDateString('ja-JP', opts);
-  return d.toLocaleDateString('en-US', opts);
-}
-
 export function TimelineEvent({ event, side }: TimelineEventProps) {
   const { locale, t } = useI18n();
   const { linked, open, toggleRef, toggle, closeFromBelow } = useDiaryEntry(event.id);
-  const dateStr = formatDate(event.year, event.month, event.day, locale);
+  const date = isoDate(event);
   const title = displayTitle(event.title, locale);
   const description = event.description ? pick(event.description, locale) : '';
 
@@ -43,30 +36,30 @@ export function TimelineEvent({ event, side }: TimelineEventProps) {
           open ? 'w-full p-6 sm:p-8' : `w-full md:w-[calc(50%-2rem)] p-5 ${side === 'left' ? 'md:mr-8' : 'md:ml-8'}`
         }`}
       >
-        {/* Toggle button holds only text — no nested links/images, so it stays valid + fully clickable. */}
-        <button ref={toggleRef} type="button" onClick={toggle} aria-expanded={open} className="block w-full text-left cursor-pointer">
-          <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
-            <span className="text-sm tabular-nums" style={{ color: 'var(--brand)', fontWeight: 'var(--font-weight-medium)' }}>
-              {dateStr}
-            </span>
-          </div>
+        {/* The button is only the title, so that is all it is called. Its ::after covers the block, so a click anywhere works. */}
+        <div className="relative">
+          <time dateTime={date} className="mb-3 block text-sm font-medium tabular-nums text-brand">{formatDate(date, locale)}</time>
 
-          <h4
-            lang={contentLanguage(title)}
-            className={open ? 'text-xl sm:text-2xl mb-3' : 'text-base mb-2'}
-            style={{ color: 'var(--foreground)', fontWeight: 'var(--font-weight-medium)', lineHeight: 1.4 }}
-          >
-            {title}
-          </h4>
+          <h3 lang={contentLanguage(title)} className={open ? 'mb-3' : 'mb-2'}>
+            <button
+              ref={toggleRef}
+              type="button"
+              onClick={toggle}
+              aria-expanded={open}
+              className={`cursor-pointer text-left leading-[1.4] text-foreground transition-colors hover:text-brand after:absolute after:inset-0 ${open ? 'text-xl sm:text-2xl' : 'text-base'}`}
+            >
+              {title}
+            </button>
+          </h3>
 
           {!open && (
-            <p lang={contentLanguage(description)} className="text-sm" style={{ color: 'var(--muted-foreground)', lineHeight: 1.6 }}>
+            <p lang={contentLanguage(description)} className="text-sm text-muted-foreground leading-[1.6]">
               {excerptFromMarkdown(description)}
             </p>
           )}
 
           <ExpandToggleLabel open={open} expandLabel={t.life.expand} collapseLabel={t.life.collapse} className="text-xs mt-3" />
-        </button>
+        </div>
 
         <Collapse open={open} instant={linked}>
           <div className="pt-4 max-w-3xl">
@@ -75,7 +68,7 @@ export function TimelineEvent({ event, side }: TimelineEventProps) {
                 <ImageWithFallback src={event.imageUrl} alt={title} className="w-full h-auto max-h-[50vh] object-cover block" />
               </div>
             )}
-            <MarkdownContent content={description} className="text-base sm:text-lg" />
+            <MarkdownContent content={description} headingLevel={4} className="text-base sm:text-lg" />
             <CollapseFooter collapseLabel={t.life.collapse} onCollapse={closeFromBelow} />
           </div>
         </Collapse>
