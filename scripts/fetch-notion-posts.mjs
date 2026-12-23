@@ -12,7 +12,8 @@
  *   Subtitle (rich_text, optional — 中文摘要), Subtitle (EN/JA), Pin, Publish.
  *
  * Slug, excerpt, cover image, and read time are all auto-derived when not explicitly set,
- * so writing a new post only ever requires a Title and a body. To provide the body in more
+ * so writing a new post only ever requires a Title and a body. The slug stays the same afterwards,
+ * whatever happens to the title (scripts/lib/addresses.mjs). To provide the body in more
  * than one language, tag sections with their own paragraph reading exactly `---LANG:EN---` /
  * `---LANG:ZH---` / `---LANG:JA---` — see docs/NOTION_SYNC.md. Untagged posts are treated as a
  * single language and shown regardless of site locale (unchanged legacy behavior).
@@ -34,11 +35,12 @@ import {
   splitLocalizedMarkdown,
   buildLocalizedTitleFromNotion,
 } from "./lib/notion-helpers.mjs";
+import { keepAddresses } from "./lib/addresses.mjs";
 import { emitPosts } from "./lib/emit-content.mjs";
+import { posts as published } from "../src/app/data/posts.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
-const OUTPUT_PATH = path.join(ROOT, "src/app/data/posts.ts");
 
 const NOTION_TOKEN = process.env.NOTION_TOKEN;
 const DATABASE_ID = process.env.NOTION_BLOG_DATABASE_ID;
@@ -129,8 +131,8 @@ async function buildPost(page) {
 
 async function main() {
   const pages = await fetchAllPages(notion, DATABASE_ID);
-  const published = pages.filter((page) => shouldPublish(page.properties));
-  const posts = await Promise.all(published.map(buildPost));
+  const built = await Promise.all(pages.filter((page) => shouldPublish(page.properties)).map(buildPost));
+  const posts = keepAddresses(built, published);
 
   posts.sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt));
   const written = emitPosts(posts, ROOT);
