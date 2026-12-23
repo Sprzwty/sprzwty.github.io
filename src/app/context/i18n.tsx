@@ -39,6 +39,7 @@ export interface Translations {
   contact: { title: string; subtitle: string; email: string; responseTime: string; responseTimeValue: string; openTo: string; openToValue: string; send: string; newsletterTitle: string; newsletterDesc: string; emailPlaceholder: string; subscribe: string; subscribed: string; newsletterMaintenance: string; invalidEmail: string };
   footer: { tagline: string; navigation: string; follow: string; rss: string; copyright: string };
   notFound: { title: string; desc: string; goHome: string };
+  pageError: { title: string; desc: string; reload: string };
   search: { noResults: string; articles: string; life: string };
   life: { title: string; subtitle: string; views: { impact: string; normal: string }; entryCount: (n: number) => string; expand: string; collapse: string; heatmap: string; less: string; more: string };
   diary: { empty: string };
@@ -77,6 +78,7 @@ const en: Translations = {
   contact: { title: 'Get in Touch', subtitle: 'Have a question, or just want to say hello? I\'d love to hear from you.', email: 'Email', responseTime: 'Response Time', responseTimeValue: 'Usually within 2–3 business days', openTo: 'What I\'m open to', openToValue: 'Engineering questions, notes, and a hello.', send: 'Send an Email', newsletterTitle: 'Subscribe via RSS', newsletterDesc: 'New writing shows up in your reader. No account and no mailing list.', emailPlaceholder: 'you@example.com', subscribe: 'Open the feed', subscribed: 'Thanks for subscribing!', newsletterMaintenance: 'Newsletter service is currently under maintenance — coming soon! In the meantime, feel free to follow via RSS.', invalidEmail: 'Please enter a valid email address.' },
   footer: { tagline: 'Notes on engineering and everyday life.', navigation: 'Navigation', follow: 'Follow Along', rss: 'RSS Feed', copyright: '© 2026 Wang Tongyu. All rights reserved.' },
   notFound: { title: 'Page not found', desc: 'The page you\'re looking for doesn\'t exist or has been moved.', goHome: 'Go Home' },
+  pageError: { title: 'Something went wrong', desc: 'This page could not be loaded. Reloading usually helps.', reload: 'Reload' },
   search: { noResults: 'No results found.', articles: 'Articles', life: 'Life' },
   life: { title: 'My Life', subtitle: 'A timeline of moments, milestones, and memories.', views: { impact: 'Impact', normal: 'Normal' }, entryCount: (n) => `${n} ${n === 1 ? 'entry' : 'entries'}`, expand: 'Read more', collapse: 'Show less', heatmap: 'A year of entries', less: 'Less', more: 'More' },
   diary: { empty: 'No entries yet.' },
@@ -115,6 +117,7 @@ const zh: Translations = {
   contact: { title: '联系我', subtitle: '有问题，或者只是想打个招呼？我很乐意收到你的消息。', email: '邮件', responseTime: '回复时间', responseTimeValue: '通常在 2–3 个工作日内', openTo: '想聊的事', openToValue: '工程上的问题、笔记，或者只是打个招呼。', send: '发送邮件', newsletterTitle: '通过 RSS 订阅', newsletterDesc: '新文章会出现在你的阅读器里，不需要邮箱。', emailPlaceholder: 'you@example.com', subscribe: '打开订阅源', subscribed: '感谢订阅！', newsletterMaintenance: '邮件订阅功能正在维护建设中，敬请期待！目前欢迎通过页脚的 RSS 订阅更新。', invalidEmail: '请输入有效的邮箱地址。' },
   footer: { tagline: '记录工程与日常生活。', navigation: '导航', follow: '关注我', rss: 'RSS 订阅', copyright: '© 2026 Wang Tongyu 版权所有。' },
   notFound: { title: '页面未找到', desc: '您访问的页面不存在或已被移动。', goHome: '返回首页' },
+  pageError: { title: '出了点问题', desc: '页面没能加载出来，重新加载通常就能解决。', reload: '重新加载' },
   search: { noResults: '未找到相关结果。', articles: '文章', life: '生活' },
   life: { title: '我的生活', subtitle: '记录时光里的每一个片刻与里程碑。', views: { impact: '大图', normal: '时间轴' }, entryCount: (n) => `${n} 篇`, expand: '展开全文', collapse: '收起', heatmap: '这一年的记录', less: '少', more: '多' },
   diary: { empty: '暂无日记条目。' },
@@ -153,6 +156,7 @@ const ja: Translations = {
   contact: { title: 'お問い合わせ', subtitle: '質問でも、ただのご挨拶でも、ぜひご連絡ください。', email: 'メール', responseTime: '返信時間', responseTimeValue: '通常 2〜3 営業日以内', openTo: '受け付けていること', openToValue: 'エンジニアリングの質問、ノート、あるいは挨拶。', send: 'メールを送る', newsletterTitle: 'RSS で購読', newsletterDesc: '新しい文章はリーダーに届きます。メールアドレスは要りません。', emailPlaceholder: 'you@example.com', subscribe: 'フィードを開く', subscribed: 'ご購読ありがとうございます！', newsletterMaintenance: 'ニュースレター機能は現在メンテナンス中です。公開までもうしばらくお待ちください（RSS 購読はご利用いただけます）。', invalidEmail: '有効なメールアドレスを入力してください。' },
   footer: { tagline: 'エンジニアリングと日々の生活についての記録。', navigation: 'ナビゲーション', follow: 'フォロー', rss: 'RSS フィード', copyright: '© 2026 Wang Tongyu. All rights reserved.' },
   notFound: { title: 'ページが見つかりません', desc: 'お探しのページは存在しないか、移動されました。', goHome: 'ホームへ戻る' },
+  pageError: { title: '問題が発生しました', desc: 'ページを読み込めませんでした。再読み込みすると直ることがあります。', reload: '再読み込み' },
   search: { noResults: '結果が見つかりませんでした。', articles: '記事', life: '日記' },
   life: { title: '私の人生', subtitle: '瞬間、マイルストーン、思い出のタイムライン。', views: { impact: 'インパクト', normal: '通常' }, entryCount: (n) => `${n} 件`, expand: '続きを読む', collapse: '閉じる', heatmap: 'この一年の記録', less: '少', more: '多' },
   diary: { empty: 'まだエントリがありません。' },
