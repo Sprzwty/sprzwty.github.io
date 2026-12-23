@@ -50,7 +50,7 @@ export function PasswordGate({ account, copy, wrongPassword, onUnlock }: Passwor
   return (
     <form
       method="post"
-      action={`#/${account}`}
+      action={`/${account}`}
       autoComplete="on"
       onSubmit={submit}
       className="max-w-sm mx-auto flex flex-col gap-4 rounded-xl border bg-card p-6"

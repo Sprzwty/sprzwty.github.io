@@ -118,7 +118,7 @@ Notion API 暂不支持通过脚本创建数据库模板或 `/button` 按钮，�
 
 ## 同步频率
 
-`sync-to-notion.yml` 每 6 小时自动跑一次，结束后触发 `.github/workflows/deploy.yml`：拉取两个数据库 → 若数据文件有变化则提交 → `npm run build` → 部署到 `gh-pages`。也可以在 GitHub 的 Actions 标签页手动触发（`workflow_dispatch`），不用等 6 小时。
+`sync-to-notion.yml` 每 6 小时自动跑一次，结束后触发 `.github/workflows/deploy.yml`：拉取两个数据库 → 类型检查和测试 → `npm run build` → 在 Chrome 里测试主要功能 → 若数据文件有变化则提交 → 部署到 `gh-pages`。中途任何一步失败，网站保持原样。也可以在 GitHub 的 Actions 标签页手动触发（`workflow_dispatch`），不用等 6 小时。
 
 ## 反向同步：本地 Markdown → Notion 博客
 
@@ -140,7 +140,7 @@ Notion API 暂不支持通过脚本创建数据库模板或 `/button` 按钮，�
 
 详见 `notion-sync/README.md`。
 
-## 健身数据（私密，`#/fitness`）
+## 健身数据（私密，`/fitness`）
 
 健身页面不在导航里，数据加密后才进仓库：同步脚本用 `FITNESS_PASSWORD` 加密成 `public/fitness/data.enc.json`，浏览器输入同一个密码才能解密。原始 xlsx 不进仓库。
 
@@ -174,7 +174,7 @@ Notion API 暂不支持通过脚本创建数据库模板或 `/button` 按钮，�
 
 旧的加密文件还在 git 历史里，仍然只受旧密码保护。
 
-## 体检数据（私密，`#/fitness` →「体检」）
+## 体检数据（私密，`/fitness` →「体检」）
 
 和健身数据共用 `FITNESS_PASSWORD`：同步脚本把 **Health Checkups** 数据库加密成 `public/fitness/health.enc.json`。PDF 只留在 Notion，不进仓库。
 
@@ -222,7 +222,7 @@ npm run import:health -- _local/health/2026-11-15.json --pdf "C:\path\report.pdf
 
 同一个 `Date` + `Name` 不会重复创建。
 
-## 截止日期看板（私密，`#/deadlines`）
+## 截止日期看板（私密，`/deadlines`）
 
 和其他内容不同，这个页面**不经过定时同步**：输入口令后，浏览器直接读写 Notion 里的截止日期数据库（现用的叫 **DDL**）。网站上的新建、修改、拖动、删除立即写入 Notion；在 Notion 里新增或修改的内容，页面打开时每分钟自动刷新一次（也可点「刷新」）。
 

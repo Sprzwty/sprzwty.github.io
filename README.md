@@ -13,7 +13,7 @@ Personal blog of Wang Tongyu — a React SPA driven entirely by two Notion datab
 | Layer | Tool |
 |---|---|
 | Framework | React 18 + Vite 6 + TypeScript |
-| Routing | react-router (hash-based, GitHub Pages friendly) |
+| Routing | react-router with ordinary addresses; the build writes an HTML file for each page |
 | Styling | Tailwind CSS v4 + shadcn/ui |
 | Content source | Notion (2 databases) via `@notionhq/client` + `notion-to-md` |
 | Markdown rendering | `react-markdown` + remark-gfm/math + rehype-katex/highlight |
