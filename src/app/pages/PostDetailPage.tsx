@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useParams, Link } from 'react-router';
+import { useLoaderData, useParams, Link } from 'react-router';
 import { ArrowLeft, ArrowRight, Languages } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Separator } from '../components/ui/separator';
@@ -15,8 +15,8 @@ import { Comments } from '../components/blog/Comments';
 import { MarkdownContent } from '../components/shared/MarkdownContent';
 import { siteConfig } from '../config/site';
 import { posts } from '../data/posts';
-import { postBodies, postUpdates } from '../data/post-bodies';
 import { useI18n } from '../context/i18n';
+import type { ArticleText } from '../lib/articles';
 import { isStockCover } from '../lib/categoryColor';
 import { contentLanguage, displayTitle, foreignLanguage, pick } from '../lib/localized';
 import { extractHeadings } from '../lib/headings';
@@ -24,15 +24,15 @@ import { useDocumentTitle } from '../lib/useDocumentTitle';
 
 export function PostDetailPage() {
   const { slug } = useParams<{ slug: string }>();
+  const text = useLoaderData<ArticleText | null>();
   const { t, locale, setLocale } = useI18n();
   const postIndex = posts.findIndex((p) => p.slug === slug);
   const post = postIndex >= 0 ? posts[postIndex] : undefined;
 
-  const localizedBody = post ? postBodies[post.slug] ?? { en: '' } : { en: '' };
   const title = post ? displayTitle(post.title, locale) : t.postDetail.notFound;
   const excerpt = post ? pick(post.excerpt, locale) : undefined;
-  const body = post ? pick(localizedBody, locale) : '';
-  const history = post ? postUpdates[post.slug] : undefined;
+  const body = pick(text?.body ?? {}, locale);
+  const history = text?.updates;
   const updates = history?.[locale] ?? history?.en ?? history?.zh ?? history?.ja;
 
   useDocumentTitle(title, excerpt);

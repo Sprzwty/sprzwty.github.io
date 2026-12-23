@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { ChevronDown, History } from 'lucide-react';
-import type { PostUpdate } from '../../data/post-bodies';
+import type { PostUpdate } from '../../lib/articles';
 import { useI18n } from '../../context/i18n';
 import { formatDate } from '../../lib/formatDate';
 import { contentLanguage } from '../../lib/localized';

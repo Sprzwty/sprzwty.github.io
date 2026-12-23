@@ -2,40 +2,24 @@ import { createContext, memo, useContext, useEffect, useMemo, useRef, useState, 
 import { Link } from 'react-router';
 import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import remarkMath from 'remark-math';
-import rehypeKatex from 'rehype-katex';
 import rehypeHighlight from 'rehype-highlight';
+import { common } from 'lowlight';
 import { Check, Circle, CircleCheck, Copy, ExternalLink } from 'lucide-react';
 import { ImageWithFallback } from '../figma/ImageWithFallback';
 import { cn } from '../ui/utils';
 import { useI18n, localeSerifFontFamily, localeReadingLetterSpacing, localeTranslations, ensureCjkFont, type Locale } from '../../context/i18n';
+import { hasFormula } from '../../lib/hasFormula';
 import { contentLocale, LOCALE_HTML_LANG } from '../../lib/localized';
 import { normalizeNotionMarkdown, remarkNotionCallout, remarkNotionHtml } from '../../lib/remarkNotion';
 import { remarkHeadings } from '../../lib/headings';
-import 'katex/dist/katex.min.css';
 import '../../../styles/code-highlight.css';
 
 /** Monospace stays on the system stack even inside serif reading copy. */
 const MONO_STACK = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
 const CODE_STYLE = { fontFamily: MONO_STACK, letterSpacing: 'normal' };
 
-const REHYPE_HIGHLIGHT_OPTIONS = {
-  aliases: {
-    shell: 'bash',
-    sh: 'bash',
-    zsh: 'bash',
-    plain: 'plaintext',
-    text: 'plaintext',
-    'plain-text': 'plaintext',
-    js: 'javascript',
-    ts: 'typescript',
-    py: 'python',
-    yml: 'yaml',
-    md: 'markdown',
-    'c++': 'cpp',
-    h: 'c',
-  },
-} as const;
+/** Commands are called "Shell" in Notion. The library takes that for a recorded session and leaves them without colours. */
+const REHYPE_HIGHLIGHT_OPTIONS = { languages: { ...common, shell: common.bash } };
 
 const LANG_LABELS: Record<string, string> = {
   bash: 'Shell',
@@ -303,6 +287,18 @@ const COMPONENTS: Components = {
   td: ({ children }) => <td className="border border-border px-3 py-2">{children}</td>,
 };
 
+/** Undefined for texts without formulas. Until the code for them is here, formulas show as typed. */
+function useFormulaPlugins(content: string) {
+  const [plugins, setPlugins] = useState<typeof import('./formulaPlugins')>();
+  const needed = useMemo(() => hasFormula(content), [content]);
+
+  useEffect(() => {
+    if (needed) import('./formulaPlugins').then(setPlugins, () => {});
+  }, [needed]);
+
+  return needed ? plugins : undefined;
+}
+
 interface MarkdownContentProps {
   /** Markdown source pulled from Notion (via notion-to-md). */
   content: string;
@@ -324,6 +320,7 @@ interface MarkdownContentProps {
 export const MarkdownContent = memo(function MarkdownContent({ content, className, headingLevel = 2 }: MarkdownContentProps) {
   const { locale } = useI18n();
   const written = contentLocale(content) ?? locale;
+  const formulas = useFormulaPlugins(content);
 
   useEffect(() => {
     if (written !== 'en') ensureCjkFont(written);
@@ -331,13 +328,13 @@ export const MarkdownContent = memo(function MarkdownContent({ content, classNam
 
   const text = useMemo(() => (
     <ReactMarkdown
-      remarkPlugins={[remarkGfm, remarkMath, remarkNotionHtml, remarkNotionCallout, [remarkHeadings, { first: headingLevel }]]}
-      rehypePlugins={[[rehypeKatex], [rehypeHighlight, REHYPE_HIGHLIGHT_OPTIONS]]}
+      remarkPlugins={[remarkGfm, ...(formulas ? [formulas.remarkMath] : []), remarkNotionHtml, remarkNotionCallout, [remarkHeadings, { first: headingLevel }]]}
+      rehypePlugins={[...(formulas ? [formulas.rehypeKatex] : []), [rehypeHighlight, REHYPE_HIGHLIGHT_OPTIONS]]}
       components={COMPONENTS}
     >
       {normalizeNotionMarkdown(content)}
     </ReactMarkdown>
-  ), [content, headingLevel]);
+  ), [content, headingLevel, formulas]);
 
   return (
     <TextLocale.Provider value={written}>

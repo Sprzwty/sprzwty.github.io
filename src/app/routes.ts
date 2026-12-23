@@ -1,6 +1,7 @@
 import type { RouteObject } from 'react-router';
 import { RootLayout } from './components/layout/RootLayout';
 import { RouteError } from './components/layout/RouteError';
+import { loadArticle } from './lib/articles';
 
 const page = (loader: () => Promise<{ [key: string]: unknown }>, name: string) => ({
   lazy: () => loader().then((module) => ({ Component: module[name] as never })),
@@ -16,7 +17,8 @@ export const routes: RouteObject[] = [
     children: [{ ErrorBoundary: RouteError, children: [
       { index: true, ...page(() => import('./pages/HomePage'), 'HomePage') },
       { path: 'articles', ...page(() => import('./pages/ArticlesPage'), 'ArticlesPage') },
-      { path: 'articles/:slug', ...page(() => import('./pages/PostDetailPage'), 'PostDetailPage') },
+      // The text loads together with the page, not after it.
+      { path: 'articles/:slug', loader: ({ params }) => loadArticle(params.slug!), ...page(() => import('./pages/PostDetailPage'), 'PostDetailPage') },
       { path: 'life', ...page(() => import('./pages/LifePage'), 'LifePage') },
       { path: 'about', ...page(() => import('./pages/AboutPage'), 'AboutPage') },
       { path: 'contact', ...page(() => import('./pages/ContactPage'), 'ContactPage') },

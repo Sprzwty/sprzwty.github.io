@@ -111,7 +111,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           mkdir -p public/notion-images public/fitness public/deadlines
-          git add src/app/data/life-events.ts src/app/data/life-bodies.ts src/app/data/posts.ts src/app/data/post-bodies.ts public/notion-images public/fitness public/deadlines
+          git add src/app/data/life-events.ts src/app/data/life-bodies.ts src/app/data/posts.ts src/app/data/post-bodies public/notion-images public/fitness public/deadlines
           if git diff --staged --quiet; then
             echo "No content changes from Notion."
           else
