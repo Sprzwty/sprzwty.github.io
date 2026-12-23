@@ -4,7 +4,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { useEffect, useRef, useState } from 'react';
 import { SearchBar } from './SearchBar';
 import { AccentColorPicker } from './AccentColorPicker';
-import { ModeToggle } from './ModeToggle';
+import { ModeToggle, ThemeChoice } from './ModeToggle';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { useI18n } from '../../context/i18n';
 
@@ -92,7 +92,10 @@ export function TopNav() {
                 <Settings className="size-4 text-foreground" />
               </button>
             </PopoverTrigger>
-            <PopoverContent align="end" className="w-auto p-4">
+            <PopoverContent align="end" aria-label={t.nav.settings} className="w-80 p-4">
+              <p className="mb-3 text-sm font-medium text-foreground">{t.theme.label}</p>
+              <ThemeChoice />
+              <hr className="my-4 border-border" />
               <AccentColorPicker />
             </PopoverContent>
           </Popover>

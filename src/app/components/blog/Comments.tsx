@@ -1,9 +1,13 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useI18n, localeFontFamily, type Locale } from '../../context/i18n';
+import { cn } from '../ui/utils';
 import { siteConfig } from '../../config/site';
 import { buildGiscusTheme } from '../../lib/giscusTheme';
 
 const GISCUS_ORIGIN = 'https://giscus.app';
+
+/** How long the reader looks at "Loading…" before a link to GitHub takes its place. */
+const PATIENCE_MS = 12_000;
 
 const GISCUS_LANG: Record<Locale, string> = {
   en: 'en',
@@ -21,8 +25,10 @@ interface CommentsProps {
  * Renders nothing until `VITE_GISCUS_REPO_ID` and `VITE_GISCUS_CATEGORY_ID` are configured.
  */
 export function Comments({ term }: CommentsProps) {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
+  const sectionRef = useRef<HTMLElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const [state, setState] = useState<'loading' | 'ready' | 'failed'>();
 
   const { repo, repoId, category, categoryId } = siteConfig.giscus;
   const lang = GISCUS_LANG[locale];
@@ -34,6 +40,7 @@ export function Comments({ term }: CommentsProps) {
     if (!container) return;
 
     container.innerHTML = '';
+    setState('loading');
     let appliedTheme = '';
     let ready = false;
 
@@ -51,8 +58,20 @@ export function Comments({ term }: CommentsProps) {
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== GISCUS_ORIGIN || ready) return;
       ready = true;
+      setState('ready');
       syncTheme();
     };
+
+    // Giscus says nothing when it is blocked or down. It only starts to load near the screen, so the
+    // time counts from there. Should it still arrive later, it replaces the message.
+    let patience: number | undefined;
+    const arrival = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting || patience) return;
+      patience = window.setTimeout(() => {
+        if (!ready) setState('failed');
+      }, PATIENCE_MS);
+    });
+    if (sectionRef.current) arrival.observe(sectionRef.current);
 
     // Mode and accent colour are applied to <html> as a class and inline custom properties.
     const observer = new MutationObserver(syncTheme);
@@ -84,6 +103,8 @@ export function Comments({ term }: CommentsProps) {
 
     return () => {
       window.clearTimeout(timer);
+      window.clearTimeout(patience);
+      arrival.disconnect();
       window.removeEventListener('message', onMessage);
       observer.disconnect();
     };
@@ -91,5 +112,23 @@ export function Comments({ term }: CommentsProps) {
 
   if (!repoId || !categoryId) return null;
 
-  return <section ref={containerRef} className="mt-10 lg:mt-12" aria-label="Comments" />;
+  return (
+    <section ref={sectionRef} className={cn('mt-10 lg:mt-12', state !== 'ready' && 'min-h-80')} aria-label={t.comments.title}>
+      {state === 'loading' && <p className="text-sm text-muted-foreground">{t.comments.loading}</p>}
+      {state === 'failed' && (
+        <p className="text-sm text-muted-foreground">
+          {t.comments.failed}{' '}
+          <a
+            href={`https://github.com/${repo}/discussions?discussions_q=${encodeURIComponent(term)}`}
+            target="_blank"
+            rel="noreferrer"
+            className="text-brand underline underline-offset-[3px]"
+          >
+            {t.comments.open}
+          </a>
+        </p>
+      )}
+      <div ref={containerRef} />
+    </section>
+  );
 }

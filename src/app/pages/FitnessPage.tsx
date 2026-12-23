@@ -29,7 +29,7 @@ import '../../styles/fitness.css';
 
 type Load =
   | { state: 'loading' }
-  | { state: 'error'; message: string }
+  | { state: 'error' }
   | { state: 'ready'; workouts: EncryptedPayload | null; health: EncryptedPayload | null };
 type View = 'workouts' | 'health';
 interface Unlocked { workouts: Workout[]; reports: HealthReport[] }
@@ -92,16 +92,21 @@ export function FitnessPage() {
   const { t } = useI18n();
   useDocumentTitle(t.fitness.title);
   const [load, setLoad] = useState<Load>({ state: 'loading' });
+  const [attempt, setAttempt] = useState(1);
   const [data, setData] = useState<Unlocked | null>(null);
   const [view, setView] = useState<View>('workouts');
   const [notice, setNotice] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    setLoad({ state: 'loading' });
     Promise.all([fetchEncryptedDataset(), fetchEncryptedDataset(HEALTH_PUBLIC_PATH)])
       .then(([workouts, health]) => setLoad({ state: 'ready', workouts, health }))
-      .catch((err) => setLoad({ state: 'error', message: String(err) }));
-  }, []);
+      .catch((err) => {
+        console.error(err);
+        setLoad({ state: 'error' });
+      });
+  }, [attempt]);
 
   const unlock = async (password: string) => {
     if (load.state !== 'ready') return;
@@ -124,7 +129,8 @@ export function FitnessPage() {
       setView('workouts');
       setNotice(`${t.fitness.preview.result(merged.length - base.length, merged.length)} ${t.fitness.preview.hint}`);
     } catch (err) {
-      setNotice(`${t.fitness.preview.failed} ${String(err)}`);
+      console.error(err);
+      setNotice(t.fitness.preview.failed);
     }
   };
 
@@ -156,15 +162,21 @@ export function FitnessPage() {
         )}
       </div>
 
-      {notice && (
-        <div className="rounded-lg border px-4 py-3 text-sm mb-6" style={{ background: 'var(--muted)', color: 'var(--foreground)' }}>{notice}</div>
+      {/* Always there, so that screen readers notice when a message comes in. */}
+      <div role="status">
+        {notice && <p className="rounded-lg border bg-muted px-4 py-3 text-sm mb-6 text-foreground">{notice}</p>}
+      </div>
+      {load.state === 'error' && (
+        <div role="alert" className="flex flex-col items-start gap-4">
+          <p className="text-destructive">{t.loadError.desc}</p>
+          <Button variant="outline" onClick={() => setAttempt((n) => n + 1)}>{t.loadError.retry}</Button>
+        </div>
       )}
-      {load.state === 'error' && <p style={{ color: 'var(--destructive)' }}>{load.message}</p>}
       {noData && <p className="text-sm" style={{ color: 'var(--muted-foreground)', lineHeight: '1.75' }}>{t.fitness.noData}</p>}
       {load.state === 'ready' && (load.workouts || load.health) && !unlocked && <PasswordGate account="fitness" copy={t.fitness} wrongPassword={t.fitness.wrongPassword} onUnlock={unlock} />}
 
       {unlocked && (
-        <ToggleGroup type="single" variant="outline" value={view} onValueChange={(v) => v && setView(v as View)} className="mb-6">
+        <ToggleGroup type="single" variant="outline" aria-label={t.life.view} value={view} onValueChange={(v) => v && setView(v as View)} className="mb-6">
           <ToggleGroupItem value="workouts" className="px-4"><Dumbbell className="size-4" />{t.fitness.views.workouts}</ToggleGroupItem>
           <ToggleGroupItem value="health" className="px-4"><HeartPulse className="size-4" />{t.fitness.views.health}</ToggleGroupItem>
         </ToggleGroup>

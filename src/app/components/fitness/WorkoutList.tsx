@@ -81,9 +81,9 @@ export function WorkoutList({ workouts }: { workouts: Workout[] }) {
         onToggle={resetPage(setType)}
       />
       <div className="flex flex-col sm:flex-row gap-2">
-        <Input value={query} onChange={(e) => resetPage(setQuery)(e.target.value)} placeholder={t.fitness.log.search} className="sm:max-w-xs" />
+        <Input value={query} onChange={(e) => resetPage(setQuery)(e.target.value)} placeholder={t.fitness.log.search} aria-label={t.fitness.log.search} className="sm:max-w-xs" />
         <Select value={muscle} onValueChange={resetPage(setMuscle)}>
-          <SelectTrigger className="sm:w-48">
+          <SelectTrigger aria-label={t.fitness.columns.muscles} className="sm:w-48">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

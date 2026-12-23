@@ -18,7 +18,6 @@ interface ToolbarState {
   placement: 'top' | 'bottom';
 }
 
-const AUTO_CITATION_MIN_CHARS = 40;
 const HEADER_CLEARANCE_PX = 88;
 
 function formatCitation(text: string, title: string, author: string, url: string, locale: Locale): string {
@@ -137,36 +136,6 @@ export function SelectionQuoteBar({ title, author, url, children }: SelectionQuo
     };
   }, [updateFromSelection, dismiss]);
 
-  // Enhance native Ctrl+C / Cmd+C for long prose excerpts inside the article body.
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
-
-    const handleCopy = (e: ClipboardEvent) => {
-      const selection = window.getSelection();
-      if (!selection || selection.isCollapsed || selection.rangeCount === 0) return;
-
-      const range = selection.getRangeAt(0);
-      if (
-        !container.contains(range.commonAncestorContainer)
-        || isInsideIgnoredElement(range.startContainer)
-        || isInsideIgnoredElement(range.endContainer)
-      ) {
-        return;
-      }
-
-      const selectedText = selection.toString().trim();
-      if (selectedText.length < AUTO_CITATION_MIN_CHARS || !e.clipboardData) return;
-
-      e.preventDefault();
-      e.clipboardData.setData('text/plain', formatCitation(selectedText, title, author, url, locale));
-      toast(t.excerpt.toastAutoCitation);
-    };
-
-    container.addEventListener('copy', handleCopy);
-    return () => container.removeEventListener('copy', handleCopy);
-  }, [title, author, url, locale, t.excerpt.toastAutoCitation]);
-
   const handleQuoteCopy = async () => {
     if (!toolbar) return;
     const formatted = formatCitation(toolbar.text, title, author, url, locale);
@@ -235,7 +204,7 @@ export function SelectionQuoteBar({ title, author, url, children }: SelectionQuo
                 className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer"
                 style={{
                   backgroundColor: feedback === 'quote' ? 'var(--brand)' : 'var(--brand-soft)',
-                  color: feedback === 'quote' ? '#ffffff' : 'var(--brand)',
+                  color: feedback === 'quote' ? 'var(--primary-foreground)' : 'var(--brand)',
                 }}
               >
                 {feedback === 'quote' ? <Check className="size-3.5" /> : <Quote className="size-3.5" />}

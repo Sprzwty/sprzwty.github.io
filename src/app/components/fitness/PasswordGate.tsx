@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Lock } from 'lucide-react';
+import { useI18n } from '../../context/i18n';
 import { WrongPasswordError } from '../../lib/fitness/crypto';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
@@ -24,19 +25,23 @@ interface PasswordGateProps {
 
 /** `onUnlock` decrypts with the password and throws WrongPasswordError when it does not match. */
 export function PasswordGate({ account, copy, wrongPassword, onUnlock }: PasswordGateProps) {
+  const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     // Read the DOM value. Mobile autofill often fills the field without firing React onChange.
-    const password = String(new FormData(e.currentTarget).get('password') ?? '');
+    const field = e.currentTarget.elements.namedItem('password') as HTMLInputElement;
     setError(null);
     setBusy(true);
     try {
-      await onUnlock(password);
+      await onUnlock(field.value);
     } catch (err) {
-      setError(err instanceof WrongPasswordError ? wrongPassword : String(err));
+      const isWrong = err instanceof WrongPasswordError;
+      if (!isWrong) console.error(err);
+      setError(isWrong ? wrongPassword : t.loadError.desc);
+      field.select(); // ready to type it again
     } finally {
       setBusy(false);
     }
@@ -79,9 +84,11 @@ export function PasswordGate({ account, copy, wrongPassword, onUnlock }: Passwor
           autoComplete="current-password"
           autoFocus
           required
+          aria-invalid={error !== null}
+          aria-describedby={error ? `${account}-error` : undefined}
         />
       </div>
-      {error && <p className="text-sm" style={{ color: 'var(--destructive)' }}>{error}</p>}
+      {error && <p id={`${account}-error`} role="alert" className="text-sm text-destructive">{error}</p>}
       <Button type="submit" disabled={busy}>{busy ? copy.unlocking : copy.unlock}</Button>
     </form>
   );

@@ -103,14 +103,14 @@ export function ExerciseHistory({ workouts }: { workouts: Workout[] }) {
     <div className="flex flex-col gap-5">
       <div className="flex flex-col sm:flex-row gap-2">
         <Select value={muscle} onValueChange={(m) => { setMuscle(m); setPage(1); }}>
-          <SelectTrigger className="sm:w-48"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label={t.fitness.columns.muscles} className="sm:w-48"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>{e.allMuscles}</SelectItem>
             {muscles.map((m) => <SelectItem key={m} value={m}>{muscleName(m, locale)}</SelectItem>)}
           </SelectContent>
         </Select>
         <Select value={exercise} onValueChange={(x) => { setPicked(x); setPage(1); }}>
-          <SelectTrigger className="sm:w-80"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label={t.fitness.columns.exercise} className="sm:w-80"><SelectValue /></SelectTrigger>
           <SelectContent>
             {names.map((n) => <SelectItem key={n} value={n}>{exerciseName(n, locale)}</SelectItem>)}
           </SelectContent>
@@ -193,7 +193,7 @@ export function ExerciseHistory({ workouts }: { workouts: Workout[] }) {
                       >
                         {g.weightKg} kg
                       </span>
-                      <span style={{ color: 'var(--muted-foreground)' }}>
+                      <span style={{ color: isTopWeight ? 'var(--foreground)' : 'var(--muted-foreground)' }}>
                         {formatGroupReps(g.reps, locale)}
                       </span>
                     </span>
