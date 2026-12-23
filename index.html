@@ -46,15 +46,21 @@
         })();
       </script>
       <!-- Reading typeface for long-form content (diary entries, article bodies): Source Serif 4,
-           paired with Source Han Serif's SC/JP cuts (lazy-loaded per-locale in I18nProvider,
-           served by Google Fonts under the "Noto Serif SC/JP" name — same glyphs, dual-published).
-           Loaded eagerly here since it's used regardless of locale. -->
+           paired with Source Han Serif's SC/JP cuts (loaded per language in I18nProvider, served by
+           Google Fonts under the "Noto Serif SC/JP" name — same glyphs, dual-published). Text must
+           not wait for it: a list for print doesn't hold up the page, and becomes valid once here. -->
       <link rel="preconnect" href="https://fonts.googleapis.com" />
       <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-      <link
-        rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400&display=swap"
-      />
+      <script>
+        (function () {
+          var fonts = document.createElement("link");
+          fonts.rel = "stylesheet";
+          fonts.media = "print";
+          fonts.onload = function () { fonts.media = "all"; };
+          fonts.href = "https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,wght@0,400..700;1,400&display=swap";
+          document.head.appendChild(fonts);
+        })();
+      </script>
       <style>html, body { height: 100%; margin: 0; } #root { height: 100%; }</style>
       
     </head>

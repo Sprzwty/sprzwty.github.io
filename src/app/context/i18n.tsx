@@ -239,23 +239,24 @@ export const localeReadingLetterSpacing: Record<Locale, string> = {
   ja: '0.05em',
 };
 
-const CJK_FONT_HREF: Record<Locale, string | null> = {
-  en: null,
-  zh: 'https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@400;500;600;700&display=swap',
-  ja: 'https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@400;500;600;700&display=swap',
+/** One file holds all weights, so a range (400..700) costs no more than one weight and keeps the lists short. */
+const CJK_FONT_HREF = {
+  zh: 'https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400..700&family=Noto+Serif+SC:wght@400..700&display=swap',
+  ja: 'https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400..700&family=Noto+Serif+JP:wght@400..700&display=swap',
 };
 
 /** Google Fonts serves Noto CJK by unicode-range, so this only downloads glyphs that are used. */
 export function ensureCjkFont(locale: 'zh' | 'ja') {
   if (typeof document === 'undefined') return;
-  const href = CJK_FONT_HREF[locale];
-  if (!href) return;
   const id = `cjk-font-${locale}`;
   if (document.getElementById(id)) return;
   const link = document.createElement('link');
   link.id = id;
   link.rel = 'stylesheet';
-  link.href = href;
+  // Until the list is here, it only counts for print, so that no browser waits for it (as in index.html).
+  link.media = 'print';
+  link.onload = () => { link.media = 'all'; };
+  link.href = CJK_FONT_HREF[locale];
   document.head.appendChild(link);
 }
 
