@@ -27,8 +27,7 @@ interface CollapseFooterProps {
 }
 
 /** A second "收起" affordance after the full entry — so reading a long diary essay doesn't
- * require scrolling back to the top just to close it again. Only meaningful while expanded;
- * render conditionally on `open` at the call site. */
+ * require scrolling back to the top just to close it again. */
 export function CollapseFooter({ collapseLabel, onCollapse, className }: CollapseFooterProps) {
   return (
     <button
