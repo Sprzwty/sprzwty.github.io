@@ -161,7 +161,7 @@ export function FitnessPage() {
       )}
       {load.state === 'error' && <p style={{ color: 'var(--destructive)' }}>{load.message}</p>}
       {noData && <p className="text-sm" style={{ color: 'var(--muted-foreground)', lineHeight: '1.75' }}>{t.fitness.noData}</p>}
-      {load.state === 'ready' && (load.workouts || load.health) && !unlocked && <PasswordGate onUnlock={unlock} />}
+      {load.state === 'ready' && (load.workouts || load.health) && !unlocked && <PasswordGate account="fitness" copy={t.fitness} wrongPassword={t.fitness.wrongPassword} onUnlock={unlock} />}
 
       {unlocked && (
         <ToggleGroup type="single" variant="outline" value={view} onValueChange={(v) => v && setView(v as View)} className="mb-6">
