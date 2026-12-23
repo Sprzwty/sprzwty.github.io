@@ -17,6 +17,7 @@ export function TopNav() {
     { label: t.nav.home, to: '/' },
     { label: t.nav.articles, to: '/articles' },
     { label: t.nav.life, to: '/life' },
+    { label: t.deadlines.title, to: '/deadlines' },
     { label: t.nav.about, to: '/about' },
     { label: t.nav.contact, to: '/contact' },
   ];
@@ -39,7 +40,7 @@ export function TopNav() {
         </Link>
 
         {/* Desktop nav links */}
-        <nav className="hidden md:flex items-center gap-0.5">
+        <nav className="hidden lg:flex items-center gap-0.5">
           {navLinks.map(({ label, to }) => (
             <Link
               key={to}
@@ -78,7 +79,7 @@ export function TopNav() {
           </div>
           {/* Mobile hamburger */}
           <button
-            className="md:hidden p-2 rounded-md hover:bg-accent transition-colors"
+            className="lg:hidden p-2 rounded-md hover:bg-accent transition-colors"
             onClick={() => setMobileOpen((v) => !v)}
             aria-label="Toggle menu"
           >
@@ -91,7 +92,7 @@ export function TopNav() {
 
       {/* Mobile drawer */}
       {mobileOpen && (
-        <div className="md:hidden border-t border-border bg-background px-4 py-3 flex flex-col gap-1">
+        <div className="lg:hidden border-t border-border bg-background px-4 py-3 flex flex-col gap-1">
           {navLinks.map(({ label, to }) => (
             <Link
               key={to}

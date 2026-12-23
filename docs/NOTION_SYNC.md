@@ -219,8 +219,8 @@ npm run import:health -- _local/health/2026-11-15.json --pdf "C:\path\report.pdf
 | 属性 | 类型 | 说明 |
 |---|---|---|
 | `Title` | Title | 标题 |
-| `Due` | Date | 截止时间。带时间则精确到分钟；只填日期则算到当天结束。填成日期范围时，结束为截止时间，开始为时间线上色条的起点（否则用创建时间） |
-| `Category` | Select | 分类。网站上输入新名称会自动新建选项；改名和改颜色在 Notion 里做，网站会跟随 |
+| `Due` | Date | 截止时间。带时间则精确到分钟；只填日期则算到当天结束。填成日期范围时，结束为截止时间，开始为时间线上色条的起点（否则用创建时间）。网站表单里的「开始日期」就是这个范围的开始；没有截止时间时无法保存开始日期 |
+| `Category` | Select | 分类。网站表单的分类列表可以选择已有分类，也可以输入新名称新建（保存项目时写入 Notion）；改名和改颜色在 Notion 里做，网站会跟随 |
 | `Status` | Select | `To do` / `In progress` / `Done`，留空等于 `To do`。这三个选项不要改名 |
 | `Pin` | Checkbox | 置顶 |
 | `Notes` | Text | 备注 |
@@ -236,7 +236,7 @@ Notion token 用口令加密成 `public/deadlines/access.enc.json`，这个文�
 - 口令至少 12 个字符。任何人都能下载加密文件并离线猜测口令，所以请用密码管理器随机生成（建议 16 位以上），不要与 `FITNESS_PASSWORD` 或其他密码相同。
 - 解锁后 token 保存在当前标签页的 `sessionStorage`，点「锁定」即清除。只关闭标签页不够，因为浏览器恢复标签页时会一并恢复它；在公用电脑上用完请点「锁定」。
 - 口令泄露时，只改口令不够，因为旧的加密文件还在 git 历史里。请先在 Notion 里重新生成 token，再更新 `NOTION_DEADLINES_TOKEN` 和 `DEADLINES_PASSCODE`，最后手动运行一次 **Sync Notion & Deploy**（在此之前网站仍使用旧的加密文件，新口令无效）。
-- 要关闭看板：删除这三个 Secrets，再运行一次 **Sync Notion & Deploy**，并在 Notion 里删除该集成或重新生成 token。
+- 要关闭看板：删除这三个 Secrets，再运行一次 **Sync Notion & Deploy**，并在 Notion 里删除该集成或重新生成 token。长期关闭时，也请从 `src/app/components/layout/TopNav.tsx` 的 `navLinks` 里删掉 `/deadlines` 入口。
 
 ### 一次性设置
 
@@ -256,7 +256,7 @@ Notion token 用口令加密成 `public/deadlines/access.enc.json`，这个文�
    已有的列要先改成上表中的名称和类型，否则会另外新增空列。
 3. GitHub Secrets 添加 `NOTION_DEADLINES_TOKEN`、`NOTION_DEADLINES_DATABASE_ID`、`DEADLINES_PASSCODE`（网页口令）。
 4. 手动运行一次 **Sync Notion & Deploy**。
-5. 打开 <https://sprzwty.github.io/deadlines> 输入口令（页面不在导航里，可加书签）。
+5. 打开 <https://sprzwty.github.io/deadlines> 输入口令（导航栏里有「截止日期」入口，所有访客都能看到链接，但打开内容需要口令）。
 
 ## 本地开发时手动同步
 
