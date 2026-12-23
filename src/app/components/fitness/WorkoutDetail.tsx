@@ -22,8 +22,8 @@ export function WorkoutDetail({ workout, volumeInKg = false }: { workout: Workou
       <dl className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
         {facts.map(([label, value]) => (
           <div key={label} className="flex gap-2">
-            <dt style={{ color: 'var(--muted-foreground)' }}>{label}</dt>
-            <dd className="tabular-nums" style={{ color: 'var(--foreground)' }}>{value}</dd>
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd className="tabular-nums text-foreground">{value}</dd>
           </div>
         ))}
       </dl>
@@ -53,7 +53,7 @@ export function WorkoutDetail({ workout, volumeInKg = false }: { workout: Workou
                     <TableCell className="text-right tabular-nums">{s.reps}</TableCell>
                     <TableCell className="text-right tabular-nums">{s.timeSec}s</TableCell>
                     <TableCell className="text-right tabular-nums">{s.restSec > 0 ? formatDuration(s.restSec) : '—'}</TableCell>
-                    <TableCell style={{ color: 'var(--muted-foreground)' }}>
+                    <TableCell className="text-muted-foreground">
                       {first ? s.muscles.map((m) => muscleName(m, locale)).join(listSeparator(locale)) : ''}
                     </TableCell>
                   </TableRow>

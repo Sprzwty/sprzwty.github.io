@@ -4,6 +4,7 @@ import { List } from 'lucide-react';
 import type { TocHeading } from '../../lib/headings';
 import { contentLanguage } from '../../lib/localized';
 import { useI18n } from '../../context/i18n';
+import { cn } from '../ui/utils';
 
 /** Distance from the viewport top at which a heading becomes current (just below where a link to it lands). */
 const ACTIVE_OFFSET_PX = 100;
@@ -74,12 +75,10 @@ export function TableOfContents({ headings, variant }: TableOfContentsProps) {
             <Link
               to={`#${encodeURIComponent(h.id)}`}
               aria-current={active ? 'location' : undefined}
-              className="block border-l-2 pl-2.5 py-0.5 transition-colors hover:text-foreground leading-snug"
-              style={{
-                borderColor: active ? 'var(--brand)' : 'transparent',
-                color: active ? 'var(--brand)' : 'var(--muted-foreground)',
-                fontWeight: active ? 'var(--font-weight-medium)' : 'var(--font-weight-normal)',
-              }}
+              className={cn(
+                'block border-l-2 pl-2.5 py-0.5 transition-colors leading-snug',
+                active ? 'border-brand font-medium text-brand' : 'border-transparent text-muted-foreground hover:text-foreground',
+              )}
             >
               {h.text}
             </Link>
@@ -92,17 +91,15 @@ export function TableOfContents({ headings, variant }: TableOfContentsProps) {
   if (variant === 'inline') {
     return (
       <details
-        className="lg:hidden mb-8 rounded-lg border px-4 py-3"
-        style={{ borderColor: 'var(--border)', background: 'var(--card)' }}
+        className="lg:hidden mb-8 rounded-lg border px-4 py-3 border-border bg-card"
       >
         <summary
-          className="cursor-pointer select-none flex items-center gap-2 text-sm"
-          style={{ color: 'var(--foreground)', fontWeight: 'var(--font-weight-medium)' }}
+          className="cursor-pointer select-none flex items-center gap-2 text-sm text-foreground font-medium"
         >
           <List className="size-4" />
           <span>{t.postDetail.toc}</span>
         </summary>
-        <div className="mt-3 pt-3 border-t" style={{ borderColor: 'var(--border)' }}>
+        <div className="mt-3 pt-3 border-t border-border">
           {list}
         </div>
       </details>
@@ -114,8 +111,7 @@ export function TableOfContents({ headings, variant }: TableOfContentsProps) {
     <div className="hidden lg:block">
       <div className="sticky top-24">
         <p
-          className="text-xs uppercase tracking-wider mb-3 flex items-center gap-1.5"
-          style={{ color: 'var(--muted-foreground)', fontWeight: 'var(--font-weight-medium)' }}
+          className="text-xs uppercase tracking-wider mb-3 flex items-center gap-1.5 text-muted-foreground font-medium"
         >
           <List className="size-3.5" />
           <span>{t.postDetail.toc}</span>

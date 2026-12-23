@@ -20,15 +20,15 @@ export function AuthorMeta({ author, date, readTime, children }: AuthorMetaProps
         <AvatarImage src={author.avatarUrl} alt={author.name} />
         <AvatarFallback className="text-xs">{author.initials}</AvatarFallback>
       </Avatar>
-      <span style={{ color: 'var(--foreground)' }} className="text-sm">
+      <span className="text-sm text-foreground">
         {author.name}
       </span>
-      <span style={{ color: 'var(--muted-foreground)' }} className="text-sm">·</span>
-      <span style={{ color: 'var(--muted-foreground)' }} className="text-sm">
+      <span className="text-sm text-muted-foreground">·</span>
+      <span className="text-sm text-muted-foreground">
         {formatDate(date, locale)}
       </span>
-      <span style={{ color: 'var(--muted-foreground)' }} className="text-sm">·</span>
-      <span style={{ color: 'var(--muted-foreground)' }} className="text-sm">
+      <span className="text-sm text-muted-foreground">·</span>
+      <span className="text-sm text-muted-foreground">
         {t.minRead(readTime)}
       </span>
       {children}

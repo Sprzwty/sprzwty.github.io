@@ -7,6 +7,7 @@ import { AccentColorPicker } from './AccentColorPicker';
 import { ModeToggle, ThemeChoice } from './ModeToggle';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { useI18n } from '../../context/i18n';
+import { cn } from '../ui/utils';
 
 export function TopNav() {
   const { pathname, key: pageKey } = useLocation();
@@ -52,10 +53,9 @@ export function TopNav() {
       <div className="site-container h-14 sm:h-16 flex items-center justify-between gap-2">
         {/* Logo */}
         <Link to="/" className="flex items-center gap-2 shrink-0">
-          <PenLine className="size-4 sm:size-5 transition-colors" style={{ color: 'var(--brand)' }} />
+          <PenLine className="size-4 sm:size-5 transition-colors text-brand" />
           <span
-            style={{ color: 'var(--foreground)', fontWeight: 'var(--font-weight-medium)' }}
-            className="text-sm sm:text-base"
+            className="text-sm sm:text-base text-foreground font-medium"
           >
             Wang Tongyu
           </span>
@@ -68,11 +68,10 @@ export function TopNav() {
               key={to}
               to={to}
               aria-current={isActive(to) ? 'page' : undefined}
-              className="relative px-3 py-2 rounded-md text-sm transition-colors hover:bg-accent"
-              style={{
-                color: isActive(to) ? 'var(--brand)' : 'var(--muted-foreground)',
-                fontWeight: isActive(to) ? 'var(--font-weight-medium)' : 'var(--font-weight-normal)',
-              }}
+              className={cn(
+                'relative px-3 py-2 rounded-md text-sm transition-colors hover:bg-accent',
+                isActive(to) ? 'font-medium text-brand' : 'text-muted-foreground',
+              )}
             >
               {label}
             </Link>
@@ -114,8 +113,8 @@ export function TopNav() {
             aria-controls="mobile-menu"
           >
             {mobileOpen
-              ? <X className="size-5" style={{ color: 'var(--foreground)' }} />
-              : <Menu className="size-5" style={{ color: 'var(--foreground)' }} />}
+              ? <X className="size-5 text-foreground" />
+              : <Menu className="size-5 text-foreground" />}
           </button>
         </div>
       </div>
@@ -133,11 +132,10 @@ export function TopNav() {
             key={to}
             to={to}
             aria-current={isActive(to) ? 'page' : undefined}
-            className="px-3 py-2.5 rounded-md text-sm transition-colors hover:bg-accent"
-            style={{
-              color: isActive(to) ? 'var(--foreground)' : 'var(--muted-foreground)',
-              fontWeight: isActive(to) ? 'var(--font-weight-medium)' : 'var(--font-weight-normal)',
-            }}
+            className={cn(
+              'px-3 py-2.5 rounded-md text-sm transition-colors hover:bg-accent',
+              isActive(to) ? 'font-medium text-foreground' : 'text-muted-foreground',
+            )}
           >
             {label}
           </Link>

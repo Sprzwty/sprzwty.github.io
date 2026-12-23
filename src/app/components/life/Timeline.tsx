@@ -18,8 +18,8 @@ export function Timeline({ events }: TimelineProps) {
 
   return (
     <div className="relative">
-      <div className="hidden md:block absolute left-1/2 top-0 bottom-0 w-px -translate-x-1/2" style={{ background: 'var(--border)' }} />
-      <div className="md:hidden absolute left-4 top-0 bottom-0 w-px" style={{ background: 'var(--border)' }} />
+      <div className="hidden md:block absolute left-1/2 top-0 bottom-0 w-px -translate-x-1/2 bg-border" />
+      <div className="md:hidden absolute left-4 top-0 bottom-0 w-px bg-border" />
 
       {years.map(({ year, label, events: entries, defaultOpen, forceOpen }) => (
         <CollapsibleSection
@@ -29,8 +29,7 @@ export function Timeline({ events }: TimelineProps) {
           header={({ open }) => (
             <span className="relative flex items-center justify-start md:justify-center gap-2 mb-6 pl-10 md:pl-0">
               <span
-                className="inline-flex items-center gap-2 px-4 py-1 rounded-full text-sm z-10 transition-opacity hover:opacity-80"
-                style={{ background: 'var(--foreground)', color: 'var(--background)', fontWeight: 'var(--font-weight-medium)' }}
+                className="inline-flex items-center gap-2 px-4 py-1 rounded-full text-sm z-10 transition-opacity hover:opacity-80 bg-foreground text-background font-medium"
               >
                 {label}
                 <span className="opacity-75">· {t.life.entryCount(entries.length)}</span>

@@ -142,8 +142,8 @@ export function FitnessPage() {
     <div className="site-container py-12 sm:py-16 lg:py-20">
       <div className="flex items-end justify-between gap-4 mb-8 flex-wrap">
         <div>
-          <h1 className="text-3xl sm:text-4xl tracking-tight" style={{ color: 'var(--foreground)' }}>{t.fitness.title}</h1>
-          <p className="mt-2" style={{ color: 'var(--muted-foreground)', lineHeight: '1.75' }}>{t.fitness.subtitle}</p>
+          <h1 className="text-3xl sm:text-4xl tracking-tight text-foreground">{t.fitness.title}</h1>
+          <p className="mt-2 text-muted-foreground leading-[1.75]">{t.fitness.subtitle}</p>
         </div>
         {(unlocked || noData) && (
           <div className="flex gap-2 flex-wrap">
@@ -172,7 +172,7 @@ export function FitnessPage() {
           <Button variant="outline" onClick={() => setAttempt((n) => n + 1)}>{t.loadError.retry}</Button>
         </div>
       )}
-      {noData && <p className="text-sm" style={{ color: 'var(--muted-foreground)', lineHeight: '1.75' }}>{t.fitness.noData}</p>}
+      {noData && <p className="text-sm/[1.75] text-muted-foreground">{t.fitness.noData}</p>}
       {load.state === 'ready' && (load.workouts || load.health) && !unlocked && <PasswordGate account="fitness" copy={t.fitness} wrongPassword={t.fitness.wrongPassword} onUnlock={unlock} />}
 
       {unlocked && (
@@ -183,11 +183,11 @@ export function FitnessPage() {
       )}
 
       {unlocked && view === 'workouts' && workouts.length === 0 && (
-        <p className="text-sm" style={{ color: 'var(--muted-foreground)', lineHeight: '1.75' }}>{t.fitness.noData}</p>
+        <p className="text-sm/[1.75] text-muted-foreground">{t.fitness.noData}</p>
       )}
       {unlocked && view === 'health' && (data.reports.length > 0
         ? <HealthView reports={data.reports} />
-        : <p className="text-sm" style={{ color: 'var(--muted-foreground)', lineHeight: '1.75' }}>{t.fitness.health.noData}</p>)}
+        : <p className="text-sm/[1.75] text-muted-foreground">{t.fitness.health.noData}</p>)}
 
       {unlocked && view === 'workouts' && workouts.length > 0 && (
         <Tabs defaultValue="overview" className="gap-6">

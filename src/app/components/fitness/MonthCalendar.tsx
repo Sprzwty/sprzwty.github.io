@@ -11,6 +11,7 @@ import { Chips, toggleInSet } from './Chips';
 import { HrBar } from './HrBar';
 import { WorkoutDetail } from './WorkoutDetail';
 import { ACTIVITY_COLORS, TINT, dateFormatter, formatDuration, formatKilograms } from './theme';
+import { cn } from '../ui/utils';
 
 const ALL_FIELDS: CalendarField[] = ['title', 'duration', 'calories', 'sets', 'volume', 'muscles', 'hr', 'effort'];
 const DEFAULT_FIELDS: CalendarField[] = ['title', 'duration', 'calories', 'sets', 'volume', 'muscles'];
@@ -39,9 +40,9 @@ function CellWorkout({ w, fields }: { w: Workout; fields: ReadonlySet<CalendarFi
       className="rounded-md px-1.5 py-1 text-[11px] leading-snug text-left flex flex-col gap-0.5"
       style={{ background: `color-mix(in srgb, ${ACTIVITY_COLORS[w.type]} ${TINT}, transparent)`, borderLeft: `3px solid ${ACTIVITY_COLORS[w.type]}` }}
     >
-      {show('title') && <span className="font-medium" style={{ color: 'var(--foreground)' }}>{t.fitness.activity[w.type]}</span>}
-      {muscles.length > 0 && <span style={{ color: 'var(--foreground)' }}>{muscles.join('·')}</span>}
-      {metrics.length > 0 && <span className="tabular-nums" style={{ color: 'var(--muted-foreground)' }}>{metrics.join(' · ')}</span>}
+      {show('title') && <span className="font-medium text-foreground">{t.fitness.activity[w.type]}</span>}
+      {muscles.length > 0 && <span className="text-foreground">{muscles.join('·')}</span>}
+      {metrics.length > 0 && <span className="tabular-nums text-muted-foreground">{metrics.join(' · ')}</span>}
       {show('hr') && w.hrZonesSec && <HrBar zonesSec={w.hrZonesSec} />}
     </div>
   );
@@ -72,7 +73,7 @@ export function MonthCalendar({ workouts }: { workouts: Workout[] }) {
         <Button variant="ghost" size="sm" onClick={() => setMonth(shiftPeriod(month, -1))} aria-label={t.fitness.period.prev}>
           <ChevronLeft className="size-4" />
         </Button>
-        <span className="text-base font-medium min-w-32 text-center" style={{ color: 'var(--foreground)' }}>
+        <span className="text-base font-medium min-w-32 text-center text-foreground">
           {dateFormatter(locale, { year: 'numeric', month: 'long' }).format(first)}
         </span>
         <Button variant="ghost" size="sm" onClick={() => setMonth(shiftPeriod(month, 1))} aria-label={t.fitness.period.next}>
@@ -92,7 +93,7 @@ export function MonthCalendar({ workouts }: { workouts: Workout[] }) {
 
       <div className="flex flex-col gap-2">
         <div className="flex items-center gap-3 flex-wrap">
-          <span className="text-xs w-16 shrink-0" style={{ color: 'var(--muted-foreground)' }}>{t.fitness.calendar.show}</span>
+          <span className="text-xs w-16 shrink-0 text-muted-foreground">{t.fitness.calendar.show}</span>
           <Chips<CalendarField>
             options={ALL_FIELDS.map((f) => ({ value: f, label: t.fitness.fields[f] }))}
             selected={fields}
@@ -100,7 +101,7 @@ export function MonthCalendar({ workouts }: { workouts: Workout[] }) {
           />
         </div>
         <div className="flex items-center gap-3 flex-wrap">
-          <span className="text-xs w-16 shrink-0" style={{ color: 'var(--muted-foreground)' }}>{t.fitness.calendar.activities}</span>
+          <span className="text-xs w-16 shrink-0 text-muted-foreground">{t.fitness.calendar.activities}</span>
           <Chips<ActivityType>
             options={types.map((ty) => ({ value: ty, label: t.fitness.activity[ty], color: ACTIVITY_COLORS[ty] }))}
             selected={shownTypes}
@@ -112,7 +113,7 @@ export function MonthCalendar({ workouts }: { workouts: Workout[] }) {
       <div className="overflow-x-auto">
         <div className="grid grid-cols-7 gap-1 min-w-[720px]">
           {weekdays.map((d) => (
-            <div key={d} className="text-xs text-center py-1" style={{ color: 'var(--muted-foreground)' }}>{d}</div>
+            <div key={d} className="text-xs text-center py-1 text-muted-foreground">{d}</div>
           ))}
           {days.map((d) => {
             const key = formatDay(d);
@@ -125,19 +126,16 @@ export function MonthCalendar({ workouts }: { workouts: Workout[] }) {
                 type="button"
                 disabled={!inMonth}
                 onClick={() => setSelected(isSelected ? null : key)}
-                className="min-h-24 rounded-lg border p-1.5 flex flex-col gap-1 items-stretch text-left transition-colors disabled:cursor-default"
-                style={{
-                  opacity: inMonth ? 1 : 0.35,
-                  borderColor: isSelected ? 'var(--foreground)' : 'var(--border)',
-                  background: isSelected ? 'var(--accent)' : 'transparent',
-                }}
+                className={cn(
+                  'min-h-24 rounded-lg border p-1.5 flex flex-col gap-1 items-stretch text-left transition-colors disabled:cursor-default disabled:opacity-35',
+                  isSelected ? 'border-foreground bg-accent' : 'border-border',
+                )}
               >
                 <span
-                  className="text-xs tabular-nums self-end rounded-full px-1.5"
-                  style={{
-                    color: key === todayKey ? 'var(--background)' : 'var(--muted-foreground)',
-                    background: key === todayKey ? 'var(--foreground)' : 'transparent',
-                  }}
+                  className={cn(
+                    'text-xs tabular-nums self-end rounded-full px-1.5',
+                    key === todayKey ? 'bg-foreground text-background' : 'text-muted-foreground',
+                  )}
                 >
                   {d.getDate()}
                 </span>
@@ -151,16 +149,16 @@ export function MonthCalendar({ workouts }: { workouts: Workout[] }) {
       </div>
 
       <div className="flex flex-col gap-4">
-        {!selected && <p className="text-sm" style={{ color: 'var(--muted-foreground)' }}>{t.fitness.calendar.selectDay}</p>}
+        {!selected && <p className="text-sm text-muted-foreground">{t.fitness.calendar.selectDay}</p>}
         {selected && selectedWorkouts.length === 0 && (
-          <p className="text-sm" style={{ color: 'var(--muted-foreground)' }}>{t.fitness.calendar.noWorkouts}</p>
+          <p className="text-sm text-muted-foreground">{t.fitness.calendar.noWorkouts}</p>
         )}
         {selectedWorkouts.map((w) => (
           <div key={w.id} className="rounded-lg border p-4 flex flex-col gap-3">
             <div className="flex items-center gap-2 text-sm">
               <span className="size-2.5 rounded-full" style={{ background: ACTIVITY_COLORS[w.type] }} />
-              <span className="tabular-nums" style={{ color: 'var(--muted-foreground)' }}>{w.start.slice(11, 16)}</span>
-              <span className="font-medium" style={{ color: 'var(--foreground)' }}>{w.title}</span>
+              <span className="tabular-nums text-muted-foreground">{w.start.slice(11, 16)}</span>
+              <span className="font-medium text-foreground">{w.title}</span>
             </div>
             <WorkoutDetail workout={w} volumeInKg />
           </div>

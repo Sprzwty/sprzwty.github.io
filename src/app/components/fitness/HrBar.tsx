@@ -37,18 +37,14 @@ export function HrZoneBreakdown({ zonesSec }: { zonesSec: number[] }) {
 
   return (
     <div
-      className="rounded-xl border p-3.5 sm:p-4 max-w-lg flex flex-col gap-2.5"
-      style={{
-        borderColor: 'var(--border)',
-        backgroundColor: 'color-mix(in srgb, var(--muted) 35%, transparent)',
-      }}
+      className="rounded-xl border border-border bg-muted/35 p-3.5 sm:p-4 max-w-lg flex flex-col gap-2.5"
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-xs font-medium" style={{ color: 'var(--foreground)' }}>
+        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground">
           <Heart className="size-3.5" style={{ color: HR_ZONE_COLORS[4] }} />
           <span>{t.fitness.fields.hr}</span>
         </span>
-        <span className="text-xs tabular-nums" style={{ color: 'var(--muted-foreground)' }}>
+        <span className="text-xs tabular-nums text-muted-foreground">
           {formatDuration(total)}
         </span>
       </div>
@@ -65,7 +61,7 @@ export function HrZoneBreakdown({ zonesSec }: { zonesSec: number[] }) {
               className="grid grid-cols-[3.5rem_1fr_5.25rem] items-center gap-3 text-xs"
               style={{ opacity: hasTime ? 1 : 0.42 }}
             >
-              <span className="inline-flex items-center gap-1.5 font-medium truncate" style={{ color: 'var(--foreground)' }}>
+              <span className="inline-flex items-center gap-1.5 font-medium truncate text-foreground">
                 <span className="size-2 rounded-full shrink-0" style={{ backgroundColor: color }} />
                 <span>{t.fitness.zone(i + 1)}</span>
               </span>
@@ -87,8 +83,8 @@ export function HrZoneBreakdown({ zonesSec }: { zonesSec: number[] }) {
               </div>
 
               <div className="flex items-center justify-end gap-2 tabular-nums">
-                <span style={{ color: 'var(--foreground)' }}>{formatZoneTime(sec)}</span>
-                <span className="w-8 text-right" style={{ color: 'var(--muted-foreground)' }}>
+                <span className="text-foreground">{formatZoneTime(sec)}</span>
+                <span className="w-8 text-right text-muted-foreground">
                   {hasTime ? `${Math.round(pct)}%` : ''}
                 </span>
               </div>

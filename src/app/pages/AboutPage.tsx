@@ -22,12 +22,12 @@ export function AboutPage() {
         </Avatar>
         <div className="flex flex-col gap-4 text-center sm:text-left">
           <div>
-            <h1 className="text-3xl sm:text-4xl tracking-tight" style={{ color: 'var(--foreground)' }}>Wang Tongyu</h1>
-            <p className="mt-1 text-sm" style={{ color: 'var(--muted-foreground)' }}>{t.about.role}</p>
+            <h1 className="text-3xl sm:text-4xl tracking-tight text-foreground">Wang Tongyu</h1>
+            <p className="mt-1 text-sm text-muted-foreground">{t.about.role}</p>
           </div>
-          <p style={{ color: 'var(--foreground)', lineHeight: '1.75' }}>{t.about.bio1}</p>
-          <p style={{ color: 'var(--foreground)', lineHeight: '1.75' }}>{t.about.bio2}</p>
-          <p style={{ color: 'var(--foreground)', lineHeight: '1.75' }}>{t.about.bio3}</p>
+          <p className="text-foreground leading-[1.75]">{t.about.bio1}</p>
+          <p className="text-foreground leading-[1.75]">{t.about.bio2}</p>
+          <p className="text-foreground leading-[1.75]">{t.about.bio3}</p>
           <div className="flex gap-3 justify-center sm:justify-start mt-1">
             <Button variant="outline" size="sm" asChild>
               <a href="https://github.com/sprzwty" target="_blank" rel="noreferrer"><Github className="size-4" />GitHub</a>
@@ -39,7 +39,7 @@ export function AboutPage() {
       <Separator className="my-10 sm:my-12" />
 
       <section>
-        <h2 className="mb-6 sm:mb-8" style={{ color: 'var(--foreground)' }}>{t.about.recentWriting}</h2>
+        <h2 className="mb-6 sm:mb-8 text-foreground">{t.about.recentWriting}</h2>
         <PostGrid posts={recent} />
         <div className="mt-8">
           <Button variant="outline" asChild>

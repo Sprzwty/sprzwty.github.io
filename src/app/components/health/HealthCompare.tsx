@@ -56,7 +56,7 @@ export function HealthCompare({ reports, series, selected, onSelect, unitsFrom, 
 
   const cell = (s: ItemSeries, report: HealthReport, index: number) => {
     const m = s.byReport.get(report.id);
-    if (!m) return <span style={{ color: 'var(--muted-foreground)' }}>—</span>;
+    if (!m) return <span className="text-muted-foreground">—</span>;
     const prev = m.value !== null ? previousValue(s, index) : null;
     return <ValueCell series={s} m={m} report={report} delta={prev !== null && m.value !== null ? m.value - prev : null} />;
   };
@@ -99,7 +99,7 @@ export function HealthCompare({ reports, series, selected, onSelect, unitsFrom, 
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
         {(Object.keys(HEALTH_VALUE_COLORS) as (keyof typeof HEALTH_VALUE_COLORS)[]).map((k) => (
           <span key={k} className="inline-flex items-center gap-1.5">
             <span className="size-2 rounded-full" style={{ background: HEALTH_VALUE_COLORS[k] }} />
@@ -110,7 +110,7 @@ export function HealthCompare({ reports, series, selected, onSelect, unitsFrom, 
       </div>
 
       {rows.length === 0 ? (
-        <p className="text-sm" style={{ color: 'var(--muted-foreground)' }}>{h.empty}</p>
+        <p className="text-sm text-muted-foreground">{h.empty}</p>
       ) : (
         <Table>
           <TableHeader>
@@ -119,7 +119,7 @@ export function HealthCompare({ reports, series, selected, onSelect, unitsFrom, 
               {reports.map((r) => (
                 <TableHead key={r.id} className="min-w-24 sm:min-w-32">
                   <div className="tabular-nums">{fmtDate(r.date)}</div>
-                  <div className="text-xs font-normal truncate max-w-28 sm:max-w-48" style={{ color: 'var(--muted-foreground)' }}>{r.facility}</div>
+                  <div className="text-xs font-normal truncate max-w-28 sm:max-w-48 text-muted-foreground">{r.facility}</div>
                 </TableHead>
               ))}
             </TableRow>
@@ -129,7 +129,7 @@ export function HealthCompare({ reports, series, selected, onSelect, unitsFrom, 
               <Fragment key={s.key}>
                 {(i === 0 || rows[i - 1].category !== s.category) && (
                   <TableRow className="hover:bg-transparent">
-                    <TableCell colSpan={reports.length + 1} className="pt-4 text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>
+                    <TableCell colSpan={reports.length + 1} className="pt-4 text-xs font-medium text-muted-foreground">
                       <span className="sticky left-2">{h.categories[s.category]}</span>
                     </TableCell>
                   </TableRow>
@@ -140,8 +140,7 @@ export function HealthCompare({ reports, series, selected, onSelect, unitsFrom, 
                       <button
                         type="button"
                         onClick={() => onSelect(s.key)}
-                        className="text-left text-sm cursor-pointer rounded hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-                        style={{ color: 'var(--foreground)' }}
+                        className="text-left text-sm cursor-pointer rounded hover:underline focus-visible:outline-2 focus-visible:outline-ring text-foreground"
                       >
                         {itemName(s, locale)}
                       </button>
