@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 import { Card, CardContent } from '../ui/card';
 import { CategoryBadge } from './CategoryBadge';
 import { PostCover } from './PostCover';
-import { UpdatedLabel } from './UpdateHistory';
+import { UpdatedLabel } from './UpdatedLabel';
 import { useI18n } from '../../context/i18n';
 import { displayTitle, pick } from '../../lib/localized';
 import { formatDate } from '../../lib/formatDate';

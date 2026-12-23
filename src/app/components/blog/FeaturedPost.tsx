@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 import { Button } from '../ui/button';
 import { CategoryBadge } from './CategoryBadge';
 import { PostCover } from './PostCover';
-import { UpdatedLabel } from './UpdateHistory';
+import { UpdatedLabel } from './UpdatedLabel';
 import { useI18n } from '../../context/i18n';
 import { displayTitle, pick } from '../../lib/localized';
 import type { Post } from '../../data/posts';

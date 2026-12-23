@@ -1,6 +1,6 @@
 import { Link, useSearchParams } from 'react-router';
 import { Badge } from '../components/ui/badge';
-import { UpdatedLabel } from '../components/blog/UpdateHistory';
+import { UpdatedLabel } from '../components/blog/UpdatedLabel';
 import { PostGrid } from '../components/blog/PostGrid';
 import { posts } from '../data/posts';
 import { useI18n } from '../context/i18n';
@@ -27,7 +27,7 @@ export function ArticlesPage() {
     const next = new URLSearchParams(params);
     if (!category || category === activeCategory) next.delete('category');
     else next.set('category', category);
-    setParams(next);
+    setParams(next, { preventScrollReset: true });
   };
 
   return (
