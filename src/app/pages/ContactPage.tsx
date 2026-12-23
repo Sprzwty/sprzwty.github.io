@@ -9,7 +9,7 @@ const CONTACT_EMAIL = 'sprzwty@gmail.com';
 
 export function ContactPage() {
   const { t } = useI18n();
-  useDocumentTitle(t.nav.contact);
+  useDocumentTitle(t.nav.contact, t.contact.subtitle);
 
   const rows = [
     { icon: Mail, label: t.contact.email, value: CONTACT_EMAIL },

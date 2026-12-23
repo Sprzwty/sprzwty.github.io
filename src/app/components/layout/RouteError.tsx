@@ -3,7 +3,7 @@ import { useRouteError } from 'react-router';
 import { Button } from '../ui/button';
 import { useI18n } from '../../context/i18n';
 
-const RELOAD_KEY = 'chunk-reload-at';
+const RELOAD_KEY = 'chunk-reload-at'; // also used in index.html
 const RELOAD_GAP_MS = 10_000;
 
 /** Every deploy renames the page files, so a tab opened before it asks for files that are gone. */

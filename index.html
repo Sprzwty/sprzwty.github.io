@@ -20,6 +20,20 @@
       <link rel="canonical" href="https://sprzwty.github.io/" />
       <link rel="alternate" type="application/rss+xml" title="Wang Tongyu RSS" href="/feed.xml" />
       <link rel="icon" href="/favicon.ico" />
+      <!-- Every deploy renames the script and style files. A page kept by the browser still asks for the
+           old ones, so load it again, once. RouteError.tsx does the same for pages opened later on. -->
+      <script>
+        addEventListener("error", function (event) {
+          var tag = event.target;
+          if (document.readyState === "complete" || !navigator.onLine) return;
+          if (!/^(SCRIPT|LINK)$/.test(tag.tagName) || !/\/assets\//.test(tag.src || tag.href)) return;
+          try {
+            if (Date.now() - Number(sessionStorage.getItem("chunk-reload-at") || 0) < 10000) return;
+            sessionStorage.setItem("chunk-reload-at", String(Date.now()));
+            location.reload();
+          } catch (e) {}
+        }, true);
+      </script>
       <!-- Light or dark before the first paint, by the same rules as next-themes in App.tsx. -->
       <script>
         (function () {

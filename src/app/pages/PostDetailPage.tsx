@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router';
 import { ArrowLeft, ArrowRight, Languages } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Separator } from '../components/ui/separator';
+import { cn } from '../components/ui/utils';
 import { CategoryBadge } from '../components/blog/CategoryBadge';
 import { PostCover } from '../components/blog/PostCover';
 import { ReadingProgress } from '../components/blog/ReadingChrome';
@@ -99,8 +100,9 @@ export function PostDetailPage() {
         </div>
       )}
 
-      <div className="lg:flex lg:items-start lg:gap-12">
-        <div className="min-w-0 flex-1">
+      {/* The column for the contents has its place from the start: the list itself arrives after the text. */}
+      <div className={cn(headings.length > 1 && 'lg:grid lg:grid-cols-[minmax(0,1fr)_14rem] lg:gap-12')}>
+        <div className="min-w-0">
           <TableOfContents headings={headings} variant="inline" />
 
           <SelectionQuoteBar

@@ -1,4 +1,4 @@
-import { createBrowserRouter } from 'react-router';
+import type { RouteObject } from 'react-router';
 import { RootLayout } from './components/layout/RootLayout';
 import { RouteError } from './components/layout/RouteError';
 
@@ -6,7 +6,7 @@ const page = (loader: () => Promise<{ [key: string]: unknown }>, name: string) =
   lazy: () => loader().then((module) => ({ Component: module[name] as never })),
 });
 
-export const router = createBrowserRouter([
+export const routes: RouteObject[] = [
   {
     path: '/',
     Component: RootLayout,
@@ -25,4 +25,4 @@ export const router = createBrowserRouter([
       { path: '*', ...page(() => import('./pages/NotFoundPage'), 'NotFoundPage') },
     ] }],
   },
-]);
+];

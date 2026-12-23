@@ -114,7 +114,7 @@ export function TableOfContents({ headings, variant }: TableOfContentsProps) {
 
   return (
     // Full height, so the sticky block can travel alongside the article.
-    <div className="hidden lg:block w-56 shrink-0 self-stretch">
+    <div className="hidden lg:block">
       <div className="sticky top-24">
         <p
           className="text-xs uppercase tracking-wider mb-3 flex items-center gap-1.5"

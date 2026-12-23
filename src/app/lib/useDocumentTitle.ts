@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
+import { useLocation } from 'react-router';
+import { pageTitle, SITE_URL } from './pageMeta';
 
-const SITE_NAME = 'Wang Tongyu';
 const DEFAULT_DESCRIPTION = 'Personal blog of Wang Tongyu — engineering notes, thoughts, and life.';
 
 function setMeta(selector: string, content: string) {
@@ -8,16 +9,21 @@ function setMeta(selector: string, content: string) {
   if (el) el.content = content;
 }
 
-/** Sets document.title and updates meta description / Open Graph tags while mounted. */
+/** Sets the title, description and address that browsers and link previews see for the current page. */
 export function useDocumentTitle(title?: string, description?: string) {
+  const { pathname } = useLocation();
+
   useEffect(() => {
-    const fullTitle = title ? `${title} · ${SITE_NAME}` : SITE_NAME;
+    const fullTitle = pageTitle(title);
     const desc = description?.trim() || DEFAULT_DESCRIPTION;
+    const url = SITE_URL + pathname;
     document.title = fullTitle;
     setMeta('meta[name="description"]', desc);
     setMeta('meta[property="og:title"]', fullTitle);
     setMeta('meta[property="og:description"]', desc);
+    setMeta('meta[property="og:url"]', url);
     setMeta('meta[name="twitter:title"]', fullTitle);
     setMeta('meta[name="twitter:description"]', desc);
-  }, [title, description]);
+    document.querySelector('link[rel="canonical"]')?.setAttribute('href', url);
+  }, [title, description, pathname]);
 }

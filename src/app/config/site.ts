@@ -3,10 +3,12 @@
  * (can be set in `.env.local` or GitHub repository Variables in `.github/workflows/deploy.yml`).
  */
 
+import { SITE_URL } from '../lib/pageMeta';
+
 const env = import.meta.env;
 
 export const siteConfig = {
-  siteUrl: 'https://sprzwty.github.io',
+  siteUrl: SITE_URL,
   /**
    * GoatCounter endpoint, e.g. "https://sprzwty.goatcounter.com/count".
    * Free for personal sites: https://www.goatcounter.com/

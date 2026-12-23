@@ -10,7 +10,7 @@ import { useDocumentTitle } from '../lib/useDocumentTitle';
 
 export function AboutPage() {
   const { t } = useI18n();
-  useDocumentTitle(t.nav.about);
+  useDocumentTitle(t.nav.about, t.about.bio1);
   const recent = posts.slice(0, 3);
 
   return (

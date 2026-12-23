@@ -11,7 +11,7 @@ import { useDocumentTitle } from '../lib/useDocumentTitle';
 
 export function ArticlesPage() {
   const { t, locale } = useI18n();
-  useDocumentTitle(t.nav.articles);
+  useDocumentTitle(t.nav.articles, t.articles.subtitle(posts.length));
   const [params, setParams] = useSearchParams();
   const activeCategory = params.get('category');
 

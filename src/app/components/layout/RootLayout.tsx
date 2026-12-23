@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Outlet, ScrollRestoration, type Location } from 'react-router';
 import { TopNav } from './TopNav';
 import { Footer } from './Footer';
@@ -11,10 +11,22 @@ import { useI18n, localeFontFamily } from '../../context/i18n';
 /** Every fresh page load has the key "default", so those positions are remembered by address. */
 const scrollKey = ({ key, pathname, hash }: Location) => (key === 'default' ? pathname + hash : key);
 
+/**
+ * Pages arrive with their text (scripts/prerender.mjs), so a reader may have scrolled before the app
+ * starts. ScrollRestoration expects an empty page and jumps to the top; this puts the reader back.
+ */
+function useKeepPlaceAtStart() {
+  const [startedAt] = useState(() => (typeof window === 'undefined' ? 0 : window.scrollY));
+  useLayoutEffect(() => {
+    if (startedAt > 0) window.scrollTo(0, startedAt);
+  }, [startedAt]);
+}
+
 export function RootLayout() {
   const { locale, t } = useI18n();
   const mainRef = useRef<HTMLElement>(null);
   useFocusAfterNavigation(mainRef);
+  useKeepPlaceAtStart();
 
   return (
     <div

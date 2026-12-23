@@ -251,8 +251,8 @@ interface I18nContextValue {
 
 const I18nContext = createContext<I18nContextValue | null>(null);
 
-export function I18nProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>(getInitialLocale);
+export function I18nProvider({ initialLocale, children }: { initialLocale?: Locale; children: ReactNode }) {
+  const [locale, setLocaleState] = useState<Locale>(initialLocale ?? getInitialLocale);
 
   const setLocale = (l: Locale) => {
     setLocaleState(l);
