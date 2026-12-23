@@ -22,7 +22,7 @@ Target: **4/5** in every area ("can do it on my own").
 
 | Area | Level |
 |------|-------|
-| IAM & access control | 1/5 ← next |
+| IAM & access control | 2/5 ← current focus |
 | VPC networking | 2/5 |
 | Compute & scaling | 2/5 |
 | Storage | 1/5 |
@@ -33,7 +33,7 @@ Target: **4/5** in every area ("can do it on my own").
 | Cost optimization | 1/5 |
 | Edge & hybrid | 0/5 |
 
-Overall: about **28%**.
+Overall: about **30%**.
 
 *Levels: 0 unaware · 1 heard of it · 2 can follow along · 3 can do with help · 4 can do on my own · 5 can teach it / handle edge cases.*
 
@@ -45,6 +45,7 @@ Each milestone (a level change or a finished topic) is logged here, newest first
 
 | Date | Milestone | Overall |
 |------|-----------|---------|
+| 2026-12-23 | **IAM 1 → 2/5.** Learned roles and temporary credentials, default deny, explicit deny and least privilege. IAM now has its own post in this series. | 28% → 30% |
 | 2026-12-22 | **VPC networking 3 → 2/5.** Failed a surprise review: I said a public web server still works with the Internet Gateway detached. Worked through inbound direction, same-VPC routing and what NAT really changes. | 30% → 28% |
 | 2026-12-22 | Started **IAM**. First question: if the app's keys move to Secrets Manager, what credentials does it use to call Secrets Manager? Added this changelog and a Chinese version. | 30% |
 | 2026-12-21 | Rewrote the notes as Chapters 0–13, with a 68-point checklist and 14 practice scenarios. | 30% |
@@ -490,7 +491,7 @@ No. `TCP · 443 · 0.0.0.0/0 · ALLOW` outbound.
 
 Next up:
 
-1. An app on EC2 keeps its AWS access keys in Secrets Manager instead of a config file. What credentials does the app use to call Secrets Manager in the first place, and what's wrong with that chain?
+1. The Secrets Manager credentials question is answered in the IAM post. Still to learn there: cross-account access, resource-based policies, Organizations and SCPs, MFA and the root account.
 2. An Auto Scaling group sits behind an ALB, with the health check type left at the default **EC2**. The web server process crashes but the instance keeps running. What happens, and what would I change so the group replaces it?
 
 From my diagnostic, to answer properly once I've covered the topic:
@@ -512,7 +513,7 @@ From my diagnostic, to answer properly once I've covered the topic:
 
 | 领域 | 等级 |
 |------|-------|
-| IAM 与访问控制 | 1/5 ← 下一个 |
+| IAM 与访问控制 | 2/5 ← 当前重点 |
 | VPC 网络 | 2/5 |
 | 计算与伸缩 | 2/5 |
 | 存储 | 1/5 |
@@ -523,7 +524,7 @@ From my diagnostic, to answer properly once I've covered the topic:
 | 成本优化 | 1/5 |
 | 边缘与混合云 | 0/5 |
 
-总体进度：约 **28%**。
+总体进度：约 **30%**。
 
 *等级说明：0 没听说过 · 1 听说过 · 2 能跟上讲解 · 3 在帮助下能完成 · 4 能独立完成 · 5 能教别人、能处理边界情况。*
 
@@ -535,6 +536,7 @@ From my diagnostic, to answer properly once I've covered the topic:
 
 | 日期 | 里程碑 | 总体 |
 |------|-----------|---------|
+| 2026-12-23 | **IAM 1 → 2/5。** 学习了角色与临时凭证、默认拒绝、显式拒绝和最小权限。IAM 现在有了本系列中单独的一篇笔记。 | 28% → 30% |
 | 2026-12-22 | **VPC 网络 3 → 2/5。** 突击复习没通过：我以为卸载互联网网关后，公有 Web 服务器仍然能访问。随后理清了入站方向、同一 VPC 内的路由，以及 NAT 到底改了什么。 | 30% → 28% |
 | 2026-12-22 | 开始学习 **IAM**。第一个问题：如果把应用的密钥移到 Secrets Manager，那么应用用什么凭证去调用 Secrets Manager？新增了这份更新记录和中文版。 | 30% |
 | 2026-12-21 | 把笔记重写为第 0–13 章，附 68 条自查清单和 14 个练习场景。 | 30% |
@@ -980,7 +982,7 @@ S3 网关终端节点：免费，以路由的形式添加（`pl-xxxx → vpce`�
 
 接下来：
 
-1. EC2 上的应用把 AWS 访问密钥放在 Secrets Manager 里，而不是配置文件里。那么应用最初用什么凭证去调用 Secrets Manager？这条链路有什么问题？
+1. Secrets Manager 的凭证问题已经在 IAM 笔记里回答。那里还要学习：跨账户访问、基于资源的策略、Organizations 与 SCP、MFA 和根账户。
 2. 一个 Auto Scaling 组位于 ALB 后面，健康检查类型保持默认的 **EC2**。Web 服务器进程崩溃了，但实例还在运行。会发生什么？要改什么，才能让 Auto Scaling 组替换掉它？
 
 来自诊断测试，等学到相应主题后再好好回答：
