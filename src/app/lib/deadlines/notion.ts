@@ -87,19 +87,22 @@ function toDeadline(page: NotionPage): Deadline {
   };
 }
 
-/** Keeps the start of a Notion date range when only the due date changes. */
+/** Notion keeps the start and the due date in one property, and has no start without a due date. */
 function dueProperty(due: string | null, rangeStart: string | null) {
   if (!due) return { date: null };
   if (!rangeStart) return { date: { start: due } };
   // Notion wants both ends of a range with a time, or both without.
   const start = isDateOnly(due) ? rangeStart : withOffsetOf(due, new Date(isDateOnly(rangeStart) ? `${rangeStart}T00:00` : rangeStart));
-  return { date: Date.parse(start) < Date.parse(due) ? { start, end: due } : { start: due } };
+  return { date: Date.parse(start) < Date.parse(due) || (isDateOnly(due) && start === due) ? { start, end: due } : { start: due } };
 }
 
 function toProperties(input: Partial<DeadlineInput>, current: Deadline | null) {
   const props: Record<string, unknown> = {};
   if (input.title !== undefined) props[PROPS.title] = { title: richText(input.title) };
-  if (input.due !== undefined) props[PROPS.due] = dueProperty(input.due, current?.rangeStart ?? null);
+  if (input.due !== undefined || input.rangeStart !== undefined) {
+    const { due, rangeStart } = { due: null, rangeStart: null, ...current, ...input };
+    props[PROPS.due] = dueProperty(due, rangeStart);
+  }
   if (input.category !== undefined) props[PROPS.category] = { select: input.category ? { name: input.category } : null };
   if (input.pinned !== undefined) props[PROPS.pinned] = { checkbox: input.pinned };
   if (input.notes !== undefined) props[PROPS.notes] = { rich_text: richText(input.notes) };
@@ -159,9 +162,14 @@ export async function createDeadline(access: NotionAccess, input: DeadlineInput)
 }
 
 export async function updateDeadline(access: NotionAccess, current: Deadline, changes: Partial<DeadlineInput>): Promise<Deadline> {
-  return toDeadline(await request<NotionPage>(access, 'PATCH', `/pages/${current.id}`, {
-    properties: toProperties(changes, current),
-  }));
+  const path = `/pages/${current.id}`;
+  let base = current;
+  if ((changes.due === undefined) !== (changes.rangeStart === undefined)) {
+    // Both dates share one property, so writing one of them alone would undo a change made to the other in Notion.
+    const { due, rangeStart } = toDeadline(await request<NotionPage>(access, 'GET', path));
+    base = { ...current, due, rangeStart };
+  }
+  return toDeadline(await request<NotionPage>(access, 'PATCH', path, { properties: toProperties(changes, base) }));
 }
 
 /** Moves the page to the Notion trash, where it can still be restored. */
