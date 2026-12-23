@@ -1,4 +1,4 @@
-import type { Deadline } from './model.ts';
+import type { Deadline, Period } from './model.ts';
 
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
@@ -16,8 +16,13 @@ function localMidnight(value: string, offset: number): number {
   return new Date(Number(y), Number(m) - 1, Number(d) + offset).getTime();
 }
 
+/** A date without a time is the start of that day. */
+export function toMs(value: string): number {
+  return isDateOnly(value) ? localMidnight(value, 0) : Date.parse(value);
+}
+
 /** A date without a time is due when that day ends. */
-export function dueMs(item: Deadline): number | null {
+export function dueMs(item: Pick<Deadline, 'due'>): number | null {
   if (!item.due) return null;
   return isDateOnly(item.due) ? localMidnight(item.due, 1) : Date.parse(item.due);
 }
@@ -33,8 +38,7 @@ export function marginMs(item: Deadline): number | null {
 
 /** The bar on the timeline starts here: the range start if Notion has one, otherwise when the item was added. */
 export function startMs(item: Deadline): number {
-  const start = item.rangeStart ?? item.createdAt;
-  return isDateOnly(start) ? localMidnight(start, 0) : Date.parse(start);
+  return toMs(item.rangeStart ?? item.createdAt);
 }
 
 export function startOfDay(ms: number): number {
@@ -45,6 +49,32 @@ export function startOfDay(ms: number): number {
 export function addDays(ms: number, days: number): number {
   const d = new Date(ms);
   return d.setDate(d.getDate() + days);
+}
+
+/** A period picked on the timeline. `end` is the first moment after it. */
+export interface Span {
+  start: number;
+  end: number;
+}
+
+const HALF_HOUR = 30 * MINUTE;
+
+/** Every day, or every half hour, that the time between two moments touches. */
+export function spanBetween(a: number, b: number, wholeDays: boolean): Span {
+  const first = Math.min(a, b);
+  // Stopping exactly where the next one begins does not add it.
+  const last = Math.max(first, Math.max(a, b) - 1);
+  // Some time zones skip midnight when daylight saving begins, so add the day first.
+  if (wholeDays) return { start: startOfDay(first), end: startOfDay(addDays(last, 1)) };
+  const floor = (ms: number) => ms - ((ms - startOfDay(ms)) % HALF_HOUR);
+  return { start: floor(first), end: floor(last) + HALF_HOUR };
+}
+
+/** Whole days become dates without a time, so the last day counts in full. */
+export function spanToPeriod({ start, end }: Span, wholeDays: boolean): Period {
+  return wholeDays
+    ? { rangeStart: toLocalDay(start), due: toLocalDay(end - 1) }
+    : { rangeStart: isoAt(start), due: isoAt(end) };
 }
 
 /** Current time without seconds, so a countdown agrees with the clock on the wall. */
@@ -76,11 +106,16 @@ export function toLocalInput(ms: number): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-/** Local `YYYY-MM-DDTHH:mm` to ISO with the local UTC offset, which is how Notion shows it. */
-export function toIso(local: string): string {
-  const offset = -new Date(local).getTimezoneOffset();
+/** ISO with the local UTC offset, which is how Notion shows it. */
+function isoAt(ms: number): string {
+  const offset = -new Date(ms).getTimezoneOffset();
   const abs = Math.abs(offset);
-  return `${local}:00${offset < 0 ? '-' : '+'}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
+  return `${toLocalInput(ms)}:00${offset < 0 ? '-' : '+'}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
+}
+
+/** Local `YYYY-MM-DDTHH:mm` to ISO. */
+export function toIso(local: string): string {
+  return isoAt(new Date(local).getTime());
 }
 
 /**

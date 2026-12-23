@@ -18,6 +18,9 @@ export interface Deadline {
   url: string;
 }
 
+/** The two dates of a deadline, which Notion keeps in one property. */
+export type Period = Pick<Deadline, 'rangeStart' | 'due'>;
+
 export interface Category {
   name: string;
   /** Notion colour name, e.g. "blue". */
