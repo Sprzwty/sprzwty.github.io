@@ -116,6 +116,8 @@ function sleep(ms) {
 /**
  * Retry a Notion API call with exponential back-off (+ jitter).
  * Honors Retry-After when present (rate limits), up to MAX_RETRY_AFTER_MS.
+ * `rateLimitOnly` is for calls that add content: Notion has not run a rate-limited call,
+ * but after any other error it may have, and a retry would add the content twice.
  */
 export async function withNotionRetry(
   fn,
@@ -124,6 +126,7 @@ export async function withNotionRetry(
     initialDelayMs = 1000,
     maxDelayMs = 30000,
     label = "notion request",
+    rateLimitOnly = false,
   } = {}
 ) {
   let lastError;
@@ -134,7 +137,8 @@ export async function withNotionRetry(
     } catch (error) {
       lastError = error;
 
-      if (!isRetryableNotionError(error) || attempt >= maxAttempts) {
+      const retryable = rateLimitOnly ? error?.status === 429 : isRetryableNotionError(error);
+      if (!retryable || attempt >= maxAttempts) {
         throw error;
       }
 
