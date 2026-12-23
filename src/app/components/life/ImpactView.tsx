@@ -31,7 +31,7 @@ function ImpactEntry({ event, isLast }: ImpactEntryProps) {
   const description = event.description ? pick(event.description, locale) : '';
 
   return (
-    <article id={event.id} className="group scroll-mt-24">
+    <article id={event.id} className="group">
       <div className="py-10 sm:py-14">
         {/* Toggle button holds only text — no nested links/images, so it stays valid + fully clickable. */}
         <button ref={toggleRef} type="button" onClick={toggle} aria-expanded={open} className="block w-full text-left cursor-pointer">

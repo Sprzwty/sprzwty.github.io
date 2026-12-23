@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link } from 'react-router';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
@@ -217,7 +218,8 @@ function textFromChildren(children: ReactNode): string {
   return '';
 }
 
-export function MarkdownContent({ content, className }: MarkdownContentProps) {
+/** Memoized: rendering a long article takes a while, and most changes on a page don't touch its text. */
+export const MarkdownContent = memo(function MarkdownContent({ content, className }: MarkdownContentProps) {
   const { locale } = useI18n();
   const lang = contentLanguage(content);
   const cjk = lang === 'zh-CN' || lang === 'ja';
@@ -249,13 +251,13 @@ export function MarkdownContent({ content, className }: MarkdownContentProps) {
         rehypePlugins={[[rehypeKatex], [rehypeHighlight, REHYPE_HIGHLIGHT_OPTIONS]]}
         components={{
           h1: ({ children }) => (
-            <h2 id={nextHeadingId(children)} style={{ color: 'var(--foreground)', fontWeight: 600, lineHeight: 1.3 }} className="scroll-mt-20 text-2xl mt-10 mb-4 first:mt-0">{children}</h2>
+            <h2 id={nextHeadingId(children)} style={{ color: 'var(--foreground)', fontWeight: 600, lineHeight: 1.3 }} className="text-2xl mt-10 mb-4 first:mt-0">{children}</h2>
           ),
           h2: ({ children }) => (
-            <h3 id={nextHeadingId(children)} style={{ color: 'var(--foreground)', fontWeight: 600, lineHeight: 1.35 }} className="scroll-mt-20 text-xl mt-8 mb-3 first:mt-0">{children}</h3>
+            <h3 id={nextHeadingId(children)} style={{ color: 'var(--foreground)', fontWeight: 600, lineHeight: 1.35 }} className="text-xl mt-8 mb-3 first:mt-0">{children}</h3>
           ),
           h3: ({ children }) => (
-            <h4 id={nextHeadingId(children)} style={{ color: 'var(--foreground)', fontWeight: 600, lineHeight: 1.4 }} className="scroll-mt-20 text-lg mt-6 mb-2 first:mt-0">{children}</h4>
+            <h4 id={nextHeadingId(children)} style={{ color: 'var(--foreground)', fontWeight: 600, lineHeight: 1.4 }} className="text-lg mt-6 mb-2 first:mt-0">{children}</h4>
           ),
           p: ({ node, children }) => {
             const bookmarkUrl = standaloneUrl(node as HastNode | undefined);
@@ -265,21 +267,14 @@ export function MarkdownContent({ content, className }: MarkdownContentProps) {
             return <p className="mb-5 last:mb-0" style={{ color: 'var(--foreground)', lineHeight: '1.85' }}>{children}</p>;
           },
           a: ({ href, children }) => {
-            const isAnchor = href?.startsWith('#') ?? false;
-            return (
-              <a
-                href={href}
-                {...(isAnchor ? {} : { target: '_blank', rel: 'noreferrer' })}
-                style={{
-                  color: 'var(--brand)',
-                  textDecoration: 'underline',
-                  textDecorationColor: 'color-mix(in srgb, var(--brand) 45%, transparent)',
-                  textUnderlineOffset: '3px',
-                }}
-              >
-                {children}
-              </a>
-            );
+            const style = {
+              color: 'var(--brand)',
+              textDecoration: 'underline',
+              textDecorationColor: 'color-mix(in srgb, var(--brand) 45%, transparent)',
+              textUnderlineOffset: '3px',
+            };
+            if (href?.startsWith('#')) return <Link to={href} style={style}>{children}</Link>;
+            return <a href={href} target="_blank" rel="noreferrer" style={style}>{children}</a>;
           },
           ul: ({ className: listClassName, children }) => {
             const isTaskList = listClassName?.includes('contains-task-list') ?? false;
@@ -393,4 +388,4 @@ export function MarkdownContent({ content, className }: MarkdownContentProps) {
       </ReactMarkdown>
     </div>
   );
-}
+});

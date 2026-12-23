@@ -30,7 +30,7 @@ export function TimelineEvent({ event, side }: TimelineEventProps) {
   return (
     <div
       id={event.id}
-      className={`group relative scroll-mt-24 flex items-start mb-10 pl-10 md:pl-0 ${
+      className={`group relative flex items-start mb-10 pl-10 md:pl-0 ${
         !open && (side === 'left' ? 'md:flex-row-reverse' : 'md:flex-row')
       }`}
     >

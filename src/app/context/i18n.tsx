@@ -30,7 +30,7 @@ function getInitialLocale(): Locale {
 }
 
 export interface Translations {
-  nav: { home: string; articles: string; life: string; about: string; contact: string; search: string; searchPlaceholder: string; settings: string; backToTop: string };
+  nav: { home: string; articles: string; life: string; about: string; contact: string; search: string; searchPlaceholder: string; settings: string; backToTop: string; skip: string };
   hero: { badge: string; title: string; subtitle: string };
   home: { featured: string; latest: string; viewAll: string; recentLife: string };
   articles: { title: string; subtitle: (count: number) => string; all: string; empty: string };
@@ -69,7 +69,7 @@ export interface Translations {
 }
 
 const en: Translations = {
-  nav: { home: 'Home', articles: 'Articles', life: 'Life', about: 'About', contact: 'Contact', search: 'Search', searchPlaceholder: 'Search articles and diary…', settings: 'Settings', backToTop: 'Back to top' },
+  nav: { home: 'Home', articles: 'Articles', life: 'Life', about: 'About', contact: 'Contact', search: 'Search', searchPlaceholder: 'Search articles and diary…', settings: 'Settings', backToTop: 'Back to top', skip: 'Skip to content' },
   hero: { badge: 'Personal Blog', title: 'Ideas Worth Sharing', subtitle: 'Notes on engineering and everyday life — written in Notion, published automatically.' },
   home: { featured: 'Featured', latest: 'Latest Articles', viewAll: 'View All Articles', recentLife: 'Recent life' },
   articles: { title: 'All Articles', subtitle: (n) => `${n} articles on engineering, thoughts, and everyday life.`, all: 'All', empty: 'No articles in this category yet.' },
@@ -108,7 +108,7 @@ const en: Translations = {
 };
 
 const zh: Translations = {
-  nav: { home: '首页', articles: '文章', life: '生活', about: '关于', contact: '联系', search: '搜索', searchPlaceholder: '搜索文章和日记…', settings: '设置', backToTop: '回到顶部' },
+  nav: { home: '首页', articles: '文章', life: '生活', about: '关于', contact: '联系', search: '搜索', searchPlaceholder: '搜索文章和日记…', settings: '设置', backToTop: '回到顶部', skip: '跳到正文' },
   hero: { badge: '个人博客', title: '值得分享的想法', subtitle: '关于工程与生活的记录——在 Notion 中写作，自动发布。' },
   home: { featured: '精选', latest: '最新文章', viewAll: '查看全部文章', recentLife: '最近的生活' },
   articles: { title: '全部文章', subtitle: (n) => `共 ${n} 篇关于技术、思考与生活的文章。`, all: '全部', empty: '该分类暂无文章。' },
@@ -147,7 +147,7 @@ const zh: Translations = {
 };
 
 const ja: Translations = {
-  nav: { home: 'ホーム', articles: '記事', life: '人生', about: 'について', contact: 'お問い合わせ', search: '検索', searchPlaceholder: '記事と日記を検索…', settings: '設定', backToTop: '先頭へ戻る' },
+  nav: { home: 'ホーム', articles: '記事', life: '人生', about: 'について', contact: 'お問い合わせ', search: '検索', searchPlaceholder: '記事と日記を検索…', settings: '設定', backToTop: '先頭へ戻る', skip: '本文へ移動' },
   hero: { badge: 'パーソナルブログ', title: '共有する価値のあるアイデア', subtitle: 'エンジニアリングと生活についての記録。Notion で執筆し、自動的に公開されます。' },
   home: { featured: '注目', latest: '最新の記事', viewAll: 'すべての記事を見る', recentLife: '最近の生活' },
   articles: { title: 'すべての記事', subtitle: (n) => `技術、思考、日々の生活についての ${n} 本の記事。`, all: 'すべて', empty: 'このカテゴリにはまだ記事がありません。' },

@@ -16,6 +16,7 @@ import { siteConfig } from '../config/site';
 import { posts } from '../data/posts';
 import { postBodies, postUpdates } from '../data/post-bodies';
 import { useI18n } from '../context/i18n';
+import { isStockCover } from '../lib/categoryColor';
 import { displayTitle, isChineseOnlyFallback, pick } from '../lib/localized';
 import { extractHeadings } from '../lib/headings';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
@@ -90,17 +91,16 @@ export function PostDetailPage() {
         </div>
       )}
 
-      <div className="rounded-xl lg:rounded-2xl overflow-hidden mb-10 lg:mb-14">
-        <PostCover post={post} title={title} priority className="w-full h-auto max-h-[50vh] object-cover block" />
-      </div>
+      {/* The fixed shape keeps the text in place while the photo loads. */}
+      {!isStockCover(post.thumbnailUrl) && (
+        <div className="aspect-[5/2] rounded-xl lg:rounded-2xl overflow-hidden mb-10 lg:mb-14">
+          <PostCover post={post} title={title} priority className="size-full object-cover block" />
+        </div>
+      )}
 
       <div className="lg:flex lg:items-start lg:gap-12">
         <div className="min-w-0 flex-1">
-          {headings.length >= 2 && (
-            <div className="lg:hidden">
-              <TableOfContents headings={headings} />
-            </div>
-          )}
+          <TableOfContents headings={headings} variant="inline" />
 
           <SelectionQuoteBar
             title={title}
@@ -166,11 +166,7 @@ export function PostDetailPage() {
           <Comments term={post.slug} />
         </div>
 
-        {headings.length >= 2 && (
-          <div className="hidden lg:block shrink-0 self-stretch">
-            <TableOfContents headings={headings} />
-          </div>
-        )}
+        <TableOfContents headings={headings} variant="sidebar" />
       </div>
     </article>
   );
