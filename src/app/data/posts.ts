@@ -53,7 +53,7 @@ export const posts: Post[] = [
     },
     "publishedAt": "2026-12-18",
     "readTimeMin": 23,
-    "featured": true,
+    "featured": false,
     "updatedAt": "2026-12-22",
   },
   {
@@ -266,7 +266,7 @@ export const posts: Post[] = [
     },
     "publishedAt": "2026-07-07",
     "readTimeMin": 2,
-    "featured": false,
+    "featured": true,
   },
   {
     "id": "notion-391e2eb1-2d4d-80f7-9cb6-db7e187ace17",
