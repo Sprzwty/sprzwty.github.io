@@ -78,12 +78,31 @@ jobs:
           fi
           npm run sync:health
 
+      # A problem here must not stop the rest of the site; it is reported after the deploy.
+      - name: Encrypt Notion access for the deadline board
+        id: deadlines
+        continue-on-error: true
+        env:
+          NOTION_DEADLINES_TOKEN: ${{ secrets.NOTION_DEADLINES_TOKEN }}
+          NOTION_DEADLINES_DATABASE_ID: ${{ secrets.NOTION_DEADLINES_DATABASE_ID }}
+          DEADLINES_PASSCODE: ${{ secrets.DEADLINES_PASSCODE }}
+        run: |
+          if [ -z "$NOTION_DEADLINES_TOKEN" ] || [ -z "$NOTION_DEADLINES_DATABASE_ID" ] || [ -z "$DEADLINES_PASSCODE" ]; then
+            echo "Deadline board not configured; skipping."
+            if [ -f public/deadlines/access.enc.json ]; then
+              rm public/deadlines/access.enc.json
+              echo "::warning::Took the deadline board offline. Its encrypted token is still in the git history, so also delete or regenerate the token in Notion."
+            fi
+            exit 0
+          fi
+          npm run encrypt:deadlines
+
       - name: Commit synced content
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          mkdir -p public/notion-images public/fitness
-          git add src/app/data/life-events.ts src/app/data/life-bodies.ts src/app/data/posts.ts src/app/data/post-bodies.ts public/notion-images public/fitness
+          mkdir -p public/notion-images public/fitness public/deadlines
+          git add src/app/data/life-events.ts src/app/data/life-bodies.ts src/app/data/posts.ts src/app/data/post-bodies.ts public/notion-images public/fitness public/deadlines
           if git diff --staged --quiet; then
             echo "No content changes from Notion."
           else
@@ -109,3 +128,9 @@ jobs:
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./dist
+
+      - name: Report deadline board failure
+        if: steps.deadlines.outcome == 'failure'
+        run: |
+          echo "::error::Encrypting the deadline board access failed; see that step's log."
+          exit 1

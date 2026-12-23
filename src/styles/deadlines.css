@@ -1,0 +1,29 @@
+/* Category colours, named after Notion's select colours. The hues cannot all be told apart by
+   colour-blind readers, so the category name is always shown next to them. */
+:root {
+  --deadline-blue: #257de0;
+  --deadline-orange: #f47230;
+  --deadline-green: #2e9e5b;
+  --deadline-purple: #8a6fe0;
+  --deadline-yellow: #f2a600;
+  --deadline-pink: #ee7fac;
+  --deadline-red: #ec4647;
+  --deadline-brown: #a8602a;
+  --deadline-gray: #8b8f98;
+  --deadline-bar: #f1f1f4;
+  --deadline-overdue: #c4283c;
+}
+
+.dark {
+  --deadline-blue: #4c9bf0;
+  --deadline-orange: #ea7a40;
+  --deadline-green: #4cb877;
+  --deadline-purple: #9887ef;
+  --deadline-yellow: #d99a18;
+  --deadline-pink: #e2679b;
+  --deadline-red: #eb6263;
+  --deadline-brown: #b0763f;
+  --deadline-gray: #9a9ea8;
+  --deadline-bar: #232428;
+  --deadline-overdue: #f08a93;
+}

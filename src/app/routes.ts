@@ -16,6 +16,7 @@ export const router = createBrowserRouter([
       { path: 'life', ...page(() => import('./pages/LifePage'), 'LifePage') },
       { path: 'about', ...page(() => import('./pages/AboutPage'), 'AboutPage') },
       { path: 'contact', ...page(() => import('./pages/ContactPage'), 'ContactPage') },
+      { path: 'deadlines', ...page(() => import('./pages/DeadlinesPage'), 'DeadlinesPage') },
       { path: 'fitness', ...page(() => import('./pages/FitnessPage'), 'FitnessPage') },
       { path: '*', ...page(() => import('./pages/NotFoundPage'), 'NotFoundPage') },
     ],

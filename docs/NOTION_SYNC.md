@@ -212,6 +212,52 @@ npm run import:health -- _local/health/2026-11-15.json --pdf "C:\path\report.pdf
 
 同一个 `Date` + `Name` 不会重复创建。
 
+## 截止日期看板（私密，`#/deadlines`）
+
+和其他内容不同，这个页面**不经过定时同步**：输入口令后，浏览器直接读写 Notion 里的截止日期数据库（现用的叫 **DDL**）。网站上的新建、修改、拖动、删除立即写入 Notion；在 Notion 里新增或修改的内容，页面打开时每分钟自动刷新一次（也可点「刷新」）。
+
+| 属性 | 类型 | 说明 |
+|---|---|---|
+| `Title` | Title | 标题 |
+| `Due` | Date | 截止时间。带时间则精确到分钟；只填日期则算到当天结束。填成日期范围时，结束为截止时间，开始为时间线上色条的起点（否则用创建时间） |
+| `Category` | Select | 分类。网站上输入新名称会自动新建选项；改名和改颜色在 Notion 里做，网站会跟随 |
+| `Status` | Select | `To do` / `In progress` / `Done`，留空等于 `To do`。这三个选项不要改名 |
+| `Pin` | Checkbox | 置顶 |
+| `Notes` | Text | 备注 |
+| `Completed` | Date | 在网站上标记完成时自动填写，用于统计按时率。在 Notion 里直接标记完成时可留空，此时用最后编辑时间代替。在 Notion 里把已完成的项目改回未完成时，请同时清空此项 |
+
+已完成的项目只加载最近 90 天。
+
+### 安全说明
+
+Notion token 用口令加密成 `public/deadlines/access.enc.json`，这个文件是公开的，因此：
+
+- 必须用**单独的集成**，只连接截止日期页面，这个页面里也不要放其他数据库。每次部署都会检查：若该 token 还能打开别的数据库或页面外的内容，就删除加密文件并报错，看板随之下线（网站其余部分照常部署）。
+- 口令至少 12 个字符。任何人都能下载加密文件并离线猜测口令，所以请用密码管理器随机生成（建议 16 位以上），不要与 `FITNESS_PASSWORD` 或其他密码相同。
+- 解锁后 token 保存在当前标签页的 `sessionStorage`，点「锁定」即清除。只关闭标签页不够，因为浏览器恢复标签页时会一并恢复它；在公用电脑上用完请点「锁定」。
+- 口令泄露时，只改口令不够，因为旧的加密文件还在 git 历史里。请先在 Notion 里重新生成 token，再更新 `NOTION_DEADLINES_TOKEN` 和 `DEADLINES_PASSCODE`，最后手动运行一次 **Sync Notion & Deploy**（在此之前网站仍使用旧的加密文件，新口令无效）。
+- 要关闭看板：删除这三个 Secrets，再运行一次 **Sync Notion & Deploy**，并在 Notion 里删除该集成或重新生成 token。
+
+### 一次性设置
+
+1. 在 <https://www.notion.so/my-integrations> 新建一个集成（如「Deadlines」），需要读取、更新、插入内容的权限。不要用网站现有的集成：它能打开其他数据库，生成加密文件时会被拒绝。
+2. 打开放截止日期的 Notion 页面，`···` → `Connections` 添加这个集成（它只连接这一个页面），然后准备数据库：
+   ```powershell
+   $env:NOTION_DEADLINES_TOKEN = "ntn_xxx"
+   $env:NOTION_DEADLINES_PARENT_PAGE_ID = "<页面 ID>"
+   npm run setup:deadlines-notion   # 新建数据库，输出 NOTION_DEADLINES_DATABASE_ID
+   ```
+   页面里已有数据库时，上面的命令不会再建一个，而是显示它的 ID（与页面链接里的 ID 不同）。要使用它，改为：
+   ```powershell
+   Remove-Item Env:NOTION_DEADLINES_PARENT_PAGE_ID
+   $env:NOTION_DEADLINES_DATABASE_ID = "<数据库 ID>"
+   npm run setup:deadlines-notion   # 补上缺少的列，标题列改名为 Title；不会改动其他列
+   ```
+   已有的列要先改成上表中的名称和类型，否则会另外新增空列。
+3. GitHub Secrets 添加 `NOTION_DEADLINES_TOKEN`、`NOTION_DEADLINES_DATABASE_ID`、`DEADLINES_PASSCODE`（网页口令）。
+4. 手动运行一次 **Sync Notion & Deploy**。
+5. 打开 <https://sprzwty.github.io/deadlines> 输入口令（页面不在导航里，可加书签）。
+
 ## 本地开发时手动同步
 
 ```powershell
