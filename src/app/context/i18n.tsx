@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { deadlinesEn, deadlinesJa, deadlinesZh, type DeadlineTranslations } from './deadlines-i18n';
 import { fitnessEn, fitnessJa, fitnessZh, type FitnessTranslations } from './fitness-i18n';
 
 export type Locale = 'en' | 'zh' | 'ja';
@@ -41,6 +42,7 @@ export interface Translations {
   search: { noResults: string; articles: string; life: string };
   life: { title: string; subtitle: string; views: { impact: string; normal: string }; entryCount: (n: number) => string; expand: string; collapse: string; heatmap: string; less: string; more: string };
   diary: { empty: string };
+  deadlines: DeadlineTranslations;
   fitness: FitnessTranslations;
   readMore: string;
   minRead: (n: number) => string;
@@ -78,6 +80,7 @@ const en: Translations = {
   search: { noResults: 'No results found.', articles: 'Articles', life: 'Life' },
   life: { title: 'My Life', subtitle: 'A timeline of moments, milestones, and memories.', views: { impact: 'Impact', normal: 'Normal' }, entryCount: (n) => `${n} ${n === 1 ? 'entry' : 'entries'}`, expand: 'Read more', collapse: 'Show less', heatmap: 'A year of entries', less: 'Less', more: 'More' },
   diary: { empty: 'No entries yet.' },
+  deadlines: deadlinesEn,
   fitness: fitnessEn,
   readMore: 'Read Article →',
   minRead: (n) => `${n} min read`,
@@ -115,6 +118,7 @@ const zh: Translations = {
   search: { noResults: '未找到相关结果。', articles: '文章', life: '生活' },
   life: { title: '我的生活', subtitle: '记录时光里的每一个片刻与里程碑。', views: { impact: '大图', normal: '时间轴' }, entryCount: (n) => `${n} 篇`, expand: '展开全文', collapse: '收起', heatmap: '这一年的记录', less: '少', more: '多' },
   diary: { empty: '暂无日记条目。' },
+  deadlines: deadlinesZh,
   fitness: fitnessZh,
   readMore: '阅读全文 →',
   minRead: (n) => `${n} 分钟阅读`,
@@ -152,6 +156,7 @@ const ja: Translations = {
   search: { noResults: '結果が見つかりませんでした。', articles: '記事', life: '日記' },
   life: { title: '私の人生', subtitle: '瞬間、マイルストーン、思い出のタイムライン。', views: { impact: 'インパクト', normal: '通常' }, entryCount: (n) => `${n} 件`, expand: '続きを読む', collapse: '閉じる', heatmap: 'この一年の記録', less: '少', more: '多' },
   diary: { empty: 'まだエントリがありません。' },
+  deadlines: deadlinesJa,
   fitness: fitnessJa,
   readMore: '記事を読む →',
   minRead: (n) => `${n} 分で読めます`,
