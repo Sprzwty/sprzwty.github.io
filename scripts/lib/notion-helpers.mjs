@@ -4,19 +4,11 @@
 import fs from "fs";
 import path from "path";
 import { NotionToMarkdown } from "notion-to-md";
+import { isPublishedImage, toPublishedImage } from "./images.mjs";
 
 const NOTION_IMAGES_DIR = "public/notion-images";
-const CONTENT_TYPE_EXT = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/gif": "gif",
-  "image/webp": "webp",
-  "image/svg+xml": "svg",
-  "image/heic": "heic",
-  "image/heif": "heif",
-};
-
-const HEIC_EXTS = new Set(["heic", "heif"]);
+const HEIC_CONTENT_TYPES = new Set(["image/heic", "image/heif"]);
+const HEIC_NAME_RE = /\.(heic|heif)$/i;
 
 async function convertHeicToJpeg(buffer) {
   const { default: heicConvert } = await import("heic-convert");
@@ -204,16 +196,23 @@ function createBlockReader(notion) {
   };
 }
 
-function extensionFromUrl(url) {
-  const match = url.split("?")[0].match(/\.(\w{3,4})$/);
-  return match ? match[1].toLowerCase() : undefined;
+async function downloadImage(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const contentType = (response.headers.get("content-type") || "").split(";")[0].trim();
+  const isHeic = HEIC_CONTENT_TYPES.has(contentType) || HEIC_NAME_RE.test(url.split("?")[0]);
+  return { buffer: Buffer.from(await response.arrayBuffer()), isHeic };
 }
 
 /**
- * Downloads a Notion-hosted file (its `file.url` is a signed URL that expires
- * after ~1h) to `public/notion-images/` so it survives past the sync run,
- * and returns a stable local path (e.g. `/notion-images/<key>.jpg`).
+ * Copies a Notion-hosted image (its `file.url` is a signed URL that expires after
+ * ~1h) to `public/notion-images/`, so it survives past the sync run, and returns
+ * its stable local path (e.g. `/notion-images/<key>.1600x1200.webp`).
  * Permanent "external" images should never be passed here — use the URL as-is.
+ *
+ * Every image is re-encoded on the way (see `toPublishedImage`), because photos
+ * carry the place, the date and the phone they were taken with. Originals from
+ * syncs that did not do this yet are converted in place.
  *
  * Cached by `key` (a stable id, e.g. a block/page id — NOT the signed URL,
  * which changes every time): re-running the sync skips the download if a
@@ -226,34 +225,17 @@ export async function rehostNotionFile(url, key, rootDir) {
   fs.mkdirSync(dir, { recursive: true });
 
   const existing = fs.readdirSync(dir).find((name) => name.startsWith(`${key}.`));
-  if (existing) {
-    const existingExt = existing.split(".").pop()?.toLowerCase();
-    if (existingExt && HEIC_EXTS.has(existingExt)) {
-      try {
-        const oldPath = path.join(dir, existing);
-        const jpeg = await convertHeicToJpeg(fs.readFileSync(oldPath));
-        fs.writeFileSync(path.join(dir, `${key}.jpg`), jpeg);
-        fs.unlinkSync(oldPath);
-        return `/notion-images/${key}.jpg`;
-      } catch (error) {
-        console.warn(`  ⚠ failed to convert cached HEIC (${existing}): ${error.message}`);
-      }
-    }
-    return `/notion-images/${existing}`;
-  }
+  if (existing && isPublishedImage(existing)) return `/notion-images/${existing}`;
 
   try {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const contentType = (response.headers.get("content-type") || "").split(";")[0].trim();
-    let ext = CONTENT_TYPE_EXT[contentType] || extensionFromUrl(url) || "bin";
-    let buffer = Buffer.from(await response.arrayBuffer());
-    if (HEIC_EXTS.has(ext)) {
-      buffer = await convertHeicToJpeg(buffer);
-      ext = "jpg";
-    }
-    fs.writeFileSync(path.join(dir, `${key}.${ext}`), buffer);
-    return `/notion-images/${key}.${ext}`;
+    const source = existing
+      ? { buffer: fs.readFileSync(path.join(dir, existing)), isHeic: HEIC_NAME_RE.test(existing) }
+      : await downloadImage(url);
+    const buffer = source.isHeic ? await convertHeicToJpeg(source.buffer) : source.buffer;
+    const { suffix, data } = await toPublishedImage(buffer);
+    fs.writeFileSync(path.join(dir, `${key}${suffix}`), data);
+    if (existing) fs.unlinkSync(path.join(dir, existing));
+    return `/notion-images/${key}${suffix}`;
   } catch (error) {
     console.warn(`  ⚠ failed to rehost image (${key}): ${error.message}. Falling back to the temporary Notion URL.`);
     return url;

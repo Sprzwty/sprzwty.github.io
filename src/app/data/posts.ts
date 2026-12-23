@@ -121,7 +121,7 @@ export const posts: Post[] = [
       "en": "前记 这篇文章也在收藏夹里面躺了一段时间了。其实看见标题的时候我就知道这篇文章会说的有多露骨了，因为其实我现在没有在AI工作流中加入批判性思维，所以基本上每句话都在戳痛点。正是如此可能才更有学习的意义。只要意识到了需要改变这件事情本身就不晚。 原文如下： https://x.com/addyosmani/article…",
     },
     "category": "Thought",
-    "thumbnailUrl": "/notion-images/cover-42ae2eb1-2d4d-8083-bcf5-f6402853130c.png",
+    "thumbnailUrl": "/notion-images/cover-42ae2eb1-2d4d-8083-bcf5-f6402853130c.1200x480.webp",
     "author": {
       "name": "Wang Tongyu",
       "avatarUrl": "/assets/profile.webp",
