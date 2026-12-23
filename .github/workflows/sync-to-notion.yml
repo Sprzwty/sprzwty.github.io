@@ -10,6 +10,7 @@ on:
       - "scripts/sync-to-notion.mjs"
       - ".github/workflows/sync-to-notion.yml"
   workflow_dispatch:
+  # Also drives the site's 6-hourly refresh: deploy.yml runs whenever this workflow finishes.
   schedule:
     - cron: "0 */6 * * *"
 
