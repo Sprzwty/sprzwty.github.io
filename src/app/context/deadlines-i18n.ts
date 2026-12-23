@@ -40,7 +40,8 @@ export interface DeadlineTranslations {
     early: (duration: string) => string; late: (duration: string) => string;
   };
   form: {
-    create: string; edit: string; title: string; due: string; category: string; categoryHint: string; status: string;
+    create: string; edit: string; title: string; start: string; startHint: string; startAfterDue: string; due: string; status: string;
+    category: string; categoryChoose: string; categorySearch: string; categoryNew: string; categoryCreate: (name: string) => string;
     pinned: string; notes: string; save: string; saving: string; cancel: string; delete: string; openInNotion: string; noComma: string;
     deleteTitle: string; deleteDesc: string;
   };
@@ -94,7 +95,8 @@ export const deadlinesEn: DeadlineTranslations = {
     early: (d) => `on average ${d} early`, late: (d) => `on average ${d} late`,
   },
   form: {
-    create: 'New deadline', edit: 'Edit deadline', title: 'Title', due: 'Due', category: 'Category', categoryHint: 'Pick one or type a new name', status: 'Status',
+    create: 'New deadline', edit: 'Edit deadline', title: 'Title', start: 'Start day', startHint: 'Without a start day, the bar begins when the item was added.', startAfterDue: 'The start day must be before the due time.', due: 'Due', status: 'Status',
+    category: 'Category', categoryChoose: 'Choose or create a category', categorySearch: 'Search or type a new name', categoryNew: 'Type a name to create a new category', categoryCreate: (name) => `Create “${name}”`,
     pinned: 'Pin to top', notes: 'Notes', save: 'Save', saving: 'Saving…', cancel: 'Cancel', delete: 'Delete', openInNotion: 'Open in Notion', noComma: 'Notion does not allow commas in category names.',
     deleteTitle: 'Delete this deadline?', deleteDesc: 'It moves to the Notion trash, where you can still restore it.',
   },
@@ -144,7 +146,8 @@ export const deadlinesZh: DeadlineTranslations = {
     early: (d) => `平均提前 ${d}`, late: (d) => `平均晚 ${d}`,
   },
   form: {
-    create: '新建截止日期', edit: '编辑截止日期', title: '标题', due: '截止时间', category: '分类', categoryHint: '选择已有分类，或输入新名称', status: '状态',
+    create: '新建截止日期', edit: '编辑截止日期', title: '标题', start: '开始日期', startHint: '不填开始日期时，色条从添加该项目的时间开始。', startAfterDue: '开始日期必须早于截止时间。', due: '截止时间', status: '状态',
+    category: '分类', categoryChoose: '选择或新建分类', categorySearch: '搜索，或输入新名称', categoryNew: '输入名称即可新建分类', categoryCreate: (name) => `新建“${name}”`,
     pinned: '置顶', notes: '备注', save: '保存', saving: '保存中…', cancel: '取消', delete: '删除', openInNotion: '在 Notion 中打开', noComma: 'Notion 的分类名称不能包含逗号。',
     deleteTitle: '删除这个截止日期？', deleteDesc: '它会移到 Notion 的回收站，之后仍可恢复。',
   },
@@ -194,7 +197,8 @@ export const deadlinesJa: DeadlineTranslations = {
     early: (d) => `平均 ${d} 早く完了`, late: (d) => `平均 ${d} 遅れて完了`,
   },
   form: {
-    create: '締め切りを作成', edit: '締め切りを編集', title: 'タイトル', due: '期限', category: 'カテゴリ', categoryHint: '選択するか、新しい名前を入力', status: 'ステータス',
+    create: '締め切りを作成', edit: '締め切りを編集', title: 'タイトル', start: '開始日', startHint: '開始日がない場合、バーは項目を追加した時点から始まります。', startAfterDue: '開始日は期限より前にしてください。', due: '期限', status: 'ステータス',
+    category: 'カテゴリ', categoryChoose: 'カテゴリを選択または作成', categorySearch: '検索、または新しい名前を入力', categoryNew: '名前を入力すると新しいカテゴリを作成できます', categoryCreate: (name) => `「${name}」を作成`,
     pinned: '上に固定', notes: 'メモ', save: '保存', saving: '保存中…', cancel: 'キャンセル', delete: '削除', openInNotion: 'Notion で開く', noComma: 'Notion のカテゴリ名にカンマは使えません。',
     deleteTitle: 'この締め切りを削除しますか？', deleteDesc: 'Notion のゴミ箱に移動します。後から復元できます。',
   },

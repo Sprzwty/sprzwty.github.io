@@ -65,6 +65,11 @@ export function splitDuration(ms: number): DurationParts {
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
+/** Value for `<input type="date">`, in local time. */
+export function toLocalDay(ms: number): string {
+  return toLocalInput(ms).slice(0, 10);
+}
+
 /** Value for `<input type="datetime-local">`, in local time. */
 export function toLocalInput(ms: number): string {
   const d = new Date(ms);
