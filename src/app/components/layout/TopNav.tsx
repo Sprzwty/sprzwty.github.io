@@ -1,7 +1,7 @@
 import { Link, useLocation } from 'react-router';
 import { PenLine, Menu, X, Settings } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { SearchBar } from './SearchBar';
 import { AccentColorPicker } from './AccentColorPicker';
 import { ModeToggle } from './ModeToggle';
@@ -9,9 +9,31 @@ import { LanguageSwitcher } from './LanguageSwitcher';
 import { useI18n } from '../../context/i18n';
 
 export function TopNav() {
-  const { pathname } = useLocation();
+  const { pathname, key: pageKey } = useLocation();
   const { t } = useI18n();
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [menuPage, setMenuPage] = useState<string | null>(null);
+  const mobileOpen = menuPage === pageKey; // so every page change closes the menu, also Back
+  const menuRef = useRef<HTMLElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (!menuRef.current?.contains(target) && !menuButtonRef.current?.contains(target)) setMenuPage(null);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setMenuPage(null);
+      menuButtonRef.current?.focus();
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobileOpen]);
 
   const navLinks = [
     { label: t.nav.home, to: '/' },
@@ -40,11 +62,12 @@ export function TopNav() {
         </Link>
 
         {/* Desktop nav links */}
-        <nav className="hidden lg:flex items-center gap-0.5">
+        <nav aria-label={t.nav.main} className="hidden lg:flex items-center gap-0.5">
           {navLinks.map(({ label, to }) => (
             <Link
               key={to}
               to={to}
+              aria-current={isActive(to) ? 'page' : undefined}
               className="relative px-3 py-2 rounded-md text-sm transition-colors hover:bg-accent"
               style={{
                 color: isActive(to) ? 'var(--brand)' : 'var(--muted-foreground)',
@@ -79,9 +102,13 @@ export function TopNav() {
           </div>
           {/* Mobile hamburger */}
           <button
+            ref={menuButtonRef}
+            type="button"
             className="lg:hidden p-2 rounded-md hover:bg-accent transition-colors"
-            onClick={() => setMobileOpen((v) => !v)}
-            aria-label="Toggle menu"
+            onClick={() => setMenuPage(mobileOpen ? null : pageKey)}
+            aria-label={t.nav.menu}
+            aria-expanded={mobileOpen}
+            aria-controls="mobile-menu"
           >
             {mobileOpen
               ? <X className="size-5" style={{ color: 'var(--foreground)' }} />
@@ -91,27 +118,31 @@ export function TopNav() {
       </div>
 
       {/* Mobile drawer */}
-      {mobileOpen && (
-        <div className="lg:hidden border-t border-border bg-background px-4 py-3 flex flex-col gap-1">
-          {navLinks.map(({ label, to }) => (
-            <Link
-              key={to}
-              to={to}
-              onClick={() => setMobileOpen(false)}
-              className="px-3 py-2.5 rounded-md text-sm transition-colors hover:bg-accent"
-              style={{
-                color: isActive(to) ? 'var(--foreground)' : 'var(--muted-foreground)',
-                fontWeight: isActive(to) ? 'var(--font-weight-medium)' : 'var(--font-weight-normal)',
-              }}
-            >
-              {label}
-            </Link>
-          ))}
-          <div className="pt-2 border-t border-border mt-1">
-            <LanguageSwitcher />
-          </div>
+      <nav
+        ref={menuRef}
+        id="mobile-menu"
+        aria-label={t.nav.main}
+        hidden={!mobileOpen}
+        className="lg:hidden border-t border-border bg-background px-4 py-3 flex flex-col gap-1 max-h-[calc(100dvh-3.5rem)] overflow-y-auto"
+      >
+        {navLinks.map(({ label, to }) => (
+          <Link
+            key={to}
+            to={to}
+            aria-current={isActive(to) ? 'page' : undefined}
+            className="px-3 py-2.5 rounded-md text-sm transition-colors hover:bg-accent"
+            style={{
+              color: isActive(to) ? 'var(--foreground)' : 'var(--muted-foreground)',
+              fontWeight: isActive(to) ? 'var(--font-weight-medium)' : 'var(--font-weight-normal)',
+            }}
+          >
+            {label}
+          </Link>
+        ))}
+        <div className="pt-2 border-t border-border mt-1">
+          <LanguageSwitcher />
         </div>
-      )}
+      </nav>
     </header>
   );
 }
