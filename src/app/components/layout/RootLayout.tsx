@@ -8,15 +8,35 @@ import { Analytics } from '../shared/Analytics';
 import { Toaster } from '../ui/sonner';
 import { useI18n, localeFontFamily } from '../../context/i18n';
 
+/** Where ScrollRestoration keeps the position of every page in this tab. */
+const PLACES_KEY = 'scroll-places';
+
 /** Every fresh page load has the key "default", so those positions are remembered by address. */
 const scrollKey = ({ key, pathname, hash }: Location) => (key === 'default' ? pathname + hash : key);
+
+/** A new visit starts at the top or at its section. Only a reload and "Back" return to the old place. */
+function forgetEarlierVisit() {
+  const [visit] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+  if (visit?.type !== 'navigate') return;
+  try {
+    const places = JSON.parse(sessionStorage.getItem(PLACES_KEY) ?? '{}');
+    delete places[window.location.pathname + window.location.hash];
+    sessionStorage.setItem(PLACES_KEY, JSON.stringify(places));
+  } catch {
+    // Without storage nothing is remembered in the first place.
+  }
+}
 
 /**
  * Pages arrive with their text (scripts/prerender.mjs), so a reader may have scrolled before the app
  * starts. ScrollRestoration expects an empty page and jumps to the top; this puts the reader back.
  */
 function useKeepPlaceAtStart() {
-  const [startedAt] = useState(() => (typeof window === 'undefined' ? 0 : window.scrollY));
+  const [startedAt] = useState(() => {
+    if (typeof window === 'undefined') return 0;
+    forgetEarlierVisit();
+    return window.scrollY;
+  });
   useLayoutEffect(() => {
     if (startedAt > 0) window.scrollTo(0, startedAt);
   }, [startedAt]);
@@ -43,7 +63,7 @@ export function RootLayout() {
       >
         {t.nav.skip}
       </a>
-      <ScrollRestoration getKey={scrollKey} />
+      <ScrollRestoration getKey={scrollKey} storageKey={PLACES_KEY} />
       <Analytics />
       <TopNav />
       <main id="main" ref={mainRef} tabIndex={-1} className="flex-1 outline-none">
