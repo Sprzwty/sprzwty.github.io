@@ -52,9 +52,9 @@ export const posts: Post[] = [
       },
     },
     "publishedAt": "2026-12-23",
-    "readTimeMin": 9,
+    "readTimeMin": 14,
     "featured": false,
-    "updatedAt": "2026-12-23",
+    "updatedAt": "2026-12-24",
   },
   {
     "id": "notion-43ae2eb1-2d4d-81aa-a25b-f7811170c4a4",
@@ -82,7 +82,7 @@ export const posts: Post[] = [
     "publishedAt": "2026-12-18",
     "readTimeMin": 23,
     "featured": false,
-    "updatedAt": "2026-12-23",
+    "updatedAt": "2026-12-24",
   },
   {
     "id": "notion-436e2eb1-2d4d-8068-90a7-f815eb674f3d",
