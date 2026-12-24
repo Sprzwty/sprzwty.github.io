@@ -18,6 +18,7 @@ import { withImageSize } from "../src/app/lib/imageSize.ts";
 import { displayTitle, LOCALE_HTML_LANG, pick } from "../src/app/lib/localized.ts";
 import { pageTitle, SITE_NAME, SITE_URL } from "../src/app/lib/pageMeta.ts";
 import { movedArticles } from "./lib/addresses.mjs";
+import { withContentPolicy } from "./lib/content-policy.mjs";
 
 const DIST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../dist");
 const MAX_DESCRIPTION = 180;
@@ -101,11 +102,12 @@ function fillTemplate(template, { title, description, url, image, type = "websit
 }
 
 function write(address, html) {
-  const files = address === "" ? ["index.html"] : [`${address}.html`, `${address}/index.html`];
+  const files = address === "" ? ["index.html"] : address === "404" ? ["404.html"] : [`${address}.html`, `${address}/index.html`];
+  const page = withContentPolicy(html, { counterUrl: vite.config.env.VITE_GOATCOUNTER_URL?.trim() });
   for (const file of files) {
     const target = path.join(DIST, file);
     fs.mkdirSync(path.dirname(target), { recursive: true });
-    fs.writeFileSync(target, html, "utf8");
+    fs.writeFileSync(target, page, "utf8");
   }
 }
 
@@ -213,13 +215,13 @@ try {
   }
 
   const missing = { title: pageTitle(t.notFound.title), heading: t.notFound.title, description: t.notFound.desc };
-  fs.writeFileSync(path.join(DIST, "404.html"), fillTemplate(template, {
+  write("404", fillTemplate(template, {
     ...missing,
     languages: all,
     hidden: true,
     head: pageFiles(manifest, "NotFoundPage"),
     content: await render("/404", all, missing),
-  }), "utf8");
+  }));
 } finally {
   await vite.close();
 }

@@ -35,12 +35,28 @@ for (const address of ["/", "/articles", articlePath, "/life", "/about", "/conta
       const isMissingPage = address === "/no-such-page" && message.location().url.endsWith(address);
       if (message.type() === "error" && !isMissingPage) errors.push(message.text());
     });
+    // Whatever the content policy refuses (scripts/lib/content-policy.mjs).
+    await page.exposeFunction("refused", (what) => errors.push(`refused: ${what}`));
+    await page.addInitScript(() => document.addEventListener("securitypolicyviolation", (event) => (
+      window.refused(`${event.effectiveDirective} ${event.blockedURI}`)
+    )));
     await open(page, address);
     const tooWide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(tooWide).toBeLessThanOrEqual(0);
     expect(errors).toEqual([]);
   });
 }
+
+test("a script that doesn't belong to the site is refused", async ({ page }) => {
+  await open(page, "/");
+  const ran = await page.evaluate(() => {
+    const script = document.createElement("script");
+    script.textContent = "window.strangerWasHere = true";
+    document.head.append(script);
+    return "strangerWasHere" in window;
+  });
+  expect(ran).toBe(false);
+});
 
 test("the search opens an article and closes", async ({ page }) => {
   await open(page, "/");
