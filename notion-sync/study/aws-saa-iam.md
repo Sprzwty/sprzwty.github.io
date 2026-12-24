@@ -247,6 +247,10 @@ Every account starts with a **root user**, which can do everything. IAM policies
 
 The administrator user manages everyone's permissions. If its password leaks, it can be disabled, which isn't possible with root. It can still give itself more permissions, so it needs MFA too.
 
+### Signing in at a company
+
+Employees often have no IAM users at all. They sign in through **IAM Identity Center** with their company login and get temporary credentials for a role. This suits many employees using many accounts.
+
 ## Chapter 10 — Corrections
 
 - **IAM is not "Information Access Manager".** It's Identity and Access Management.
@@ -259,6 +263,9 @@ The administrator user manages everyone's permissions. If its password leaks, it
 - **STS isn't part of every request.** It's only involved when someone borrows a role.
 - **A role is attached once**, not each time the app needs it.
 - **Root isn't for changing permissions day to day.** An administrator user does that.
+- **What's permanent about a user is the credentials, not the permissions.** Permissions can change at any time, for users and roles alike.
+- **People borrow roles; machines have them attached.** A role can't sign in by itself.
+- **STS only does the lending.** It checks the trust policy, and the permissions policy decides what the role can do.
 
 ## Chapter 11 — Checklist
 
@@ -288,6 +295,7 @@ Tick only what I can explain without looking.
 - [ ] Groups hold shared policies and can't sign in
 - [ ] When someone changes teams, remove the old group too
 - [ ] Root: MFA on, no access keys, no daily use
+- [ ] IAM Identity Center: company sign-in with temporary credentials
 
 ## Chapter 12 — Practice scenarios with answers
 
@@ -571,6 +579,10 @@ AWS 根据凭证判断请求。持有有效访问密钥的陌生人，在 AWS �
 
 由管理员用户管理大家的权限。如果它的密码泄露，可以停用它，而根用户做不到这一点。不过它可以给自己增加权限，所以同样需要 MFA。
 
+### 公司里的登录方式
+
+员工通常根本没有 IAM 用户。他们用公司账号通过 **IAM Identity Center** 登录，并得到某个角色的临时凭证。这适合许多员工使用许多账户的情况。
+
 ## 第 10 章 — 纠正
 
 - **IAM 不是“Information Access Manager”。** 它是 Identity and Access Management。
@@ -583,6 +595,9 @@ AWS 根据凭证判断请求。持有有效访问密钥的陌生人，在 AWS �
 - **并不是每个请求都经过 STS。** 只有借用角色时才会用到它。
 - **角色只需附加一次**，不是应用每次使用时都附加。
 - **根用户不用来做日常的权限修改。** 那是管理员用户的工作。
+- **用户身上永久的是凭证，不是权限。** 用户和角色的权限都可以随时修改。
+- **人借用角色，机器附加角色。** 角色自己不能登录。
+- **STS 只负责借出。** 它检查信任策略，而角色能做什么由权限策略决定。
 
 ## 第 11 章 — 自查清单
 
@@ -612,6 +627,7 @@ AWS 根据凭证判断请求。持有有效访问密钥的陌生人，在 AWS �
 - [ ] 用户组保存共用的策略，不能登录
 - [ ] 有人换团队时，也要从旧组移除
 - [ ] 根用户：开启 MFA、没有访问密钥、不用于日常工作
+- [ ] IAM Identity Center：用公司账号登录，得到临时凭证
 
 ## 第 12 章 — 练习场景与答案
 

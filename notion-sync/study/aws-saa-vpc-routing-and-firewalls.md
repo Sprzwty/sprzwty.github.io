@@ -24,7 +24,7 @@ Target: **4/5** in every area ("can do it on my own").
 |------|-------|
 | IAM & access control | 3/5 |
 | VPC networking | 2/5 |
-| Compute & scaling | 2/5 ← current focus |
+| Compute & scaling | 3/5 ← current focus |
 | Storage | 1/5 |
 | Databases | 1/5 |
 | Resilience & DR | 1/5 |
@@ -33,7 +33,7 @@ Target: **4/5** in every area ("can do it on my own").
 | Cost optimization | 1/5 |
 | Edge & hybrid | 0/5 |
 
-Overall: about **33%**.
+Overall: about **35%**.
 
 *Levels: 0 unaware · 1 heard of it · 2 can follow along · 3 can do with help · 4 can do on my own · 5 can teach it / handle edge cases.*
 
@@ -45,6 +45,7 @@ Each milestone (a level change or a finished topic) is logged here, newest first
 
 | Date | Milestone | Overall |
 |------|-----------|---------|
+| 2026-12-24 | **Compute 2 → 3/5.** Learned load balancing, Auto Scaling, health check types, scaling policies and EC2 purchase options. Found all five problems in a ticket-shop design without hints. Compute now has its own post in this series. | 33% → 35% |
 | 2026-12-24 | Finished the **IAM** material: SCPs, bucket policies, user groups, the root user and MFA, and time-limited access. Still 3/5: in a mixed test I left out the partner role's trust policy until prompted. Next: compute and scaling. | 33% |
 | 2026-12-23 | **IAM 2 → 3/5.** Learned cross-account access: trust policy vs permissions policy, AssumeRole, and how to cut off access immediately. | 30% → 33% |
 | 2026-12-23 | **IAM 1 → 2/5.** Learned roles and temporary credentials, default deny, explicit deny and least privilege. IAM now has its own post in this series. | 28% → 30% |
@@ -494,12 +495,12 @@ No. `TCP · 443 · 0.0.0.0/0 · ALLOW` outbound.
 Next up:
 
 1. The Secrets Manager credentials question is answered in the IAM post.
-2. An Auto Scaling group sits behind an ALB, with the health check type left at the default **EC2**. The web server process crashes but the instance keeps running. What happens, and what would I change so the group replaces it?
+2. The Auto Scaling health check question is answered in the compute post.
 
 From my diagnostic, to answer properly once I've covered the topic:
 
 3. **Storage & cost:** logs are read often for 30 days, then rarely, but must be kept 7 years. Where do they go, and how do I keep the cost down?
-4. **Compute & resilience:** one EC2 instance slows down every evening and once crashed for two hours. How do I make it handle spikes and survive an instance failure on its own?
+4. **Compute & resilience:** the slow, crashing single instance is answered in the compute post.
 5. **Decoupling:** during a flash sale the order-processing tier is overwhelmed and orders are lost. What goes between the tiers?
 6. **Edge & databases:** overseas users wait on images and videos, and the single RDS catalog database is at 90% CPU from reads. What changes?
 
@@ -517,7 +518,7 @@ From my diagnostic, to answer properly once I've covered the topic:
 |------|-------|
 | IAM 与访问控制 | 3/5 |
 | VPC 网络 | 2/5 |
-| 计算与伸缩 | 2/5 ← 当前重点 |
+| 计算与伸缩 | 3/5 ← 当前重点 |
 | 存储 | 1/5 |
 | 数据库 | 1/5 |
 | 韧性与灾难恢复 | 1/5 |
@@ -526,7 +527,7 @@ From my diagnostic, to answer properly once I've covered the topic:
 | 成本优化 | 1/5 |
 | 边缘与混合云 | 0/5 |
 
-总体进度：约 **33%**。
+总体进度：约 **35%**。
 
 *等级说明：0 没听说过 · 1 听说过 · 2 能跟上讲解 · 3 在帮助下能完成 · 4 能独立完成 · 5 能教别人、能处理边界情况。*
 
@@ -538,6 +539,7 @@ From my diagnostic, to answer properly once I've covered the topic:
 
 | 日期 | 里程碑 | 总体 |
 |------|-----------|---------|
+| 2026-12-24 | **计算 2 → 3/5。** 学习了负载均衡、Auto Scaling、健康检查类型、伸缩策略和 EC2 付费方式。在没有提示的情况下，找出了一个售票网站设计中的全部五个问题。计算现在有了本系列中单独的一篇笔记。 | 33% → 35% |
 | 2026-12-24 | 学完了 **IAM** 的内容：SCP、存储桶策略、用户组、根用户与 MFA，以及限时访问。等级仍为 3/5：在综合测试中，合作方角色的信任策略经提示才补上。接下来：计算与伸缩。 | 33% |
 | 2026-12-23 | **IAM 2 → 3/5。** 学习了跨账户访问：信任策略与权限策略、AssumeRole，以及如何立即切断访问。 | 30% → 33% |
 | 2026-12-23 | **IAM 1 → 2/5。** 学习了角色与临时凭证、默认拒绝、显式拒绝和最小权限。IAM 现在有了本系列中单独的一篇笔记。 | 28% → 30% |
@@ -987,11 +989,11 @@ S3 网关终端节点：免费，以路由的形式添加（`pl-xxxx → vpce`�
 接下来：
 
 1. Secrets Manager 的凭证问题已经在 IAM 笔记里回答。
-2. 一个 Auto Scaling 组位于 ALB 后面，健康检查类型保持默认的 **EC2**。Web 服务器进程崩溃了，但实例还在运行。会发生什么？要改什么，才能让 Auto Scaling 组替换掉它？
+2. Auto Scaling 健康检查的问题已经在计算笔记里回答。
 
 来自诊断测试，等学到相应主题后再好好回答：
 
 3. **存储与成本：** 日志在前 30 天经常读取，之后很少读取，但必须保留 7 年。该放在哪里，怎样控制成本？
-4. **计算与韧性：** 一台 EC2 实例每天晚上都会变慢，还曾经宕机两个小时。怎样让系统自己应对流量高峰，并且在实例故障时继续运行？
+4. **计算与韧性：** 单台实例变慢和崩溃的问题已经在计算笔记里回答。
 5. **解耦：** 限时抢购期间，订单处理层不堪重负，订单丢失。层与层之间该放什么？
 6. **边缘与数据库：** 海外用户加载图片和视频要等很久，唯一的 RDS 商品目录数据库因为读取，CPU 达到 90%。该怎么改？
