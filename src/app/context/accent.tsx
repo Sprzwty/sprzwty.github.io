@@ -127,6 +127,8 @@ export function AccentColorProvider({ children }: { children: ReactNode }) {
     root.style.setProperty('--brand', color);
     root.style.setProperty('--primary', color);
     root.style.setProperty('--primary-foreground', isDark ? '#1A1020' : '#FFFFFF');
+    // The background of the page as in index.html, for the bars of the phone browser.
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark ? '#0d0e10' : '#ffffff');
   }, [color, isDark]);
 
   return (

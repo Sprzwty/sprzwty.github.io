@@ -20,6 +20,9 @@
       <link rel="canonical" href="https://sprzwty.github.io/" />
       <link rel="alternate" type="application/rss+xml" title="Wang Tongyu RSS" href="/feed.xml" />
       <link rel="icon" href="/favicon.ico" />
+      <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+      <!-- The bars of the phone browser take the background of the page. Dark: below and in accent.tsx. -->
+      <meta name="theme-color" content="#ffffff" />
       <!-- Every deploy renames the script and style files. A page kept by the browser still asks for the
            old ones, so load it again, once. RouteError.tsx does the same for pages opened later on. -->
       <script>
@@ -42,6 +45,7 @@
             var dark = saved === "dark" || (saved !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
             document.documentElement.classList.add(dark ? "dark" : "light");
             document.documentElement.style.colorScheme = dark ? "dark" : "light";
+            if (dark) document.querySelector("meta[name=theme-color]").content = "#0d0e10";
           } catch (e) {}
         })();
       </script>

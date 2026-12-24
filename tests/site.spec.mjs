@@ -100,6 +100,20 @@ test("the chosen language and theme stay", async ({ page }) => {
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
   await expect(page.locator("html")).toHaveClass(/dark/);
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#0d0e10");
+});
+
+test("feed readers get whole articles", async ({ page }) => {
+  const response = await page.request.get("/feed.xml");
+  const feed = await page.evaluate((text) => {
+    const xml = new DOMParser().parseFromString(text, "text/xml");
+    return {
+      isValid: xml.getElementsByTagName("parsererror").length === 0,
+      articles: xml.getElementsByTagName("item").length,
+      hasText: xml.getElementsByTagName("content:encoded")[0]?.textContent.includes("<p>"),
+    };
+  }, await response.text());
+  expect(feed).toEqual({ isValid: true, articles: Math.min(posts.length, 20), hasText: true });
 });
 
 test("a page that was open during a deploy still works", async ({ page }) => {
