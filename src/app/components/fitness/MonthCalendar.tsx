@@ -41,7 +41,7 @@ function CellWorkout({ w, fields }: { w: Workout; fields: ReadonlySet<CalendarFi
       style={{ background: `color-mix(in srgb, ${ACTIVITY_COLORS[w.type]} ${TINT}, transparent)`, borderLeft: `3px solid ${ACTIVITY_COLORS[w.type]}` }}
     >
       {show('title') && <span className="font-medium text-foreground">{t.fitness.activity[w.type]}</span>}
-      {muscles.length > 0 && <span className="text-foreground">{muscles.join('·')}</span>}
+      {muscles.length > 0 && <span className="text-foreground">{muscles.join('·\u200b')}</span>}
       {metrics.length > 0 && <span className="tabular-nums text-muted-foreground">{metrics.join(' · ')}</span>}
       {show('hr') && w.hrZonesSec && <HrBar zonesSec={w.hrZonesSec} />}
     </div>
