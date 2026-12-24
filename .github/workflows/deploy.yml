@@ -65,6 +65,8 @@ jobs:
           NOTION_FITNESS_IMPORT_DATABASE_ID: ${{ secrets.NOTION_FITNESS_IMPORT_DATABASE_ID }}
           NOTION_FITNESS_WORKOUT_DATABASE_ID: ${{ secrets.NOTION_FITNESS_WORKOUT_DATABASE_ID }}
           FITNESS_PASSWORD: ${{ secrets.FITNESS_PASSWORD }}
+          # Exists only while the passphrase is being changed (docs/NOTION_SYNC.md).
+          FITNESS_PASSWORD_OLD: ${{ secrets.FITNESS_PASSWORD_OLD }}
           FITNESS_TIME_ZONE: ${{ vars.FITNESS_TIME_ZONE }}
         run: |
           if [ -z "$NOTION_TOKEN" ] || [ -z "$NOTION_FITNESS_IMPORT_DATABASE_ID" ] || [ -z "$FITNESS_PASSWORD" ]; then

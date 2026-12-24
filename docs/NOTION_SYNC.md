@@ -164,7 +164,15 @@ Notion API 暂不支持通过脚本创建数据库模板或 `/button` 按钮，�
    - Variables（可选）：`FITNESS_TIME_ZONE`，导出时间所在时区（如 `Asia/Tokyo`），用于 Notion 里的日期
 3. 之后在 `Fitness Imports` 上传 xlsx，等定时同步或手动运行 **Sync Notion & Deploy**。
 
-改密码：更新 `FITNESS_PASSWORD` 后，删除仓库里的 `public/fitness/data.enc.json`，并取消 `Fitness Imports` 里所有行的 `Imported` 勾选，下次同步会用新密码重建。体检数据每次都从 Notion 全量重建，无需额外操作。
+### 改密码
+
+不用删文件，也不用动 Notion：
+
+1. GitHub 仓库 → Settings → Secrets and variables → Actions：先新建 `FITNESS_PASSWORD_OLD`，填**旧**密码；再把 `FITNESS_PASSWORD` 改成**新**密码。新密码至少 16 个字符，例如五个随机单词，首尾不要有空格。
+2. 手动运行一次 **Sync Notion & Deploy**：健身数据用旧密码打开，再用新密码加密；体检数据从 Notion 重建。
+3. 在网页上用新密码解锁成功后，删除 `FITNESS_PASSWORD_OLD`。
+
+旧的加密文件还在 git 历史里，仍然只受旧密码保护。
 
 ## 体检数据（私密，`#/fitness` →「体检」）
 

@@ -8,7 +8,8 @@
  *      workout that is not mirrored yet — so the first run backfills the whole history.
  *
  * Requires env: NOTION_TOKEN, NOTION_FITNESS_IMPORT_DATABASE_ID, FITNESS_PASSWORD
- * Optional env: NOTION_FITNESS_WORKOUT_DATABASE_ID, FITNESS_TIME_ZONE (IANA zone of the exported local times)
+ * Optional env: NOTION_FITNESS_WORKOUT_DATABASE_ID, FITNESS_TIME_ZONE (IANA zone of the exported local times),
+ *   FITNESS_PASSWORD_OLD (for one run after a change: opens the dataset, which is then locked with the new one)
  * Needs Node ≥ 22.18 (imports the site's TypeScript modules via built-in type stripping).
  */
 
@@ -20,7 +21,8 @@ import { withNotionRetry, readProperty } from "./lib/notion-helpers.mjs";
 import { IMPORT_PROPS, WORKOUT_PROPS } from "./lib/fitness-notion-schema.mjs";
 import { readFirstSheet } from "../src/app/lib/fitness/xlsx.ts";
 import { parseMotraRows, mergeWorkouts } from "../src/app/lib/fitness/motra.ts";
-import { encryptJson, decryptJson } from "../src/app/lib/fitness/crypto.ts";
+import { encryptJson } from "../src/app/lib/fitness/crypto.ts";
+import { openDataset } from "./lib/fitness-dataset.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -32,6 +34,7 @@ const {
   NOTION_FITNESS_IMPORT_DATABASE_ID: IMPORT_DB,
   NOTION_FITNESS_WORKOUT_DATABASE_ID: WORKOUT_DB,
   FITNESS_PASSWORD,
+  FITNESS_PASSWORD_OLD,
   FITNESS_TIME_ZONE,
 } = process.env;
 
@@ -54,12 +57,6 @@ async function queryAll(databaseId, filter) {
     cursor = res.has_more ? res.next_cursor : undefined;
   } while (cursor);
   return pages;
-}
-
-async function loadDataset() {
-  if (!fs.existsSync(DATA_PATH)) return { dataset: { version: 1, updatedAt: "", workouts: [] }, cryptoVersion: 0 };
-  const raw = JSON.parse(fs.readFileSync(DATA_PATH, "utf8"));
-  return { dataset: await decryptJson(raw, FITNESS_PASSWORD), cryptoVersion: raw.v ?? 1 };
 }
 
 async function saveDataset(workouts) {
@@ -170,11 +167,11 @@ async function mirrorToNotion(workouts) {
 }
 
 async function main() {
-  const { dataset, cryptoVersion } = await loadDataset();
+  const { dataset, cryptoVersion, relock } = await openDataset(DATA_PATH, FITNESS_PASSWORD, FITNESS_PASSWORD_OLD);
   console.log(`Existing dataset: ${dataset.workouts.length} workouts (crypto v${cryptoVersion}).`);
 
   const { workouts, done } = await importPendingFiles(dataset.workouts);
-  if (done.length > 0 || (workouts.length > 0 && cryptoVersion < 2)) {
+  if (relock || done.length > 0 || (workouts.length > 0 && cryptoVersion < 2)) {
     await saveDataset(workouts);
     console.log(`Wrote ${workouts.length} workouts to ${path.relative(ROOT, DATA_PATH)} (crypto v2).`);
     for (const item of done) await markImported(item);
