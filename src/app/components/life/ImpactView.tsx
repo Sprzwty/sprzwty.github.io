@@ -1,10 +1,12 @@
-import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { ImageWithFallback } from '../figma/ImageWithFallback';
 import { MarkdownContent } from '../shared/MarkdownContent';
+import { Collapse } from './Collapse';
 import { CollapsibleSection } from './CollapsibleSection';
 import { ExpandToggleLabel, CollapseFooter } from './ExpandToggle';
+import { useDiaryEntry } from './useDiaryEntry';
+import { useDiaryYears } from './useDiaryYears';
 import { useI18n, type Locale } from '../../context/i18n';
 import { displayTitle, pick } from '../../lib/localized';
 import { excerptFromMarkdown } from '../../lib/excerpt';
@@ -24,7 +26,7 @@ interface ImpactEntryProps {
 
 function ImpactEntry({ event, isLast }: ImpactEntryProps) {
   const { locale, t } = useI18n();
-  const [open, setOpen] = useState(false);
+  const { linked, open, toggleRef, toggle, closeFromBelow } = useDiaryEntry(event.id);
   const { day, month } = formatMonth(event.year, event.month, event.day, locale);
   const description = event.description ? pick(event.description, locale) : '';
 
@@ -32,7 +34,7 @@ function ImpactEntry({ event, isLast }: ImpactEntryProps) {
     <article id={event.id} className="group scroll-mt-24">
       <div className="py-10 sm:py-14">
         {/* Toggle button holds only text — no nested links/images, so it stays valid + fully clickable. */}
-        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="block w-full text-left cursor-pointer">
+        <button ref={toggleRef} type="button" onClick={toggle} aria-expanded={open} className="block w-full text-left cursor-pointer">
           <div className="flex items-baseline gap-3 mb-6">
             <span
               className="text-7xl sm:text-8xl tabular-nums select-none transition-colors"
@@ -61,12 +63,7 @@ function ImpactEntry({ event, isLast }: ImpactEntryProps) {
           <ExpandToggleLabel open={open} expandLabel={t.life.expand} collapseLabel={t.life.collapse} className="text-sm" />
         </button>
 
-        <motion.div
-          initial={false}
-          animate={{ height: open ? 'auto' : 0, opacity: open ? 1 : 0 }}
-          transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-          style={{ overflow: 'hidden' }}
-        >
+        <Collapse open={open} instant={linked}>
           <div className="pt-5">
             <MarkdownContent content={description} className="max-w-3xl text-base sm:text-lg" />
 
@@ -75,9 +72,9 @@ function ImpactEntry({ event, isLast }: ImpactEntryProps) {
                 <ImageWithFallback src={event.imageUrl} alt={displayTitle(event.title, locale)} className="w-full h-auto max-h-[50vh] object-cover block" />
               </div>
             )}
-            {open && <CollapseFooter collapseLabel={t.life.collapse} onCollapse={() => setOpen(false)} className="max-w-3xl" />}
+            <CollapseFooter collapseLabel={t.life.collapse} onCollapse={closeFromBelow} className="max-w-3xl" />
           </div>
-        </motion.div>
+        </Collapse>
       </div>
 
       {!isLast && <div className="h-px w-full" style={{ background: 'var(--border)' }} />}
@@ -90,33 +87,26 @@ interface ImpactViewProps {
 }
 
 export function ImpactView({ events }: ImpactViewProps) {
-  const { locale, t } = useI18n();
-
-  const byYear = events.reduce<Record<number, LifeEvent[]>>((acc, e) => {
-    (acc[e.year] ??= []).push(e);
-    return acc;
-  }, {});
-  const years = Object.keys(byYear).map(Number).sort((a, b) => b - a);
-  const latestYear = years[0];
-
-  const yearLabel = (y: number) => (locale === 'ja' ? `${y}年` : locale === 'zh' ? `${y} 年` : String(y));
+  const { t } = useI18n();
+  const years = useDiaryYears(events);
 
   return (
     <div>
-      {years.map((year) => (
+      {years.map(({ year, label, events: entries, defaultOpen, forceOpen }) => (
         <CollapsibleSection
           key={year}
-          defaultOpen={year === latestYear}
+          defaultOpen={defaultOpen}
+          forceOpen={forceOpen}
           header={({ open }) => (
             <div className="flex items-center gap-4 py-6 sticky top-14 sm:top-16 z-10 transition-opacity hover:opacity-80" style={{ background: 'var(--background)' }}>
               <span
                 className="text-5xl sm:text-6xl"
                 style={{ color: 'var(--foreground)', fontWeight: 'var(--font-weight-medium)', letterSpacing: '-0.03em', lineHeight: 1 }}
               >
-                {yearLabel(year)}
+                {label}
               </span>
               <span className="text-sm" style={{ color: 'var(--muted-foreground)' }}>
-                {t.life.entryCount(byYear[year].length)}
+                {t.life.entryCount(entries.length)}
               </span>
               <div className="flex-1 h-px" style={{ background: 'var(--border)' }} />
               <motion.span animate={{ rotate: open ? 180 : 0 }} transition={{ duration: 0.25 }} className="flex shrink-0" style={{ color: 'var(--muted-foreground)' }}>
@@ -125,8 +115,8 @@ export function ImpactView({ events }: ImpactViewProps) {
             </div>
           )}
         >
-          {byYear[year].map((event, i) => (
-            <ImpactEntry key={event.id} event={event} isLast={i === byYear[year].length - 1} />
+          {entries.map((event, i) => (
+            <ImpactEntry key={event.id} event={event} isLast={i === entries.length - 1} />
           ))}
         </CollapsibleSection>
       ))}

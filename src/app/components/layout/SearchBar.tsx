@@ -161,7 +161,14 @@ export function SearchBar() {
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
       setActiveIndex((index) => Math.max(index - 1, 0));
-    } else if (event.key === 'Enter' && results[activeIndex]) {
+    } else if (
+      event.key === 'Enter'
+      && event.target === inputRef.current
+      && !event.nativeEvent.isComposing // Enter also confirms Chinese and Japanese input
+      && event.keyCode !== 229 // the same, in Safari
+      && results[activeIndex]
+    ) {
+      event.preventDefault(); // or the same key press reopens the search box
       handleSelect(results[activeIndex].href);
     }
   };

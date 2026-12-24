@@ -121,6 +121,10 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      # Stops the deploy if an image still has camera data in it (scripts/lib/images.test.mjs).
+      - name: Test
+        run: npm test
+
       - name: Build
         env:
           VITE_GOATCOUNTER_URL: ${{ vars.VITE_GOATCOUNTER_URL }}

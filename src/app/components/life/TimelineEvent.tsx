@@ -1,8 +1,8 @@
-import { useState } from 'react';
-import { motion } from 'framer-motion';
 import { ImageWithFallback } from '../figma/ImageWithFallback';
 import { MarkdownContent } from '../shared/MarkdownContent';
+import { Collapse } from './Collapse';
 import { ExpandToggleLabel, CollapseFooter } from './ExpandToggle';
+import { useDiaryEntry } from './useDiaryEntry';
 import { useI18n, type Locale } from '../../context/i18n';
 import { displayTitle, pick } from '../../lib/localized';
 import { excerptFromMarkdown } from '../../lib/excerpt';
@@ -23,7 +23,7 @@ function formatDate(year: number, month: number, day: number, locale: Locale) {
 
 export function TimelineEvent({ event, side }: TimelineEventProps) {
   const { locale, t } = useI18n();
-  const [open, setOpen] = useState(false);
+  const { linked, open, toggleRef, toggle, closeFromBelow } = useDiaryEntry(event.id);
   const dateStr = formatDate(event.year, event.month, event.day, locale);
   const description = event.description ? pick(event.description, locale) : '';
 
@@ -43,7 +43,7 @@ export function TimelineEvent({ event, side }: TimelineEventProps) {
         }`}
       >
         {/* Toggle button holds only text — no nested links/images, so it stays valid + fully clickable. */}
-        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="block w-full text-left cursor-pointer">
+        <button ref={toggleRef} type="button" onClick={toggle} aria-expanded={open} className="block w-full text-left cursor-pointer">
           <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
             <span className="text-sm tabular-nums" style={{ color: 'var(--brand)', fontWeight: 'var(--font-weight-medium)' }}>
               {dateStr}
@@ -66,12 +66,7 @@ export function TimelineEvent({ event, side }: TimelineEventProps) {
           <ExpandToggleLabel open={open} expandLabel={t.life.expand} collapseLabel={t.life.collapse} className="text-xs mt-3" />
         </button>
 
-        <motion.div
-          initial={false}
-          animate={{ height: open ? 'auto' : 0, opacity: open ? 1 : 0 }}
-          transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-          style={{ overflow: 'hidden' }}
-        >
+        <Collapse open={open} instant={linked}>
           <div className="pt-4 max-w-3xl">
             {event.imageUrl && (
               <div className="rounded-lg overflow-hidden mb-5">
@@ -79,9 +74,9 @@ export function TimelineEvent({ event, side }: TimelineEventProps) {
               </div>
             )}
             <MarkdownContent content={description} className="text-base sm:text-lg" />
-            {open && <CollapseFooter collapseLabel={t.life.collapse} onCollapse={() => setOpen(false)} />}
+            <CollapseFooter collapseLabel={t.life.collapse} onCollapse={closeFromBelow} />
           </div>
-        </motion.div>
+        </Collapse>
       </div>
 
       <div
