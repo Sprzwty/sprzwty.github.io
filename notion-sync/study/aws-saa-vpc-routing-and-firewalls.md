@@ -22,9 +22,9 @@ Target: **4/5** in every area ("can do it on my own").
 
 | Area | Level |
 |------|-------|
-| IAM & access control | 3/5 ← current focus |
+| IAM & access control | 3/5 |
 | VPC networking | 2/5 |
-| Compute & scaling | 2/5 |
+| Compute & scaling | 2/5 ← current focus |
 | Storage | 1/5 |
 | Databases | 1/5 |
 | Resilience & DR | 1/5 |
@@ -45,6 +45,7 @@ Each milestone (a level change or a finished topic) is logged here, newest first
 
 | Date | Milestone | Overall |
 |------|-----------|---------|
+| 2026-12-24 | Finished the **IAM** material: SCPs, bucket policies, user groups, the root user and MFA, and time-limited access. Still 3/5: in a mixed test I left out the partner role's trust policy until prompted. Next: compute and scaling. | 33% |
 | 2026-12-23 | **IAM 2 → 3/5.** Learned cross-account access: trust policy vs permissions policy, AssumeRole, and how to cut off access immediately. | 30% → 33% |
 | 2026-12-23 | **IAM 1 → 2/5.** Learned roles and temporary credentials, default deny, explicit deny and least privilege. IAM now has its own post in this series. | 28% → 30% |
 | 2026-12-22 | **VPC networking 3 → 2/5.** Failed a surprise review: I said a public web server still works with the Internet Gateway detached. Worked through inbound direction, same-VPC routing and what NAT really changes. | 30% → 28% |
@@ -492,7 +493,7 @@ No. `TCP · 443 · 0.0.0.0/0 · ALLOW` outbound.
 
 Next up:
 
-1. The Secrets Manager credentials question is answered in the IAM post. Still to learn there: resource-based policies, Organizations and SCPs, MFA and the root account.
+1. The Secrets Manager credentials question is answered in the IAM post.
 2. An Auto Scaling group sits behind an ALB, with the health check type left at the default **EC2**. The web server process crashes but the instance keeps running. What happens, and what would I change so the group replaces it?
 
 From my diagnostic, to answer properly once I've covered the topic:
@@ -514,9 +515,9 @@ From my diagnostic, to answer properly once I've covered the topic:
 
 | 领域 | 等级 |
 |------|-------|
-| IAM 与访问控制 | 3/5 ← 当前重点 |
+| IAM 与访问控制 | 3/5 |
 | VPC 网络 | 2/5 |
-| 计算与伸缩 | 2/5 |
+| 计算与伸缩 | 2/5 ← 当前重点 |
 | 存储 | 1/5 |
 | 数据库 | 1/5 |
 | 韧性与灾难恢复 | 1/5 |
@@ -537,6 +538,7 @@ From my diagnostic, to answer properly once I've covered the topic:
 
 | 日期 | 里程碑 | 总体 |
 |------|-----------|---------|
+| 2026-12-24 | 学完了 **IAM** 的内容：SCP、存储桶策略、用户组、根用户与 MFA，以及限时访问。等级仍为 3/5：在综合测试中，合作方角色的信任策略经提示才补上。接下来：计算与伸缩。 | 33% |
 | 2026-12-23 | **IAM 2 → 3/5。** 学习了跨账户访问：信任策略与权限策略、AssumeRole，以及如何立即切断访问。 | 30% → 33% |
 | 2026-12-23 | **IAM 1 → 2/5。** 学习了角色与临时凭证、默认拒绝、显式拒绝和最小权限。IAM 现在有了本系列中单独的一篇笔记。 | 28% → 30% |
 | 2026-12-22 | **VPC 网络 3 → 2/5。** 突击复习没通过：我以为卸载互联网网关后，公有 Web 服务器仍然能访问。随后理清了入站方向、同一 VPC 内的路由，以及 NAT 到底改了什么。 | 30% → 28% |
@@ -984,7 +986,7 @@ S3 网关终端节点：免费，以路由的形式添加（`pl-xxxx → vpce`�
 
 接下来：
 
-1. Secrets Manager 的凭证问题已经在 IAM 笔记里回答。那里还要学习：基于资源的策略、Organizations 与 SCP、MFA 和根账户。
+1. Secrets Manager 的凭证问题已经在 IAM 笔记里回答。
 2. 一个 Auto Scaling 组位于 ALB 后面，健康检查类型保持默认的 **EC2**。Web 服务器进程崩溃了，但实例还在运行。会发生什么？要改什么，才能让 Auto Scaling 组替换掉它？
 
 来自诊断测试，等学到相应主题后再好好回答：
