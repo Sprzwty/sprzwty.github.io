@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useDeferredValue, useMemo } from 'react';
 import { useLoaderData, useParams, Link } from 'react-router';
 import { ArrowLeft, ArrowRight, Languages } from 'lucide-react';
 import { Button } from '../components/ui/button';
@@ -25,7 +25,9 @@ import { useDocumentTitle } from '../lib/useDocumentTitle';
 export function PostDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const text = useLoaderData<ArticleText | null>();
-  const { t, locale, setLocale } = useI18n();
+  const { t, locale: chosen, setLocale } = useI18n();
+  // The browser needs a moment for a long text in another language. The menus don't wait for it.
+  const locale = useDeferredValue(chosen);
   const postIndex = posts.findIndex((p) => p.slug === slug);
   const post = postIndex >= 0 ? posts[postIndex] : undefined;
 
