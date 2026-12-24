@@ -147,6 +147,8 @@ jobs:
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./dist
+          # Keep only the newest build. The branch otherwise grows by the whole site with every deploy.
+          force_orphan: true
 
       - name: Report deadline board failure
         if: steps.deadlines.outcome == 'failure'
