@@ -29,6 +29,34 @@ export interface Post {
 
 export const posts: Post[] = [
   {
+    "id": "notion-440e2eb1-2d4d-81b6-a2f0-db3f65584ddd",
+    "slug": "aws-saa-notes-compute-and-scaling",
+    "title": {
+      "en": "AWS SAA Notes — Compute and Scaling",
+      "zh": "AWS SAA 学习笔记 — 计算与伸缩",
+    },
+    "excerpt": {
+      "en": "Load balancers, Auto Scaling groups, health checks, scaling policies and how to pay for EC2.",
+      "zh": "负载均衡器、Auto Scaling 组、健康检查、伸缩策略，以及 EC2 的付费方式。",
+    },
+    "category": "Study",
+    "thumbnailUrl": "",
+    "author": {
+      "name": "Wang Tongyu",
+      "avatarUrl": "/assets/profile.webp",
+      "initials": "WT",
+      "bio": {
+        "en": "Software engineer. Notes on engineering and everyday life.",
+        "zh": "软件工程师。记录工程与日常。",
+        "ja": "ソフトウェアエンジニア。エンジニアリングと日常の記録。",
+      },
+    },
+    "publishedAt": "2026-12-24",
+    "readTimeMin": 6,
+    "featured": false,
+    "updatedAt": "2026-12-24",
+  },
+  {
     "id": "notion-43fe2eb1-2d4d-81a7-821e-c0a213fbfa42",
     "slug": "aws-saa-notes-iam-and-access-control",
     "title": {
@@ -52,7 +80,7 @@ export const posts: Post[] = [
       },
     },
     "publishedAt": "2026-12-23",
-    "readTimeMin": 14,
+    "readTimeMin": 15,
     "featured": false,
     "updatedAt": "2026-12-24",
   },
