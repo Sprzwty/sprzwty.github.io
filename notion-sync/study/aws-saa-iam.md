@@ -22,6 +22,7 @@ IAM & access control: **3/5**. Target: **4/5**.
 
 | Date | Milestone | Overall |
 |------|-----------|---------|
+| 2026-12-24 | Finished the **IAM** material: SCPs, bucket policies, user groups, the root user and MFA, and time-limited access. Still 3/5: in a mixed test I left out the partner role's trust policy until prompted. | 33% |
 | 2026-12-23 | **IAM 2 → 3/5.** Learned cross-account access: trust policy vs permissions policy, AssumeRole, and how to cut off access immediately. | 30% → 33% |
 | 2026-12-23 | **IAM 1 → 2/5.** Learned roles and temporary credentials, default deny, explicit deny and least privilege. First version of this post. | 28% → 30% |
 
@@ -170,7 +171,83 @@ Their own account must also allow their software to call AssumeRole on my role. 
 
 > The trust policy is checked when the role is borrowed. The permissions policy is checked on every request.
 
-## Chapter 7 — Corrections
+### Access that ends on a date
+
+A role has no built-in end date. Its credentials expire within hours, but the partner can simply borrow it again. To end access on a date, add a **condition** to a policy, such as "allow only before 24 January, 00:00".
+
+Say the partner borrows the role at 23:30 for one hour, and access should end at 00:00:
+
+| Date condition in | At 00:10 |
+|---|---|
+| Trust policy only | They can still read until 00:30, but can't borrow again |
+| Permissions policy only | Refused |
+
+So the permissions policy is the one that ends access on time. Setting the date in both is tidier.
+
+## Chapter 7 — Resource-based policies
+
+Some resources can carry their own policy. An S3 bucket can have a **bucket policy**.
+
+| | Attached to | Says |
+|---|---|---|
+| **Identity-based policy** | A user, group or role | What this identity may do |
+| **Resource-based policy** | A resource, such as a bucket | Who may use this resource, and how |
+
+Within one account:
+
+- An allow in **either** place is enough. A bucket policy that allows Dan lets him read, even if his IAM policies never mention S3.
+- A deny in **either** place wins. A bucket policy that denies Maria blocks her, even with full administrator access.
+
+A bucket policy doesn't replace a role for an app. The app still needs an identity, and the bucket policy can then name that role.
+
+## Chapter 8 — Organizations and SCPs
+
+**AWS Organizations** groups many accounts under one central account. A **service control policy (SCP)** sets the outer limit of what anyone in a member account can do.
+
+- An SCP **never grants** permission. It only limits.
+- A request must be allowed by the SCP **and** by an IAM or resource-based policy.
+- An explicit deny in either one always wins.
+- An SCP even limits the root user of a member account. It doesn't limit the central (management) account.
+
+An SCP that allows only S3 and EC2:
+
+| Person | IAM policy | Tries | IAM allows? | SCP allows? | Result |
+|---|---|---|---|---|---|
+| Maria | Everything | Create a DynamoDB table | Yes | No | Refused |
+| Tom | None | Read from S3 | No | Yes | Refused |
+| Maria | Everything | Read from S3 | Yes | Yes | Allowed |
+
+> **Exam cue:** "nobody in the account, not even administrators" → **SCP with an explicit deny**.
+
+## Chapter 9 — Users, groups and the root user
+
+### Account vs user
+
+An **AWS account** is the container that holds the resources and the bill. An **IAM user** is one person's identity inside it. Six developers need six users in one account, not six accounts. Separate users also show who did what.
+
+### User groups
+
+A **user group** is a collection of users that share policies. It isn't an identity and can't sign in.
+
+| Change | One step |
+|---|---|
+| New developers join | Add them to the developers group |
+| Everyone needs a new permission | Attach it to the group once |
+| Dan moves to finance | Add him to finance **and remove him from developers** |
+
+Forgetting to remove him leaves him with permissions he no longer needs.
+
+### The root user
+
+Every account starts with a **root user**, which can do everything. IAM policies inside the account can't limit it.
+
+- Turn on **MFA** (multi-factor authentication): a password plus something I have, such as a code on my phone.
+- Create no access keys for it.
+- Don't use it for daily work. Use it once to create an administrator user, then lock it away for the few jobs only root can do, such as closing the account.
+
+The administrator user manages everyone's permissions. If its password leaks, it can be disabled, which isn't possible with root. It can still give itself more permissions, so it needs MFA too.
+
+## Chapter 10 — Corrections
 
 - **IAM is not "Information Access Manager".** It's Identity and Access Management.
 - **A role isn't a robot that manages a key.** It's an identity. AWS issues and renews the temporary credentials.
@@ -178,8 +255,12 @@ Their own account must also allow their software to call AssumeRole on my role. 
 - **IAM user access keys have no built-in expiry date.** Expiring credentials come from roles.
 - **Being launched by Auto Scaling doesn't grant access.** The attached role does.
 - **A role can't be attached to someone else's account.** It lives in my account, and they borrow it.
+- **An SCP doesn't grant anything.** I thought Tom, with no IAM policies, could read S3 because the SCP allowed it. Default deny still refuses him.
+- **STS isn't part of every request.** It's only involved when someone borrows a role.
+- **A role is attached once**, not each time the app needs it.
+- **Root isn't for changing permissions day to day.** An administrator user does that.
 
-## Chapter 8 — Checklist
+## Chapter 11 — Checklist
 
 Tick only what I can explain without looking.
 
@@ -198,8 +279,17 @@ Tick only what I can explain without looking.
 - [ ] Trust policy = who may borrow; permissions policy = what it allows
 - [ ] AssumeRole asks STS for the role's temporary credentials
 - [ ] Trust changes stop new borrowing; permission changes affect credentials in use
+- [ ] A role has no end date; a date condition in the permissions policy ends access on time
+- [ ] Identity-based vs resource-based policies
+- [ ] In one account, an allow in either place is enough and a deny in either place wins
+- [ ] An SCP limits but never grants
+- [ ] With an SCP, a request must be allowed on both sides
+- [ ] An AWS account is a container; an IAM user is one person's identity
+- [ ] Groups hold shared policies and can't sign in
+- [ ] When someone changes teams, remove the old group too
+- [ ] Root: MFA on, no access keys, no daily use
 
-## Chapter 9 — Practice scenarios with answers
+## Chapter 12 — Practice scenarios with answers
 
 **1. An EC2 app must read files from one S3 bucket. How does it get access?**
 Attach a role whose policy allows reading that bucket. No access keys.
@@ -222,12 +312,27 @@ A role in my account: the trust policy names their account, and the permissions 
 **7. They borrowed the role 10 minutes ago for one hour. I remove them from the trust policy. Can they still read?**
 Yes, until the credentials expire. To stop it now, change the permissions policy.
 
-## Chapter 10 — Not covered yet
+**8. An SCP allows only S3 and EC2. A user has no IAM policies. Can they read from S3?**
+No. The SCP doesn't grant anything, and default deny refuses them.
 
-- User groups
-- Identity-based vs resource-based policies
-- Organizations and service control policies (SCPs)
-- MFA and protecting the root account
+**9. Nobody in the account, including administrators, may delete a bucket. What do I use?**
+An SCP that explicitly denies it.
+
+**10. A bucket policy allows Dan, and his IAM policies don't mention S3. Same account. Can he read?**
+Yes. An allow in either place is enough.
+
+**11. Two interns need read access to a bucket, and more join every few months.**
+Put them in a user group with a policy that allows reading the bucket.
+
+**12. A partner should have access for exactly one month.**
+A role in my account, a trust policy naming their account, and a permissions policy with a date condition.
+
+**13. Six developers share the root password. What do I change?**
+One IAM user each, in a group with only the permissions they need. Root gets MFA and is locked away.
+
+## Chapter 13 — What's next
+
+The IAM topics I planned are covered. To reach 4/5, I still need to choose the right setup in a mixed scenario without any prompting, including the trust policy.
 
 ---LANG:ZH---
 
@@ -241,6 +346,7 @@ IAM 与访问控制：**3/5**。目标：**4/5**。
 
 | 日期 | 里程碑 | 总体 |
 |------|-----------|---------|
+| 2026-12-24 | 学完了 **IAM** 的内容：SCP、存储桶策略、用户组、根用户与 MFA，以及限时访问。等级仍为 3/5：在综合测试中，合作方角色的信任策略经提示才补上。 | 33% |
 | 2026-12-23 | **IAM 2 → 3/5。** 学习了跨账户访问：信任策略与权限策略、AssumeRole，以及如何立即切断访问。 | 30% → 33% |
 | 2026-12-23 | **IAM 1 → 2/5。** 学习了角色与临时凭证、默认拒绝、显式拒绝和最小权限。发布本文第一版。 | 28% → 30% |
 
@@ -389,7 +495,83 @@ AWS 根据凭证判断请求。持有有效访问密钥的陌生人，在 AWS �
 
 > 信任策略在借用角色时检查。权限策略在每个请求时检查。
 
-## 第 7 章 — 纠正
+### 到期自动结束的访问
+
+角色没有内置的结束日期。它的凭证几小时后就会过期，但合作方可以再次借用。要让访问在某一天结束，就在策略里加一个**条件**，例如“只在 1 月 24 日 00:00 之前允许”。
+
+假设合作方在 23:30 借用角色，有效期一小时，而访问应该在 00:00 结束：
+
+| 日期条件写在 | 00:10 时 |
+|---|---|
+| 只写在信任策略 | 仍可读取到 00:30，但不能再次借用 |
+| 只写在权限策略 | 被拒绝 |
+
+所以能准时结束访问的是权限策略。两边都写会更严谨。
+
+## 第 7 章 — 基于资源的策略
+
+有些资源可以自带策略。S3 存储桶可以有**存储桶策略**。
+
+| | 附加在 | 说明 |
+|---|---|---|
+| **基于身份的策略** | 用户、组或角色 | 这个身份可以做什么 |
+| **基于资源的策略** | 资源，例如存储桶 | 谁可以怎样使用这个资源 |
+
+在同一个账户里：
+
+- **任意一边**允许就够了。存储桶策略允许 Dan，他就能读取，即使他的 IAM 策略完全没有提到 S3。
+- **任意一边**拒绝就会被拒绝。存储桶策略拒绝 Maria，她就读不了，即使她有完全管理员权限。
+
+对应用来说，存储桶策略不能代替角色。应用仍然需要一个身份，存储桶策略可以写明那个角色。
+
+## 第 8 章 — Organizations 与 SCP
+
+**AWS Organizations** 把多个账户归到一个中心账户之下。**服务控制策略（SCP）** 规定成员账户里任何人能做的事情的最大范围。
+
+- SCP **从不授予**权限，只做限制。
+- 请求必须同时得到 SCP **和** IAM 策略（或基于资源的策略）的允许。
+- 任意一边的显式拒绝永远优先。
+- SCP 甚至能限制成员账户的根用户，但不限制中心（管理）账户。
+
+一个只允许 S3 和 EC2 的 SCP：
+
+| 人员 | IAM 策略 | 尝试 | IAM 允许？ | SCP 允许？ | 结果 |
+|---|---|---|---|---|---|
+| Maria | 全部允许 | 创建 DynamoDB 表 | 是 | 否 | 拒绝 |
+| Tom | 没有 | 读取 S3 | 否 | 是 | 拒绝 |
+| Maria | 全部允许 | 读取 S3 | 是 | 是 | 允许 |
+
+> **考试提示：** “账户里任何人都不行，管理员也不行” → **带显式拒绝的 SCP**。
+
+## 第 9 章 — 用户、用户组与根用户
+
+### 账户与用户
+
+**AWS 账户**是存放资源和账单的容器。**IAM 用户**是其中某一个人的身份。六个开发者需要的是一个账户里的六个用户，不是六个账户。分开的用户还能看出是谁做了什么。
+
+### 用户组
+
+**用户组**是共用策略的一组用户。它不是身份，也不能登录。
+
+| 变化 | 一步完成 |
+|---|---|
+| 新开发者加入 | 把他们加入开发组 |
+| 所有人都需要新权限 | 在组上附加一次 |
+| Dan 调到财务 | 加入财务组，**并从开发组移除** |
+
+忘记移除，他就会保留不再需要的权限。
+
+### 根用户
+
+每个账户一开始都有一个**根用户**，它可以做任何事。账户内的 IAM 策略无法限制它。
+
+- 开启 **MFA**（多重身份验证）：密码加上我持有的东西，例如手机上的验证码。
+- 不要为它创建访问密钥。
+- 不用于日常工作。只用它创建一次管理员用户，然后锁起来，留给只有根用户能做的少数事情，例如关闭账户。
+
+由管理员用户管理大家的权限。如果它的密码泄露，可以停用它，而根用户做不到这一点。不过它可以给自己增加权限，所以同样需要 MFA。
+
+## 第 10 章 — 纠正
 
 - **IAM 不是“Information Access Manager”。** 它是 Identity and Access Management。
 - **角色不是管理密钥的机器人。** 它是一个身份，临时凭证由 AWS 签发和更新。
@@ -397,8 +579,12 @@ AWS 根据凭证判断请求。持有有效访问密钥的陌生人，在 AWS �
 - **IAM 用户的访问密钥没有内置的过期时间。** 会过期的凭证来自角色。
 - **由 Auto Scaling 启动并不会带来权限。** 附加的角色才会。
 - **角色不能附加到别人的账户上。** 它留在我的账户里，由对方来借用。
+- **SCP 不授予任何权限。** 我以为没有 IAM 策略的 Tom 能读取 S3，因为 SCP 允许。实际上默认拒绝仍然会拒绝他。
+- **并不是每个请求都经过 STS。** 只有借用角色时才会用到它。
+- **角色只需附加一次**，不是应用每次使用时都附加。
+- **根用户不用来做日常的权限修改。** 那是管理员用户的工作。
 
-## 第 8 章 — 自查清单
+## 第 11 章 — 自查清单
 
 只勾选不看笔记也能解释的内容。
 
@@ -417,8 +603,17 @@ AWS 根据凭证判断请求。持有有效访问密钥的陌生人，在 AWS �
 - [ ] 信任策略 = 谁可以借用；权限策略 = 允许做什么
 - [ ] AssumeRole 向 STS 申请角色的临时凭证
 - [ ] 修改信任策略阻止新的借用；修改权限策略影响正在使用的凭证
+- [ ] 角色没有结束日期；在权限策略里加日期条件才能准时结束访问
+- [ ] 基于身份的策略与基于资源的策略
+- [ ] 同一账户里，任意一边允许就够，任意一边拒绝就被拒绝
+- [ ] SCP 只限制，从不授权
+- [ ] 有 SCP 时，请求必须两边都允许
+- [ ] AWS 账户是容器，IAM 用户是某一个人的身份
+- [ ] 用户组保存共用的策略，不能登录
+- [ ] 有人换团队时，也要从旧组移除
+- [ ] 根用户：开启 MFA、没有访问密钥、不用于日常工作
 
-## 第 9 章 — 练习场景与答案
+## 第 12 章 — 练习场景与答案
 
 **1. EC2 应用需要读取一个 S3 存储桶里的文件，怎样获得权限？**
 附加一个角色，其策略允许读取这个存储桶。不使用访问密钥。
@@ -441,9 +636,24 @@ AWS 根据凭证判断请求。持有有效访问密钥的陌生人，在 AWS �
 **7. 他们 10 分钟前借用了角色，有效期一小时。我把他们从信任策略里移除，他们还能读取吗？**
 能，直到凭证过期。要立即停止，就修改权限策略。
 
-## 第 10 章 — 还没学到
+**8. SCP 只允许 S3 和 EC2。一个用户没有任何 IAM 策略，他能读取 S3 吗？**
+不能。SCP 不授予权限，默认拒绝会拒绝他。
 
-- 用户组
-- 基于身份的策略与基于资源的策略
-- Organizations 与服务控制策略（SCP）
-- MFA 与根账户保护
+**9. 账户里任何人，包括管理员，都不能删除某个存储桶。用什么？**
+用显式拒绝该操作的 SCP。
+
+**10. 存储桶策略允许 Dan，他的 IAM 策略没有提到 S3，同一个账户。他能读取吗？**
+能。任意一边允许就够了。
+
+**11. 两个实习生需要读取一个存储桶，以后每隔几个月还会有人加入。**
+把他们放进一个用户组，组上附加允许读取该存储桶的策略。
+
+**12. 合作方只应该有正好一个月的访问权限。**
+在我的账户里创建角色，信任策略写明对方账户，权限策略加上日期条件。
+
+**13. 六个开发者共用根用户的密码。要改什么？**
+每人一个 IAM 用户，放进只有所需权限的组。根用户开启 MFA 并锁起来。
+
+## 第 13 章 — 接下来
+
+计划中的 IAM 主题都学过了。要达到 4/5，我还需要在综合场景里不经提示就选对方案，包括信任策略。
