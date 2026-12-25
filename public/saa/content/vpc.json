@@ -1,0 +1,2757 @@
+{
+ "lessons": [
+  {
+   "id": "vpc-1",
+   "title": [
+    "Routing, the internet gateway and NAT",
+    "路由、互联网网关与 NAT"
+   ],
+   "ask": [
+    "Private servers download patches through a NAT gateway. A colleague says: \"The NAT gateway handles our internet traffic, so the internet gateway is unused. Let's detach it.\" What happens to the downloads?",
+    "私有服务器通过 NAT 网关下载补丁。同事说：“互联网流量都由 NAT 网关处理，互联网网关没用了，把它分离吧。”下载会怎样？"
+   ],
+   "answer": [
+    "They fail. The NAT gateway only changes the source address. It still sends every packet out through the internet gateway, which is on every internet path.",
+    "下载会失败。NAT 网关只负责替换源地址，每个数据包仍然要经过互联网网关出去。所有通往互联网的路径都要经过互联网网关。"
+   ],
+   "body": [
+    "### The parts\n\nA **VPC** (Virtual Private Cloud) is your private network in one Region. A **subnet** is a slice of it in one **Availability Zone (AZ)**, a separate group of data centers. A **route table** decides where a subnet's traffic goes.\n\n| Component | Direction | Job |\n|---|---|---|\n| **Internet gateway (IGW)** | Two-way | The VPC's only door to the internet. Connections can start on either side |\n| **NAT gateway** | Outbound only | Lets private servers start connections. Nobody outside can start one inward |\n\nA subnet is **public** when its route table sends `0.0.0.0/0` to the IGW. Every table also has a `local` route for the whole VPC, so subnets reach each other directly, never through NAT. The most specific matching route wins.\n\n### Path of a patch download\n\n```\nserver -> private route table -> NAT gateway (public subnet)\n       -> public route table  -> internet gateway -> internet\n```\n\n### Surviving the loss of an AZ\n\nA classic (**zonal**) NAT gateway lives in one subnet, so in one AZ. If that AZ fails, every subnet that routes to it loses internet access.\n\n| Private subnet | Its route table | `0.0.0.0/0` goes to |\n|---|---|---|\n| AZ a | Table a | NAT gateway in AZ a |\n| AZ b | Table b | NAT gateway in AZ b |\n\nYou need **both**: a NAT gateway in each AZ and a separate route table for each. This also avoids the charge for traffic that crosses AZs.\n\nA newer option is the **regional NAT gateway**. It belongs to the VPC instead of a subnet, needs no public subnet, and spreads to the AZs where you have workloads. It still sends traffic through the IGW. If a question doesn't say \"regional\", assume the zonal kind.\n\n### NAT gateway or NAT instance?\n\nA **NAT instance** is an EC2 server that you run as a NAT. You patch it, its size limits its speed, and it is a single point of failure. A NAT gateway is managed and scales by itself.",
+    "### 组成部分\n\n**VPC**（Virtual Private Cloud）是你在一个区域中的私有网络。**子网**是它在一个**可用区**（AZ）中的一段，可用区是一组独立的数据中心。**路由表**决定子网的流量去向。\n\n| 组件 | 方向 | 作用 |\n|---|---|---|\n| **互联网网关**（IGW） | 双向 | VPC 通往互联网的唯一大门，两边都可以发起连接 |\n| **NAT 网关** | 只能出站 | 让私有服务器发起连接，外部无法向内发起连接 |\n\n路由表把 `0.0.0.0/0` 指向 IGW 的子网就是**公有子网**。每张路由表还有一条覆盖整个 VPC 的 `local` 路由，所以子网之间直接互通，不经过 NAT。匹配的路由中最具体的一条生效。\n\n### 下载补丁的路径\n\n```\n服务器 -> 私有路由表 -> NAT 网关（公有子网）\n       -> 公有路由表 -> 互联网网关 -> 互联网\n```\n\n### 在一个可用区故障时继续工作\n\n传统的（**可用区级**，zonal）NAT 网关位于一个子网，也就是一个可用区。该可用区故障时，所有指向它的子网都会失去互联网访问。\n\n| 私有子网 | 它的路由表 | `0.0.0.0/0` 指向 |\n|---|---|---|\n| AZ a | 路由表 a | AZ a 的 NAT 网关 |\n| AZ b | 路由表 b | AZ b 的 NAT 网关 |\n\n**两者都要有**：每个可用区一个 NAT 网关，并且各自使用独立的路由表。这样还能避免跨可用区流量的费用。\n\n较新的选择是**区域级 NAT 网关**（regional NAT gateway）。它属于 VPC 而不是某个子网，不需要公有子网，并会扩展到有工作负载的可用区。它的流量仍然经过 IGW。题目没有写明“区域级”时，按可用区级理解。\n\n### NAT 网关还是 NAT 实例？\n\n**NAT 实例**是你自己运行、充当 NAT 的 EC2 服务器。你要给它打补丁，它的大小限制速度，而且是单点故障。NAT 网关由 AWS 托管，会自动扩展。"
+   ],
+   "cues": [
+    [
+     [
+      "Private instances need updates, and nothing on the internet may connect to them",
+      "私有实例需要更新，但互联网上的任何人都不能连接它们"
+     ],
+     [
+      "A NAT gateway, with the private route table pointing at it",
+      "NAT 网关，并让私有路由表指向它"
+     ]
+    ],
+    [
+     [
+      "Outbound internet access must survive the failure of an AZ",
+      "出站互联网访问必须在一个可用区故障时继续可用"
+     ],
+     [
+      "One zonal NAT gateway per AZ with its own route table, or a regional NAT gateway",
+      "每个可用区一个可用区级 NAT 网关并使用各自的路由表，或使用区域级 NAT 网关"
+     ]
+    ],
+    [
+     [
+      "A NAT instance is slow or needs too much maintenance",
+      "NAT 实例速度慢或维护工作太多"
+     ],
+     [
+      "Replace it with a NAT gateway",
+      "换成 NAT 网关"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "\"The internet gateway is one-way.\" It is two-way. Only NAT makes traffic outbound only.",
+     "“互联网网关是单向的。”它是双向的，只有 NAT 才让流量只能出站。"
+    ],
+    [
+     "\"With a NAT gateway, the internet gateway is not needed.\" Every internet path passes through the internet gateway, including NAT traffic.",
+     "“有了 NAT 网关就不需要互联网网关。”每条通往互联网的路径都经过互联网网关，包括 NAT 的流量。"
+    ],
+    [
+     "\"A NAT gateway in each AZ is enough for high availability.\" If all private subnets still route to one of them, they still fail together.",
+     "“每个可用区都有 NAT 网关就算高可用。”如果所有私有子网仍然指向同一个，它们还是会一起失效。"
+    ]
+   ]
+  },
+  {
+   "id": "vpc-2",
+   "title": [
+    "Security groups and network ACLs",
+    "安全组与网络 ACL"
+   ],
+   "ask": [
+    "A web server's security group allows inbound port 443 and has no outbound rules at all. A visitor opens the site. Does the page load? Can the server download a patch?",
+    "某 Web 服务器的安全组允许入站 443 端口，没有任何出站规则。访客打开网站，页面能加载吗？服务器能下载补丁吗？"
+   ],
+   "answer": [
+    "The page loads, because a security group remembers the connection and lets the reply out. The patch download fails, because the server starts that connection itself and needs an outbound rule.",
+    "页面能加载，因为安全组会记住连接并放行回复。补丁下载失败，因为这个连接由服务器自己发起，需要出站规则。"
+   ],
+   "body": [
+    "### Two firewalls on every path\n\n| | **Security group (SG)** | **Network ACL (NACL)** |\n|---|---|---|\n| Protects | An instance's network interface | A whole subnet |\n| Rules | Allow only | Allow and deny |\n| Memory | **Stateful**: replies pass automatically | **Stateless**: each direction needs a rule |\n| Order | None, any matching allow is enough | Lowest number first, first match wins |\n| New one starts with | No inbound, all outbound | Everything denied (the VPC's default NACL allows everything) |\n\n### An SG can name another SG\n\nThe source of a rule can be a security group instead of an IP range:\n\n| Tier | Inbound rule |\n|---|---|\n| Load balancer SG | 443 from `0.0.0.0/0` |\n| App SG | 8080 from the load balancer SG |\n| Database SG | 3306 from the app SG |\n\nNew app servers that carry the app SG are allowed at once, whatever their IP address. This is the normal answer when instances scale in and out. It also works with a VPC that is peered in the same Region.\n\n### Replies go to ephemeral ports\n\nThe side that starts a connection picks a random high port, an **ephemeral port** (1024–65535). The reply goes **to that port**, not to 443. A NACL must allow it:\n\n| Situation | Extra NACL rule needed |\n|---|---|\n| Visitors call your server on 443 | Outbound 1024–65535 |\n| Your server calls an outside site on 443 | Inbound 1024–65535 |\n\nAsk who starts the connection. The reply rule is always in the opposite direction.\n\n### Which one to use\n\nUse security groups for normal access. Add a NACL when you must **deny** something: block an IP range, or guarantee a rule for a subnet even if someone opens a security group by mistake. Give the deny a lower number than the allow.",
+    "### 每条路径上的两道防火墙\n\n| | **安全组**（SG） | **网络 ACL**（NACL） |\n|---|---|---|\n| 保护对象 | 实例的网络接口 | 整个子网 |\n| 规则 | 只有允许 | 允许和拒绝 |\n| 记忆 | **有状态**：回复自动放行 | **无状态**：每个方向都需要规则 |\n| 顺序 | 没有顺序，匹配任意一条允许即可 | 编号最小的先匹配，匹配即生效 |\n| 新建时 | 没有入站，允许所有出站 | 全部拒绝（VPC 的默认 NACL 则全部允许） |\n\n### 安全组可以引用另一个安全组\n\n规则的来源可以是安全组，而不是 IP 范围：\n\n| 层 | 入站规则 |\n|---|---|\n| 负载均衡器 SG | 来自 `0.0.0.0/0` 的 443 |\n| 应用 SG | 来自负载均衡器 SG 的 8080 |\n| 数据库 SG | 来自应用 SG 的 3306 |\n\n带有应用 SG 的新服务器会立即获得允许，不管 IP 地址是什么。实例会自动增减时，这就是标准答案。同一区域内已建立对等连接的 VPC 也可以这样引用。\n\n### 回复发往临时端口\n\n发起连接的一方会随机选一个高位端口，即**临时端口**（1024–65535）。回复发往**这个端口**，而不是 443。NACL 必须允许它：\n\n| 情况 | 需要增加的 NACL 规则 |\n|---|---|\n| 访客访问你的服务器的 443 端口 | 出站 1024–65535 |\n| 你的服务器访问外部网站的 443 端口 | 入站 1024–65535 |\n\n先问是谁发起连接。回复所需的规则总是在相反的方向。\n\n### 用哪一个\n\n日常访问控制用安全组。必须**拒绝**某些流量时再加 NACL：屏蔽某个 IP 范围，或者保证子网遵守某条规则，即使有人误开了安全组。拒绝规则的编号要小于允许规则。"
+   ],
+   "cues": [
+    [
+     [
+      "Only the application tier may reach the database, and the instances scale in and out",
+      "只有应用层可以访问数据库，而且实例会自动增减"
+     ],
+     [
+      "A database security group rule whose source is the application security group",
+      "数据库安全组的规则以应用安全组为来源"
+     ]
+    ],
+    [
+     [
+      "Block one IP address or range",
+      "屏蔽某个 IP 地址或范围"
+     ],
+     [
+      "A NACL deny with a number below the allow",
+      "编号小于允许规则的 NACL 拒绝规则"
+     ]
+    ],
+    [
+     [
+      "The connection hangs after someone added a custom NACL",
+      "有人添加自定义 NACL 后连接卡住"
+     ],
+     [
+      "Missing rules for replies to ephemeral ports 1024–65535",
+      "缺少放行发往临时端口 1024–65535 的回复的规则"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "\"Stateful means that no outbound rules are needed.\" Only replies pass automatically. A connection that the server starts needs an outbound rule.",
+     "“有状态就不需要出站规则。”自动放行的只有回复，服务器自己发起的连接需要出站规则。"
+    ],
+    [
+     "\"The reply comes back on port 443.\" It goes to the caller's ephemeral port, so a NACL rule for 443 does not cover it.",
+     "“回复会从 443 端口回来。”它发往调用方的临时端口，所以针对 443 的 NACL 规则管不到它。"
+    ],
+    [
+     "\"A security group can block one address.\" It can only allow. To deny, use a NACL.",
+     "“安全组可以屏蔽某个地址。”它只能允许。要拒绝，请使用 NACL。"
+    ],
+    [
+     "\"A NACL protects traffic between two instances in the same subnet.\" NACLs check traffic only as it enters or leaves a subnet. Inside a subnet, only security groups apply.",
+     "“NACL 能管控同一子网内两个实例之间的流量。”NACL 只在流量进出子网时检查，子网内部只有安全组起作用。"
+    ]
+   ]
+  },
+  {
+   "id": "vpc-3",
+   "title": [
+    "Private paths to services: endpoints and PrivateLink",
+    "通往服务的专用路径：终端节点与 PrivateLink"
+   ],
+   "ask": [
+    "An office connects to a VPC over a VPN. Servers in the VPC reach S3 through a free gateway endpoint, which is an entry in the VPC's route tables. Can office computers use this endpoint too?",
+    "办公室通过 VPN 连接到某 VPC。VPC 中的服务器通过免费的网关终端节点访问 S3，它是 VPC 路由表中的一条记录。办公室的电脑也能使用这个终端节点吗？"
+   ],
+   "answer": [
+    "No. The endpoint exists only as a route inside that VPC, and the office does not use the VPC's subnet route tables. It needs an endpoint with a private IP address that it can connect to.",
+    "不能。这个终端节点只是该 VPC 内部的一条路由，而办公室不使用 VPC 的子网路由表。它需要一个带私有 IP 地址、可以直接连接的终端节点。"
+   ],
+   "body": [
+    "### Why endpoints exist\n\nS3, DynamoDB, Secrets Manager and most other AWS services are outside your VPC. A **VPC endpoint** gives a private path to them, with no internet gateway or NAT.\n\n| | **Gateway endpoint** | **Interface endpoint** |\n|---|---|---|\n| Services | S3 and DynamoDB only | Most AWS services, also S3 and DynamoDB |\n| What it is | A route table entry | A network interface with a private IP in your subnet |\n| Cost | Free | Per hour in each AZ, plus per GB |\n| Used from a VPN, Direct Connect, or through a Transit Gateway | No | Yes |\n| Firewall | Endpoint policy | Endpoint policy and a security group |\n\n**Direct Connect** is a private line to AWS. A **Transit Gateway** connects many networks (next lesson).\n\nInterface endpoints use the technology called **AWS PrivateLink**.\n\n### Things that go wrong\n\n- An interface endpoint's security group must allow inbound 443 from your servers. If not, calls time out.\n- Put an interface in **each AZ** that you use. With only one, the failure of that AZ stops everyone.\n- **Private DNS** makes the normal service name resolve to the private IP, so code does not change.\n- Traffic through an endpoint has no public source address. A bucket policy with `aws:SourceIp` doesn't match it. Use `aws:SourceVpce` (one endpoint) or `aws:SourceVpc`.\n\n### Two policies, two directions\n\n| Goal | Where |\n|---|---|\n| Only my VPC may read my bucket | **Bucket policy** with `aws:SourceVpce` |\n| My servers may send data only to my company's buckets | **Endpoint policy** |\n\n### Offering your own service\n\nYou can publish your own application through PrivateLink. Put it behind a **Network Load Balancer (NLB)**, which spreads TCP connections over servers, and create an **endpoint service**. Customers create an interface endpoint in their VPC.\n\n- They reach only that one service, not your network.\n- Address ranges may overlap.\n- Only the customer's side can start connections.",
+    "### 为什么需要终端节点\n\nS3、DynamoDB、Secrets Manager 和大多数 AWS 服务都在你的 VPC 之外。**VPC 终端节点**提供通往它们的专用路径，不需要互联网网关或 NAT。\n\n| | **网关终端节点** | **接口终端节点** |\n|---|---|---|\n| 服务 | 只有 S3 和 DynamoDB | 大多数 AWS 服务，也包括 S3 和 DynamoDB |\n| 本质 | 路由表中的一条记录 | 子网中带私有 IP 的网络接口 |\n| 费用 | 免费 | 每个可用区按小时计费，另加每 GB 费用 |\n| 可从 VPN、Direct Connect 或经 Transit Gateway 使用 | 不能 | 能 |\n| 防火墙 | 终端节点策略 | 终端节点策略和安全组 |\n\n**Direct Connect** 是通往 AWS 的专线。**Transit Gateway** 用来连接多个网络（见下一课）。\n\n接口终端节点使用的技术叫 **AWS PrivateLink**。\n\n### 常见问题\n\n- 接口终端节点的安全组必须允许来自你服务器的入站 443，否则调用会超时。\n- 在你使用的**每个可用区**都放一个接口。只有一个时，那个可用区故障会让所有人都无法使用。\n- **私有 DNS** 让服务的常用域名解析到私有 IP，因此代码不用改。\n- 经过终端节点的流量没有公有源地址，带 `aws:SourceIp` 的存储桶策略无法匹配它。应使用 `aws:SourceVpce`（某一个终端节点）或 `aws:SourceVpc`。\n\n### 两种策略，两个方向\n\n| 目标 | 设置位置 |\n|---|---|\n| 只有我的 VPC 可以读取我的存储桶 | 带 `aws:SourceVpce` 的**存储桶策略** |\n| 我的服务器只能把数据发送到本公司的存储桶 | **终端节点策略** |\n\n### 对外提供自己的服务\n\n你可以通过 PrivateLink 发布自己的应用。把它放在 **Network Load Balancer**（NLB）后面（它把 TCP 连接分配到多台服务器），创建**终端节点服务**（endpoint service）。客户在自己的 VPC 中创建接口终端节点。\n\n- 他们只能访问这一项服务，不能访问你的网络。\n- 地址范围可以重叠。\n- 只有客户一侧可以发起连接。"
+   ],
+   "cues": [
+    [
+     [
+      "Large NAT gateway bill caused by S3 or DynamoDB traffic",
+      "S3 或 DynamoDB 流量导致 NAT 网关费用很高"
+     ],
+     [
+      "A gateway endpoint, which is free",
+      "免费的网关终端节点"
+     ]
+    ],
+    [
+     [
+      "On-premises servers need private access to S3 over VPN or Direct Connect",
+      "本地服务器需要通过 VPN 或 Direct Connect 私密访问 S3"
+     ],
+     [
+      "An interface endpoint for S3",
+      "S3 的接口终端节点"
+     ]
+    ],
+    [
+     [
+      "Offer one application to many customer VPCs without exposing the network",
+      "向许多客户的 VPC 提供一个应用，但不暴露网络"
+     ],
+     [
+      "AWS PrivateLink: an endpoint service with a Network Load Balancer",
+      "AWS PrivateLink：由 Network Load Balancer 支撑的终端节点服务"
+     ]
+    ],
+    [
+     [
+      "Stop servers in a VPC from copying data to buckets outside the company",
+      "防止 VPC 中的服务器把数据复制到公司之外的存储桶"
+     ],
+     [
+      "An endpoint policy on the S3 endpoint",
+      "S3 终端节点上的终端节点策略"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "\"A gateway endpoint can serve the office or a peered VPC.\" It works only for traffic that starts inside its own VPC.",
+     "“网关终端节点可以供办公室或对等 VPC 使用。”它只对从自己 VPC 内部发起的流量有效。"
+    ],
+    [
+     "\"With an S3 endpoint, the NAT gateway can always go.\" The endpoint covers only that service. Other internet traffic still needs NAT.",
+     "“有了 S3 终端节点，就总能去掉 NAT 网关。”终端节点只覆盖该服务，其他互联网流量仍然需要 NAT。"
+    ],
+    [
+     "\"PrivateLink joins two networks.\" It exposes one service in one direction. For full two-way routing, use peering or a Transit Gateway.",
+     "“PrivateLink 会连通两个网络。”它只单向开放一项服务。需要完整的双向路由时，用对等连接或 Transit Gateway。"
+    ]
+   ]
+  },
+  {
+   "id": "vpc-4",
+   "title": [
+    "Connecting VPCs: peering, Transit Gateway and shared subnets",
+    "连接 VPC：对等连接、Transit Gateway 与共享子网"
+   ],
+   "ask": [
+    "VPC A is peered with B, and B is peered with C. A server in A must reach a database in C. A colleague adds a route in A that sends C's address range to B. Does it work?",
+    "VPC A 与 B 建立了对等连接，B 与 C 也建立了对等连接。A 中的服务器需要访问 C 中的数据库。同事在 A 中添加了一条路由，把 C 的地址范围指向 B。这样可行吗？"
+   ],
+   "answer": [
+    "No. Peering is not transitive: B does not forward traffic between two peers. A needs its own connection to C, or all three need a hub that forwards.",
+    "不行。对等连接不可传递：B 不会在两个对等方之间转发流量。A 需要与 C 直接建立连接，或者三者都接入一个能转发流量的中心。"
+   ],
+   "body": [
+    "### Four ways to connect\n\n| | Best for | Limits |\n|---|---|---|\n| **VPC peering** | A few VPCs, highest speed, lowest cost | Two VPCs per connection, not transitive, no overlapping addresses |\n| **Transit Gateway (TGW)** | Many VPCs plus VPN or Direct Connect | Charged per attachment and per GB, adds one hop, no overlapping addresses by default |\n| **Shared subnets** | Many accounts in one network | Same organization only |\n| **PrivateLink** | One service, one direction | Not a full network connection |\n\nPeering has no hourly charge and no bandwidth limit of its own. Both sides must add routes, and security groups must still allow the traffic. Peering also works between Regions and accounts.\n\n### Transit Gateway\n\nA TGW is a hub inside one Region. Each VPC attaches once. Twenty VPCs need 20 attachments, while a full mesh of peering would need 190 connections.\n\n- An attachment uses one subnet in each AZ. Servers in an AZ **without** one can't use the TGW, so include every AZ.\n- To link Regions, peer two TGWs.\n- A TGW has its own **route tables**, which separate networks:\n\n| Attachment uses | Has routes to | Result |\n|---|---|---|\n| Production table | Shared services | Can't reach development |\n| Development table | Shared services | Can't reach production |\n| Shared services table | Production, development | Can answer both |\n\n### Shared subnets\n\n**AWS RAM** (Resource Access Manager) shares resources between accounts. A central network account can own one VPC and share its subnets with other accounts in the organization.\n\n| Who | Controls |\n|---|---|\n| Owner | VPC, subnets, route tables, NACLs, gateways |\n| Participant | Its own instances, databases and security groups |\n\nApp teams can launch resources but cannot change the routing. There is only one VPC to run, so there is nothing to connect.",
+    "### 四种连接方式\n\n| | 适合 | 限制 |\n|---|---|---|\n| **VPC 对等连接** | 少量 VPC，速度最高，成本最低 | 每个连接只连两个 VPC，不可传递，地址不能重叠 |\n| **Transit Gateway**（TGW） | 大量 VPC，加上 VPN 或 Direct Connect | 按连接和每 GB 计费，多一跳，默认情况下地址不能重叠 |\n| **共享子网** | 多个账户使用同一个网络 | 只限同一个组织 |\n| **PrivateLink** | 一项服务，单向 | 不是完整的网络连接 |\n\n对等连接没有按小时的费用，本身也没有带宽上限。双方都要添加路由，安全组也必须允许流量。它也可以跨区域、跨账户使用。\n\n### Transit Gateway\n\nTGW 是一个区域内的中心枢纽，每个 VPC 只需连接一次。20 个 VPC 需要 20 个连接，而用对等连接两两互联需要 190 个。\n\n- 每个连接在每个可用区使用一个子网。所在可用区**没有**这种子网的服务器无法使用 TGW，所以要包含每个可用区。\n- 要连接不同区域，可以让两个 TGW 对等互联。\n- TGW 有自己的**路由表**，可以隔离网络：\n\n| 连接所用的路由表 | 有通往哪里的路由 | 结果 |\n|---|---|---|\n| 生产路由表 | 共享服务 | 无法访问开发环境 |\n| 开发路由表 | 共享服务 | 无法访问生产环境 |\n| 共享服务路由表 | 生产、开发 | 可以回应两边 |\n\n### 共享子网\n\n**AWS RAM**（Resource Access Manager）用于在账户之间共享资源。中央网络账户可以拥有一个 VPC，并把其中的子网共享给组织内的其他账户。\n\n| 角色 | 控制 |\n|---|---|\n| 所有者 | VPC、子网、路由表、NACL、网关 |\n| 参与者 | 自己的实例、数据库和安全组 |\n\n应用团队可以启动资源，但不能更改路由。只有一个 VPC 需要管理，因此不需要做任何连接。"
+   ],
+   "cues": [
+    [
+     [
+      "Many VPCs and on-premises networks, simple to grow",
+      "大量 VPC 和本地网络，要求易于扩展"
+     ],
+     [
+      "Transit Gateway",
+      "Transit Gateway"
+     ]
+    ],
+    [
+     [
+      "Two VPCs, highest throughput or lowest cost",
+      "两个 VPC，要求最高吞吐量或最低成本"
+     ],
+     [
+      "VPC peering",
+      "VPC 对等连接"
+     ]
+    ],
+    [
+     [
+      "Production and development must not reach each other, but both need shared services",
+      "生产和开发不能互访，但都需要访问共享服务"
+     ],
+     [
+      "Separate Transit Gateway route tables",
+      "使用不同的 Transit Gateway 路由表"
+     ]
+    ],
+    [
+     [
+      "A central team owns the network, and other accounts only launch resources in it",
+      "中央团队拥有网络，其他账户只在其中启动资源"
+     ],
+     [
+      "Subnets shared with AWS RAM",
+      "通过 AWS RAM 共享子网"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "\"A–B and B–C peering connects A to C.\" Peering is never transitive, whatever routes you add.",
+     "“A–B 和 B–C 对等连接能让 A 访问 C。”对等连接永远不可传递，不管添加什么路由。"
+    ],
+    [
+     "\"Once the peering is active, traffic flows.\" Both VPCs still need routes, and the security groups must allow the traffic.",
+     "“对等连接激活后流量就通了。”两个 VPC 都还需要路由，安全组也必须允许流量。"
+    ],
+    [
+     "\"A Transit Gateway solves overlapping address ranges.\" It routes by address, so by default ranges must be different. Since late 2026 an optional 1:1 NAT can translate them, but exam questions may still assume it can't. To reach one service across overlapping ranges, use PrivateLink.",
+     "“Transit Gateway 能解决地址重叠。”它按地址路由，所以默认情况下地址范围必须不同。从 2026 年底起，可选的 1:1 NAT 能转换重叠的地址，但考题可能仍按不支持出题。要在地址重叠时访问某一项服务，用 PrivateLink。"
+    ]
+   ]
+  },
+  {
+   "id": "vpc-5",
+   "title": [
+    "Designing and operating a VPC",
+    "VPC 的设计与运维"
+   ],
+   "ask": [
+    "You must place an internet-facing load balancer, application servers and a database. The servers need to download patches. Which of the three needs a public subnet?",
+    "你需要安排面向互联网的负载均衡器、应用服务器和数据库的位置。服务器需要下载补丁。这三者中哪个需要放在公有子网？"
+   ],
+   "answer": [
+    "Only the load balancer, because visitors connect to it from the internet. The servers and the database only receive traffic from inside the VPC, and patches can come through a NAT gateway.",
+    "只有负载均衡器，因为访客从互联网连接它。服务器和数据库只接收来自 VPC 内部的流量，补丁可以通过 NAT 网关下载。"
+   ],
+   "body": [
+    "### Plan the addresses\n\nA **CIDR block** such as `10.0.0.0/16` is an address range. The number after the slash sets the size: a larger number means a smaller range.\n\n- VPCs and subnets can be `/16` to `/28`.\n- AWS keeps **5 addresses in every subnet**, so a `/24` has 256 − 5 = 251 usable, and a `/28` has 11.\n- You can't change a VPC's first range, but you can add secondary ranges.\n- Give every VPC a different range. Overlaps block peering, Transit Gateway and VPN later.\n\n### Three tiers in at least two AZs\n\n| Tier | Subnet | Internet route |\n|---|---|---|\n| Load balancer, zonal NAT gateway | Public | Internet gateway |\n| Application | Private | NAT gateway |\n| Database | Private | None |\n\nAWS bills for every public IPv4 address, in use or not. That is another reason to keep servers private.\n\n### IPv6\n\nThe IPv6 addresses that Amazon assigns are public, so a server has no private address to hide behind. For outbound-only access, send `::/0` to an **egress-only internet gateway**. It does for IPv6 what NAT does for IPv4, at no charge for the gateway.\n\n### Seeing the traffic\n\n**VPC Flow Logs** record addresses, ports and ACCEPT or REJECT, never the content. They go to CloudWatch Logs, S3 or Amazon Data Firehose.\n\n| Request | Reply | Likely cause |\n|---|---|---|\n| REJECT | None | Security group or NACL blocks it |\n| ACCEPT | REJECT | NACL, because a security group lets replies pass |\n\n### Reaching private servers\n\n| | Bastion host | **Session Manager** |\n|---|---|---|\n| What | A public server that you jump through | A feature of Systems Manager, which manages servers |\n| Open inbound port | SSH (22) | None |\n| Access control | SSH keys | IAM |\n| Session record | You build it | CloudWatch Logs or S3 |\n\nSession Manager needs an agent on the server, an instance role, and a path to Systems Manager: NAT, or the interface endpoints `ssm` and `ssmmessages`.",
+    "### 规划地址\n\n**CIDR 块**（例如 `10.0.0.0/16`）是一段地址范围。斜杠后的数字决定大小：数字越大，范围越小。\n\n- VPC 和子网可以是 `/16` 到 `/28`。\n- AWS 在**每个子网保留 5 个地址**，所以 `/24` 有 256 − 5 = 251 个可用，`/28` 有 11 个。\n- VPC 的首个地址范围不能更改，但可以添加辅助范围。\n- 每个 VPC 使用不同的范围。地址重叠会妨碍以后的对等连接、Transit Gateway 和 VPN。\n\n### 三层架构，至少两个可用区\n\n| 层 | 子网 | 互联网路由 |\n|---|---|---|\n| 负载均衡器、可用区级 NAT 网关 | 公有 | 互联网网关 |\n| 应用 | 私有 | NAT 网关 |\n| 数据库 | 私有 | 无 |\n\nAWS 对每个公有 IPv4 地址收费，不管是否在使用。这也是让服务器保持私有的另一个理由。\n\n### IPv6\n\nAmazon 分配的 IPv6 地址都是公有的，服务器没有可以藏身的私有地址。要实现只出站访问，把 `::/0` 指向**仅出口互联网网关**（egress-only internet gateway）。它对 IPv6 的作用相当于 NAT 对 IPv4 的作用，网关本身不收费。\n\n### 查看流量\n\n**VPC 流日志**记录地址、端口以及 ACCEPT 或 REJECT，从不记录内容。日志可以发送到 CloudWatch Logs、S3 或 Amazon Data Firehose。\n\n| 请求 | 回复 | 可能的原因 |\n|---|---|---|\n| REJECT | 无 | 被安全组或 NACL 阻止 |\n| ACCEPT | REJECT | NACL，因为安全组会放行回复 |\n\n### 连接私有服务器\n\n| | 堡垒机 | **Session Manager** |\n|---|---|---|\n| 是什么 | 用来跳转的公有服务器 | Systems Manager（服务器管理服务）的一项功能 |\n| 需开放的入站端口 | SSH（22） | 无 |\n| 访问控制 | SSH 密钥 | IAM |\n| 会话记录 | 需自行搭建 | CloudWatch Logs 或 S3 |\n\nSession Manager 需要服务器上的代理、实例角色，以及通往 Systems Manager 的路径：NAT，或接口终端节点 `ssm` 和 `ssmmessages`。"
+   ],
+   "cues": [
+    [
+     [
+      "IPv6 instances need outbound access, but nothing may connect to them",
+      "IPv6 实例需要出站访问，但外部不能连接它们"
+     ],
+     [
+      "An egress-only internet gateway",
+      "仅出口互联网网关"
+     ]
+    ],
+    [
+     [
+      "Administer private servers with no open ports, no SSH keys and a session record",
+      "管理私有服务器，不开放端口、不用 SSH 密钥，并保留会话记录"
+     ],
+     [
+      "Systems Manager Session Manager",
+      "Systems Manager Session Manager"
+     ]
+    ],
+    [
+     [
+      "Find out whether traffic was accepted or rejected",
+      "查明流量被接受还是被拒绝"
+     ],
+     [
+      "VPC Flow Logs",
+      "VPC 流日志"
+     ]
+    ],
+    [
+     [
+      "A company plans to connect its VPCs later",
+      "公司计划以后把各个 VPC 连接起来"
+     ],
+     [
+      "Address ranges that do not overlap, chosen from the start",
+      "从一开始就选用互不重叠的地址范围"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "\"Application servers need a public subnet because visitors use them.\" Visitors reach the load balancer. The servers stay private behind it.",
+     "“访客要使用应用服务器，所以它们要放在公有子网。”访客连接的是负载均衡器，服务器在其后保持私有。"
+    ],
+    [
+     "\"A /28 gives 16 usable addresses.\" AWS keeps five in every subnet, so 11 remain.",
+     "“/28 有 16 个可用地址。”AWS 在每个子网保留 5 个，所以只剩 11 个。"
+    ],
+    [
+     "\"Flow logs show what was sent.\" They show who talked to whom, on which port, and whether it was accepted. To inspect content, use VPC Traffic Mirroring.",
+     "“流日志能显示发送的内容。”它们显示谁与谁通信、用什么端口、是否被接受。要检查内容，用 VPC 流量镜像（Traffic Mirroring）。"
+    ]
+   ]
+  }
+ ],
+ "cards": [
+  {
+   "id": "vpc-c1",
+   "lesson": "vpc-1",
+   "q": [
+    "Internet gateway and NAT gateway: which direction can connections start in each case?",
+    "互联网网关和 NAT 网关：连接分别可以从哪个方向发起？"
+   ],
+   "a": [
+    "An internet gateway is two-way. A NAT gateway is outbound only, and its traffic still leaves through the internet gateway.",
+    "互联网网关是双向的；NAT 网关只能出站，而且它的流量仍然经过互联网网关离开。"
+   ]
+  },
+  {
+   "id": "vpc-c2",
+   "lesson": "vpc-1",
+   "q": [
+    "What two things give private subnets outbound internet access that survives an AZ failure, using zonal NAT gateways?",
+    "使用可用区级 NAT 网关时，要让私有子网的出站访问在可用区故障时仍可用，需要哪两样东西？"
+   ],
+   "a": [
+    "A NAT gateway in each AZ, and a route table per AZ that points at the NAT gateway in the same AZ.",
+    "每个可用区一个 NAT 网关，以及每个可用区一张指向本可用区 NAT 网关的路由表。"
+   ]
+  },
+  {
+   "id": "vpc-c3",
+   "lesson": "vpc-1",
+   "q": [
+    "How does traffic get from one subnet to another in the same VPC?",
+    "同一 VPC 内，流量如何从一个子网到达另一个子网？"
+   ],
+   "a": [
+    "Directly, through the `local` route that every route table has. NAT and the internet gateway are not involved.",
+    "通过每张路由表都有的 `local` 路由直接到达，不经过 NAT 或互联网网关。"
+   ]
+  },
+  {
+   "id": "vpc-c4",
+   "lesson": "vpc-2",
+   "q": [
+    "Your private server downloads from an outside site on 443. Which NACL rules does its subnet need?",
+    "你的私有服务器从外部网站的 443 端口下载。它所在子网的 NACL 需要哪些规则？"
+   ],
+   "a": [
+    "Outbound 443 for the request, and inbound 1024–65535 for the reply to the server's ephemeral port.",
+    "出站 443 用于请求；入站 1024–65535 用于发往服务器临时端口的回复。"
+   ]
+  },
+  {
+   "id": "vpc-c5",
+   "lesson": "vpc-2",
+   "q": [
+    "Why use a security group as the source of a rule instead of an IP range?",
+    "为什么用安全组作为规则来源，而不是 IP 范围？"
+   ],
+   "a": [
+    "Every instance that carries that group is allowed automatically, so the rule stays correct while instances are added and removed.",
+    "带有该安全组的实例都会自动获得允许，所以实例增减时规则始终正确。"
+   ]
+  },
+  {
+   "id": "vpc-c6",
+   "lesson": "vpc-2",
+   "q": [
+    "What does a new custom NACL allow, and what does a new security group allow?",
+    "新建的自定义 NACL 允许什么？新建的安全组允许什么？"
+   ],
+   "a": [
+    "A new custom NACL allows nothing in either direction. A new security group allows all outbound and no inbound traffic.",
+    "新建的自定义 NACL 两个方向都不允许；新建的安全组允许所有出站，不允许入站。"
+   ]
+  },
+  {
+   "id": "vpc-c7",
+   "lesson": "vpc-3",
+   "q": [
+    "Which services have a free gateway endpoint?",
+    "哪些服务有免费的网关终端节点？"
+   ],
+   "a": [
+    "Only S3 and DynamoDB. Other services need an interface endpoint, which is billed per hour and per GB.",
+    "只有 S3 和 DynamoDB。其他服务需要接口终端节点，按小时和每 GB 计费。"
+   ]
+  },
+  {
+   "id": "vpc-c8",
+   "lesson": "vpc-3",
+   "q": [
+    "A new interface endpoint exists but calls to the service time out. What do you check first?",
+    "接口终端节点已创建，但调用服务超时。首先检查什么？"
+   ],
+   "a": [
+    "The endpoint's security group. It must allow inbound port 443 from the servers that call the service.",
+    "终端节点的安全组，它必须允许来自调用方服务器的入站 443。"
+   ]
+  },
+  {
+   "id": "vpc-c9",
+   "lesson": "vpc-3",
+   "q": [
+    "Bucket policy or endpoint policy: which one stops your servers from writing to a stranger's bucket?",
+    "存储桶策略和终端节点策略，哪一个能阻止你的服务器写入陌生人的存储桶？"
+   ],
+   "a": [
+    "The endpoint policy, because it controls where traffic from your VPC may go. A policy on your own bucket has no effect on someone else's.",
+    "终端节点策略，因为它控制你的 VPC 流量可以去哪里。你自己存储桶上的策略对别人的存储桶没有作用。"
+   ]
+  },
+  {
+   "id": "vpc-c10",
+   "lesson": "vpc-4",
+   "q": [
+    "Name two reasons to choose VPC peering over a Transit Gateway.",
+    "举出选择 VPC 对等连接而不是 Transit Gateway 的两个理由。"
+   ],
+   "a": [
+    "There are only a few VPCs, and you want the lowest cost and latency: peering has no hourly or per-attachment charge and adds no extra hop.",
+    "VPC 数量少，并且希望成本和延迟最低：对等连接没有按小时或按连接的费用，也不增加额外一跳。"
+   ]
+  },
+  {
+   "id": "vpc-c11",
+   "lesson": "vpc-4",
+   "q": [
+    "How do you keep two groups of VPCs apart on the same Transit Gateway?",
+    "如何在同一个 Transit Gateway 上隔离两组 VPC？"
+   ],
+   "a": [
+    "Associate them with different Transit Gateway route tables, and leave out the routes between the groups.",
+    "让它们关联不同的 Transit Gateway 路由表，并且不添加两组之间的路由。"
+   ]
+  },
+  {
+   "id": "vpc-c12",
+   "lesson": "vpc-4",
+   "q": [
+    "In a shared subnet, who controls the route table, and what does a participant control?",
+    "在共享子网中，谁控制路由表？参与者控制什么？"
+   ],
+   "a": [
+    "The owner account controls the route tables, NACLs and gateways. A participant controls only its own resources and security groups.",
+    "所有者账户控制路由表、NACL 和网关；参与者只控制自己的资源和安全组。"
+   ]
+  },
+  {
+   "id": "vpc-c13",
+   "lesson": "vpc-5",
+   "q": [
+    "How many usable addresses does a /27 subnet have?",
+    "/27 子网有多少个可用地址？"
+   ],
+   "a": [
+    "27: a /27 has 32 addresses, and AWS keeps 5 in every subnet.",
+    "27 个：/27 共有 32 个地址，AWS 在每个子网保留 5 个。"
+   ]
+  },
+  {
+   "id": "vpc-c14",
+   "lesson": "vpc-5",
+   "q": [
+    "What does an egress-only internet gateway do, and for which protocol?",
+    "仅出口互联网网关有什么作用？适用于哪种协议？"
+   ],
+   "a": [
+    "It lets IPv6 instances start outbound connections and blocks connections that start on the internet. It is for IPv6 only.",
+    "它允许 IPv6 实例发起出站连接，并阻止从互联网发起的连接。只适用于 IPv6。"
+   ]
+  },
+  {
+   "id": "vpc-c15",
+   "lesson": "vpc-5",
+   "q": [
+    "A flow log shows ACCEPT for a request and REJECT for its reply. What is blocking, and how do you know?",
+    "流日志显示请求为 ACCEPT、回复为 REJECT。是什么在阻止？你怎么知道？"
+   ],
+   "a": [
+    "A network ACL. A security group is stateful and would let the reply pass automatically.",
+    "网络 ACL。安全组是有状态的，会自动放行回复。"
+   ]
+  }
+ ],
+ "questions": [
+  {
+   "id": "vpc-q1",
+   "lesson": "vpc-1",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "Private instances download patches through a NAT gateway in a public subnet. To \"close the front door\", an engineer detaches the internet gateway from the VPC. What is the effect on the downloads?",
+    "私有实例通过公有子网中的 NAT 网关下载补丁。一名工程师为了“关上大门”，把互联网网关从 VPC 分离。这对下载有什么影响？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "They fail, because NAT traffic also leaves through the internet gateway.",
+      "下载失败，因为 NAT 的流量也要经过互联网网关离开。"
+     ],
+     [
+      "The NAT gateway only translates addresses. Its own route to the internet points at the internet gateway.",
+      "NAT 网关只转换地址，它自己通往互联网的路由指向互联网网关。"
+     ]
+    ],
+    [
+     0,
+     [
+      "They continue, because the NAT gateway has its own public address.",
+      "下载继续，因为 NAT 网关有自己的公有地址。"
+     ],
+     [
+      "A public address is not a path. Packets still need the internet gateway to leave the VPC.",
+      "公有地址不等于路径，数据包仍然需要互联网网关才能离开 VPC。"
+     ]
+    ],
+    [
+     0,
+     [
+      "They continue, because the internet gateway handles only inbound traffic.",
+      "下载继续，因为互联网网关只处理入站流量。"
+     ],
+     [
+      "The internet gateway is two-way, and every internet packet passes through it.",
+      "互联网网关是双向的，每个互联网数据包都经过它。"
+     ]
+    ],
+    [
+     0,
+     [
+      "They fail, because the instances lose their public addresses.",
+      "下载失败，因为实例失去了公有地址。"
+     ],
+     [
+      "Private instances behind a NAT gateway have no public addresses to lose.",
+      "NAT 网关后面的私有实例本来就没有公有地址。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "vpc-q2",
+   "lesson": "vpc-1",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "Application servers run in private subnets in two AZs. Both subnets use one route table that points to a zonal NAT gateway in the first AZ. When that AZ failed, all servers lost internet access. What fixes this?",
+    "应用服务器运行在两个可用区的私有子网中。两个子网共用一张路由表，指向第一个可用区中的可用区级 NAT 网关。该可用区故障时，所有服务器都失去了互联网访问。如何解决？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Add a NAT gateway in the second AZ and a route table for each private subnet.",
+      "在第二个可用区添加 NAT 网关，并为每个私有子网使用单独的路由表。"
+     ],
+     [
+      "Each subnet then uses the NAT gateway in its own AZ, so a failure stays within one AZ.",
+      "每个子网使用本可用区的 NAT 网关，故障只影响一个可用区。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add a NAT gateway in the second AZ and keep the shared route table.",
+      "在第二个可用区添加 NAT 网关，并保留共用的路由表。"
+     ],
+     [
+      "The shared table still sends all traffic to the first NAT gateway, so the outage would repeat.",
+      "共用路由表仍把所有流量发往第一个 NAT 网关，故障会再次发生。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add a second internet gateway to the VPC for the other AZ.",
+      "为另一个可用区在 VPC 中添加第二个互联网网关。"
+     ],
+     [
+      "A VPC has only one internet gateway, and it is not tied to an AZ.",
+      "一个 VPC 只能有一个互联网网关，而且它不属于某个可用区。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Attach a second Elastic IP address to the existing NAT gateway.",
+      "给现有 NAT 网关再关联一个弹性 IP 地址。"
+     ],
+     [
+      "More addresses add connections, but the NAT gateway still sits in the AZ that failed.",
+      "更多地址能增加连接数，但 NAT 网关仍然在故障的可用区中。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "vpc-q3",
+   "lesson": "vpc-1",
+   "domain": "performance",
+   "exam": 0,
+   "level": 1,
+   "q": [
+    "A private subnet's route table has `10.0.0.0/16 → local` and `0.0.0.0/0 → NAT gateway`. A server at 10.0.1.5 opens a connection to a database at 10.0.2.8 in the same VPC. Which path does the traffic take?",
+    "某私有子网的路由表有 `10.0.0.0/16 → local` 和 `0.0.0.0/0 → NAT 网关`。10.0.1.5 上的服务器连接同一 VPC 中 10.0.2.8 上的数据库。流量走哪条路径？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Directly to the database, through the `local` route",
+      "通过 `local` 路由直接到达数据库"
+     ],
+     [
+      "Both routes match, and the more specific one, `10.0.0.0/16`, wins.",
+      "两条路由都匹配，更具体的 `10.0.0.0/16` 生效。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Through the NAT gateway, which joins the two subnets",
+      "经过连接两个子网的 NAT 网关"
+     ],
+     [
+      "A NAT gateway changes addresses for outside destinations. It does not connect subnets.",
+      "NAT 网关为通往外部的流量转换地址，并不连接子网。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Through the internet gateway, then back into the VPC",
+      "经过互联网网关，再返回 VPC"
+     ],
+     [
+      "Private addresses are not reachable over the internet, and no route in this table points there.",
+      "私有地址无法通过互联网到达，而且这张表里没有路由指向互联网网关。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Through a peering connection between the two subnets",
+      "经过两个子网之间的对等连接"
+     ],
+     [
+      "Peering connects two VPCs. Subnets in the same VPC already reach each other.",
+      "对等连接用于连接两个 VPC，同一 VPC 的子网本来就能互通。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "vpc-q4",
+   "lesson": "vpc-1",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A team adds workloads in new AZs every few months. Its private IPv4 servers need outbound internet access that survives an AZ failure, and the team does not want to create gateways or edit routes for each new AZ. What fits best?",
+    "某团队每隔几个月就在新的可用区增加工作负载。其私有 IPv4 服务器需要在可用区故障时仍可用的出站互联网访问，团队也不想为每个新可用区创建网关或修改路由。哪种方案最合适？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "A regional NAT gateway for the VPC",
+      "为该 VPC 使用一个区域级 NAT 网关"
+     ],
+     [
+      "It expands to the AZs that have workloads, so no per-AZ gateways or route changes are needed.",
+      "它会扩展到有工作负载的可用区，不需要逐个可用区创建网关或修改路由。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A zonal NAT gateway in the first AZ",
+      "在第一个可用区使用一个可用区级 NAT 网关"
+     ],
+     [
+      "All AZs would depend on one, so its failure would stop outbound access everywhere.",
+      "所有可用区都依赖它所在的可用区，一旦故障，所有出站访问都会中断。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An egress-only internet gateway for the VPC",
+      "为该 VPC 使用一个仅出口互联网网关"
+     ],
+     [
+      "It handles IPv6 traffic only, and these servers use IPv4.",
+      "它只处理 IPv6 流量，而这些服务器使用 IPv4。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A NAT instance in each AZ that is used",
+      "在每个使用中的可用区运行一个 NAT 实例"
+     ],
+     [
+      "The team would have to add a server and a route for each AZ, and also patch the servers.",
+      "团队必须为每个可用区添加服务器和路由，还要给服务器打补丁。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "vpc-q5",
+   "lesson": "vpc-2",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "Web servers in an Auto Scaling group connect to a MySQL database in the same VPC. Their IP addresses change daily. The database must accept connections only from these servers. What should its security group allow on port 3306?",
+    "一个 Auto Scaling 组中的 Web 服务器连接同一 VPC 中的 MySQL 数据库，它们的 IP 地址每天都在变。数据库只能接受来自这些服务器的连接。其安全组应该在 3306 端口允许什么来源？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "The security group of the web servers",
+      "Web 服务器的安全组"
+     ],
+     [
+      "Every server launched with that group is allowed automatically, whatever its address.",
+      "用该安全组启动的每台服务器都会自动获得允许，不管地址是什么。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The address range of the whole VPC",
+      "整个 VPC 的地址范围"
+     ],
+     [
+      "It would work, but every other resource in the VPC could also connect.",
+      "可以连通，但 VPC 中的其他所有资源也能连接。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The current IP address of each web server",
+      "每台 Web 服务器当前的 IP 地址"
+     ],
+     [
+      "The list would be wrong as soon as the group adds or replaces a server.",
+      "只要 Auto Scaling 组增加或替换服务器，列表就会失效。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The security group of the database itself",
+      "数据库自己的安全组"
+     ],
+     [
+      "This allows only resources that carry the database's group, and the web servers do not.",
+      "这只允许带有数据库安全组的资源，而 Web 服务器并没有。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "vpc-q6",
+   "lesson": "vpc-2",
+   "domain": "secure",
+   "exam": 0,
+   "level": 3,
+   "q": [
+    "Private servers download files from an outside HTTPS site through a NAT gateway. After a custom NACL is added to their subnet, the downloads hang. The NACL allows outbound 443 to anywhere and inbound 443 from anywhere. Which rule is missing?",
+    "私有服务器通过 NAT 网关从外部 HTTPS 网站下载文件。给它们的子网添加自定义 NACL 后，下载卡住了。该 NACL 允许到任何地址的出站 443 和来自任何地址的入站 443。缺少哪条规则？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Inbound TCP 1024–65535 from anywhere",
+      "来自任何地址的入站 TCP 1024–65535"
+     ],
+     [
+      "The servers start the connection, so the replies come in to their ephemeral ports.",
+      "连接由服务器发起，所以回复进入的是它们的临时端口。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Outbound TCP 1024–65535 to anywhere",
+      "到任何地址的出站 TCP 1024–65535"
+     ],
+     [
+      "That rule serves replies to clients that call these servers. Here the servers are the clients.",
+      "这条规则用于回复访问这些服务器的客户端，而这里服务器才是客户端。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Inbound TCP 443 from the NAT gateway only",
+      "仅来自 NAT 网关的入站 TCP 443"
+     ],
+     [
+      "Inbound 443 is already allowed. The replies are addressed to an ephemeral port, not to 443.",
+      "入站 443 已经允许，而回复发往的是临时端口，不是 443。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Outbound TCP 80 to anywhere",
+      "到任何地址的出站 TCP 80"
+     ],
+     [
+      "The site uses HTTPS on port 443, and that request is already allowed out.",
+      "该网站使用 443 端口的 HTTPS，请求已经可以出站。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "vpc-q7",
+   "lesson": "vpc-2",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "One address range is flooding a public web server with requests. The subnet's NACL has rule 100, which allows inbound 443 from anywhere. How can the range be blocked while everyone else keeps access?",
+    "某个地址范围正在向一台公有 Web 服务器发送大量请求。该子网的 NACL 有一条 100 号规则，允许来自任何地址的入站 443。如何屏蔽该范围，同时让其他人继续访问？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Add NACL rule 90, which denies the range.",
+      "添加 90 号 NACL 规则，拒绝该范围。"
+     ],
+     [
+      "The lowest number is checked first, so the deny matches before rule 100 can allow the traffic.",
+      "编号最小的先检查，所以拒绝规则会先于 100 号规则匹配。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add NACL rule 200, which denies the range.",
+      "添加 200 号 NACL 规则，拒绝该范围。"
+     ],
+     [
+      "Rule 100 matches first and allows the traffic, so rule 200 is never reached.",
+      "100 号规则先匹配并放行流量，200 号规则永远不会执行。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add a security group rule that denies the range.",
+      "添加拒绝该范围的安全组规则。"
+     ],
+     [
+      "Security groups have no deny rules, so this rule cannot be created.",
+      "安全组没有拒绝规则，只能写允许规则。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Remove the range from the security group's outbound rules.",
+      "从安全组的出站规则中移除该范围。"
+     ],
+     [
+      "The requests come inbound, and replies to allowed requests pass whatever the outbound rules say.",
+      "请求是入站流量，而已允许请求的回复不受出站规则影响。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "vpc-q8",
+   "lesson": "vpc-2",
+   "domain": "secure",
+   "exam": 0,
+   "level": 3,
+   "q": [
+    "A web server's security group has one inbound rule, 443 from anywhere, and all of its outbound rules were deleted. The NACL allows all traffic. Which two statements are true? (Choose two.)",
+    "某 Web 服务器的安全组只有一条入站规则：允许来自任何地址的 443；所有出站规则都已删除。NACL 允许所有流量。下列哪两项正确？（选择两项。）"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Visitors can still load pages from the server.",
+      "访客仍然可以加载该服务器的页面。"
+     ],
+     [
+      "The security group is stateful, so replies to allowed requests leave without an outbound rule.",
+      "安全组是有状态的，已允许请求的回复不需要出站规则就能离开。"
+     ]
+    ],
+    [
+     1,
+     [
+      "The server can no longer download updates from the internet.",
+      "该服务器无法再从互联网下载更新。"
+     ],
+     [
+      "The server starts that connection itself, which needs an outbound rule.",
+      "这个连接由服务器自己发起，需要出站规则。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Visitors' requests arrive, but the replies are dropped.",
+      "访客的请求能到达，但回复会被丢弃。"
+     ],
+     [
+      "That happens with a stateless NACL that lacks a reply rule, not with a security group.",
+      "这种情况出现在缺少回复规则的无状态 NACL 上，而不是安全组。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The server can still call other AWS services over HTTPS.",
+      "该服务器仍然可以通过 HTTPS 调用其他 AWS 服务。"
+     ],
+     [
+      "Those calls are also started by the server, so without an outbound rule they fail.",
+      "这些调用同样由服务器发起，没有出站规则就会失败。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The NACL now decides which outbound connections are allowed.",
+      "现在由 NACL 决定允许哪些出站连接。"
+     ],
+     [
+      "Traffic must pass both firewalls. An open NACL cannot replace the missing security group rule.",
+      "流量必须通过两道防火墙，开放的 NACL 不能代替缺少的安全组规则。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "vpc-q9",
+   "lesson": "vpc-3",
+   "domain": "cost",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "Instances in private subnets process video files and move 50 TB a month to and from S3 in the same Region. Most of the network bill is NAT gateway data processing. What reduces it most?",
+    "私有子网中的实例处理视频文件，每月与同一区域的 S3 之间传输 50 TB。网络费用大部分是 NAT 网关的数据处理费。怎样降低得最多？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "A gateway endpoint for S3",
+      "S3 的网关终端节点"
+     ],
+     [
+      "It is free, and S3 traffic no longer passes through the NAT gateway.",
+      "它是免费的，而且 S3 流量不再经过 NAT 网关。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An interface endpoint for S3",
+      "S3 的接口终端节点"
+     ],
+     [
+      "It avoids the NAT gateway but charges per hour and per GB, so it costs more than the free option.",
+      "它能绕开 NAT 网关，但按小时和每 GB 收费，比免费方案贵。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A NAT gateway in each AZ",
+      "每个可用区一个 NAT 网关"
+     ],
+     [
+      "The traffic would still be billed per GB by the NAT gateways.",
+      "流量仍然会被 NAT 网关按每 GB 收费。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A second route table for S3 traffic",
+      "为 S3 流量使用第二张路由表"
+     ],
+     [
+      "A route table alone is not a path. The traffic would still need an endpoint or the NAT gateway.",
+      "仅有路由表并不是路径，流量仍然需要终端节点或 NAT 网关。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "vpc-q10",
+   "lesson": "vpc-3",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A company's data center is linked to a VPC by Direct Connect. Its backup servers must write to S3 over this link, using private IP addresses only. The VPC already has a gateway endpoint for S3. What should be added?",
+    "某公司的数据中心通过 Direct Connect 连接到一个 VPC。备份服务器必须只用私有 IP 地址、通过这条线路写入 S3。该 VPC 已有 S3 的网关终端节点。应该添加什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "An interface endpoint for S3 in the VPC",
+      "在该 VPC 中添加 S3 的接口终端节点"
+     ],
+     [
+      "It has private IP addresses that the data center can reach over Direct Connect.",
+      "它有私有 IP 地址，数据中心可以通过 Direct Connect 访问。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A route to the gateway endpoint in the data center",
+      "在数据中心添加通往网关终端节点的路由"
+     ],
+     [
+      "A gateway endpoint serves only traffic that starts inside its VPC and has no address to route to.",
+      "网关终端节点只服务于从该 VPC 内部发起的流量，也没有可供路由的地址。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A NAT gateway in a public subnet of the VPC",
+      "在该 VPC 的公有子网中添加 NAT 网关"
+     ],
+     [
+      "This would send the traffic to S3's public addresses instead of keeping it private.",
+      "这会把流量发往 S3 的公有地址，而不是保持私有。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A second gateway endpoint for the data center's address range",
+      "为数据中心的地址范围添加第二个网关终端节点"
+     ],
+     [
+      "Gateway endpoints are entries in the VPC's route tables, so no number of them serves the data center.",
+      "网关终端节点是 VPC 路由表中的记录，添加多少个都无法服务于数据中心。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "vpc-q11",
+   "lesson": "vpc-3",
+   "domain": "secure",
+   "exam": 0,
+   "level": 3,
+   "q": [
+    "Servers in private subnets have no internet route. An engineer creates an interface endpoint for Secrets Manager with private DNS. The service name resolves to a private IP address, but the calls time out. The servers' security group allows all outbound traffic. What is the most likely cause?",
+    "私有子网中的服务器没有互联网路由。工程师为 Secrets Manager 创建了启用私有 DNS 的接口终端节点。服务域名能解析到私有 IP 地址，但调用超时。服务器的安全组允许所有出站流量。最可能的原因是什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "The endpoint's security group does not allow inbound 443 from the servers.",
+      "终端节点的安全组没有允许来自服务器的入站 443。"
+     ],
+     [
+      "An interface endpoint is a network interface with its own security group, which must accept the calls.",
+      "接口终端节点是带有自己安全组的网络接口，该安全组必须接受这些调用。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The route table has no entry that points to the endpoint.",
+      "路由表中没有指向该终端节点的记录。"
+     ],
+     [
+      "Only gateway endpoints use a route. This endpoint is reached through the `local` route.",
+      "只有网关终端节点使用路由，这个终端节点通过 `local` 路由就能到达。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The servers' role does not allow reading the secret.",
+      "服务器的角色不允许读取该机密。"
+     ],
+     [
+      "A missing permission gives a quick \"access denied\" answer, not a timeout.",
+      "缺少权限会很快返回“访问被拒绝”，而不是超时。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The endpoint needs a NAT gateway to reach Secrets Manager.",
+      "该终端节点需要 NAT 网关才能到达 Secrets Manager。"
+     ],
+     [
+      "An endpoint is a private path to the service and works without any internet access.",
+      "终端节点就是通往该服务的专用路径，不需要任何互联网访问。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "vpc-q12",
+   "lesson": "vpc-3",
+   "domain": "secure",
+   "exam": 0,
+   "level": 3,
+   "q": [
+    "A bucket policy allows reads only from the company's public IP range, using `aws:SourceIp`. Servers in a VPC used to pass through a NAT gateway whose address is in that range. After a gateway endpoint for S3 was added, their reads are denied. What should be changed?",
+    "某存储桶策略使用 `aws:SourceIp`，只允许来自公司公有 IP 范围的读取。VPC 中的服务器以前经过地址在该范围内的 NAT 网关。添加 S3 网关终端节点后，它们的读取被拒绝。应该改什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Allow requests from the endpoint's ID with `aws:SourceVpce`.",
+      "用 `aws:SourceVpce` 允许来自该终端节点 ID 的请求。"
+     ],
+     [
+      "Traffic through an endpoint has no public source address, so the policy must identify the endpoint.",
+      "经过终端节点的流量没有公有源地址，策略必须识别终端节点。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add the VPC's private address range to `aws:SourceIp`.",
+      "把该 VPC 的私有地址范围加入 `aws:SourceIp`。"
+     ],
+     [
+      "That key matches public addresses only and is not filled in for requests through an endpoint.",
+      "该条件键只匹配公有地址，经过终端节点的请求也不会带有它。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add the bucket's name to the route table of the servers.",
+      "把存储桶名称加入服务器的路由表。"
+     ],
+     [
+      "Routes hold address ranges. The traffic already reaches S3, which refuses it because of the policy.",
+      "路由表存放的是地址范围。流量已经到达 S3，是策略拒绝了它。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Allow the endpoint in the security group of the bucket.",
+      "在存储桶的安全组中允许该终端节点。"
+     ],
+     [
+      "A bucket has no security group. Access is controlled by policies.",
+      "存储桶没有安全组，访问由策略控制。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "vpc-q13",
+   "lesson": "vpc-4",
+   "domain": "cost",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "VPC A is peered with VPC B, and B with VPC C. A server in A must now reach a database in C. No other VPCs will be added. What is the most cost-effective solution?",
+    "VPC A 与 VPC B 建立了对等连接，B 与 VPC C 也建立了对等连接。现在 A 中的服务器需要访问 C 中的数据库。以后不会再增加 VPC。哪种方案最具成本效益？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Create a peering connection between A and C, and add routes on both sides.",
+      "在 A 和 C 之间建立对等连接，并在两边添加路由。"
+     ],
+     [
+      "Peering has no hourly charge, and three connections are easy to manage.",
+      "对等连接没有按小时的费用，三个连接也很容易管理。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add a route in A that sends C's address range to the peering connection with B.",
+      "在 A 中添加路由，把 C 的地址范围指向与 B 的对等连接。"
+     ],
+     [
+      "Peering is not transitive, so B drops traffic that is meant for C.",
+      "对等连接不可传递，B 不会转发发往 C 的流量。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Attach the three VPCs to a Transit Gateway, and remove the peering connections.",
+      "把三个 VPC 连接到 Transit Gateway，并移除对等连接。"
+     ],
+     [
+      "It works, but it charges for each attachment and each GB, which three VPCs do not justify.",
+      "可以实现，但它按连接和每 GB 收费，只有三个 VPC 时不值得。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Create a NAT gateway in B that forwards the traffic from A to C.",
+      "在 B 中创建 NAT 网关，把流量从 A 转发到 C。"
+     ],
+     [
+      "Traffic that arrives over peering cannot use a NAT gateway in the other VPC.",
+      "经对等连接到达的流量不能使用对方 VPC 中的 NAT 网关。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "vpc-q14",
+   "lesson": "vpc-4",
+   "domain": "performance",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A company has 25 VPCs in one Region and adds one each month. All must reach each other and the head office, which has a VPN to AWS. Which design scales with the least operational overhead?",
+    "某公司在一个区域中有 25 个 VPC，每月新增一个。它们都要互相访问，也要访问通过 VPN 连接到 AWS 的总部。哪种设计能以最少的运维工作扩展？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Attach the VPCs and the VPN to a Transit Gateway.",
+      "把各 VPC 和 VPN 连接到 Transit Gateway。"
+     ],
+     [
+      "Each new VPC needs one attachment, and the hub routes between all of them and the office.",
+      "每个新 VPC 只需一个连接，中心枢纽负责它们与总部之间的路由。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Peer every VPC with every other VPC, and add a VPN to each.",
+      "让所有 VPC 两两建立对等连接，并各自添加 VPN。"
+     ],
+     [
+      "This already needs 300 peering connections and 25 VPNs, and grows with every VPC.",
+      "这已经需要 300 个对等连接和 25 个 VPN，而且会随 VPC 增加。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Peer all VPCs with one central VPC that holds the VPN.",
+      "让所有 VPC 与一个持有 VPN 的中央 VPC 建立对等连接。"
+     ],
+     [
+      "Peering is not transitive, so the VPCs could not reach each other or the VPN through the center.",
+      "对等连接不可传递，各 VPC 无法通过中央 VPC 互访或使用 VPN。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Create a PrivateLink endpoint service in every VPC for the others.",
+      "在每个 VPC 中为其他 VPC 创建 PrivateLink 终端节点服务。"
+     ],
+     [
+      "PrivateLink exposes single services in one direction. It does not give general network access.",
+      "PrivateLink 只单向开放单项服务，不提供通用的网络访问。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "vpc-q15",
+   "lesson": "vpc-4",
+   "domain": "secure",
+   "exam": 0,
+   "level": 3,
+   "q": [
+    "Two companies have merged. Both have a VPC with the range 10.0.0.0/16. Applications in the first VPC must call one pricing API in the second. The networks cannot be renumbered. Which connection works?",
+    "两家公司合并了，双方的 VPC 都使用 10.0.0.0/16。第一个 VPC 中的应用需要调用第二个 VPC 中的一个定价 API。网络地址无法重新规划。哪种连接方式可行？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "A PrivateLink endpoint service for the API, with an endpoint in the first VPC",
+      "为该 API 建立 PrivateLink 终端节点服务，并在第一个 VPC 中创建终端节点"
+     ],
+     [
+      "The applications call a local private address, so the overlapping ranges never meet.",
+      "应用调用的是本地私有地址，重叠的地址范围不会冲突。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A VPC peering connection with specific routes to the API's address",
+      "VPC 对等连接，并设置通往该 API 地址的具体路由"
+     ],
+     [
+      "Peering cannot be created between VPCs whose address ranges overlap.",
+      "地址范围重叠的 VPC 之间无法建立对等连接。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A Transit Gateway that has separate route tables for the two VPCs",
+      "Transit Gateway，为两个 VPC 使用不同的路由表"
+     ],
+     [
+      "Separate tables do not help. The API's address looks like a local address in the first VPC.",
+      "分开路由表也没有用，该 API 的地址在第一个 VPC 中看起来就是本地地址。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Subnets of the second VPC, shared with the first company through AWS RAM",
+      "通过 AWS RAM 把第二个 VPC 的子网共享给第一家公司"
+     ],
+     [
+      "Sharing lets an account launch resources there. It does not connect the applications' existing VPC.",
+      "共享只是让账户能在其中启动资源，并不会连通应用现有的 VPC。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "vpc-q16",
+   "lesson": "vpc-5",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A web application has an internet-facing Application Load Balancer, EC2 application servers that download patches, a zonal NAT gateway and an RDS database. Which two belong in public subnets? (Choose two.)",
+    "某 Web 应用包括面向互联网的 Application Load Balancer、需要下载补丁的 EC2 应用服务器、可用区级 NAT 网关和 RDS 数据库。哪两个应放在公有子网？（选择两项。）"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "The load balancer",
+      "负载均衡器"
+     ],
+     [
+      "Visitors connect to it from the internet, so its subnets need a route to the internet gateway.",
+      "访客从互联网连接它，所以它的子网需要通往互联网网关的路由。"
+     ]
+    ],
+    [
+     1,
+     [
+      "The NAT gateway",
+      "NAT 网关"
+     ],
+     [
+      "It must reach the internet gateway itself in order to pass traffic on for the private servers.",
+      "它自己必须能到达互联网网关，才能替私有服务器转发流量。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The application servers",
+      "应用服务器"
+     ],
+     [
+      "They receive traffic from the load balancer and download patches through NAT, so they stay private.",
+      "它们从负载均衡器接收流量，通过 NAT 下载补丁，所以应保持私有。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The RDS database",
+      "RDS 数据库"
+     ],
+     [
+      "Only the application servers need it. A public subnet would add exposure without any benefit.",
+      "只有应用服务器需要访问它，放在公有子网只会增加暴露风险。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The security groups",
+      "安全组"
+     ],
+     [
+      "A security group belongs to the VPC and is attached to network interfaces, not placed in a subnet.",
+      "安全组属于 VPC 并附加到网络接口，不放在子网中。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "vpc-q17",
+   "lesson": "vpc-5",
+   "domain": "performance",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A subnet must hold 20 instances, each with one private IP address. The team wants the smallest subnet that fits. Which size should it choose?",
+    "某子网需要容纳 20 个实例，每个实例一个私有 IP 地址。团队想用能容纳它们的最小子网。应该选择哪种大小？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "/27",
+      "/27"
+     ],
+     [
+      "It has 32 addresses. AWS keeps 5, which leaves 27 for the instances.",
+      "它有 32 个地址，AWS 保留 5 个，剩下 27 个可供实例使用。"
+     ]
+    ],
+    [
+     0,
+     [
+      "/28",
+      "/28"
+     ],
+     [
+      "It has 16 addresses, and only 11 of them are usable.",
+      "它有 16 个地址，其中只有 11 个可用。"
+     ]
+    ],
+    [
+     0,
+     [
+      "/26",
+      "/26"
+     ],
+     [
+      "It fits, with 59 usable addresses, but a smaller size is enough.",
+      "它有 59 个可用地址，能容纳，但更小的子网就够了。"
+     ]
+    ],
+    [
+     0,
+     [
+      "/29",
+      "/29"
+     ],
+     [
+      "A VPC does not allow subnets smaller than a /28.",
+      "VPC 不允许比 /28 更小的子网。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "vpc-q18",
+   "lesson": "vpc-5",
+   "domain": "secure",
+   "exam": 0,
+   "level": 1,
+   "q": [
+    "Which component lets IPv6 instances start connections to the internet but blocks connections that start on the internet?",
+    "哪个组件允许 IPv6 实例向互联网发起连接，但阻止从互联网发起的连接？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "An egress-only internet gateway",
+      "仅出口互联网网关"
+     ],
+     [
+      "It is made for outbound-only IPv6 traffic and remembers connections so that replies return.",
+      "它专为只出站的 IPv6 流量设计，会记住连接，让回复能够返回。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An internet gateway",
+      "互联网网关"
+     ],
+     [
+      "It is two-way, so connections from the internet can also come in.",
+      "它是双向的，来自互联网的连接也能进入。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A gateway endpoint",
+      "网关终端节点"
+     ],
+     [
+      "It gives a private path to S3 or DynamoDB, not to the internet.",
+      "它提供通往 S3 或 DynamoDB 的专用路径，不通往互联网。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A virtual private gateway",
+      "虚拟专用网关"
+     ],
+     [
+      "It is the VPC's side of a VPN or Direct Connect link, not a path to the internet.",
+      "它是 VPN 或 Direct Connect 在 VPC 一侧的端点，不是通往互联网的路径。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "vpc-q19",
+   "lesson": "vpc-5",
+   "domain": "secure",
+   "exam": 0,
+   "level": 3,
+   "q": [
+    "Users cannot open a web server. The flow log of its network interface shows ACCEPT for the inbound requests on port 443 and REJECT for the outbound replies to high ports. What should the engineer correct?",
+    "用户无法打开某 Web 服务器。其网络接口的流日志显示：443 端口的入站请求为 ACCEPT，发往高位端口的出站回复为 REJECT。工程师应该改正什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "The outbound rules of the subnet's NACL",
+      "子网 NACL 的出站规则"
+     ],
+     [
+      "The NACL is stateless and needs an outbound rule for replies to ephemeral ports.",
+      "NACL 是无状态的，需要一条出站规则放行发往临时端口的回复。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The outbound rules of the server's security group",
+      "服务器安全组的出站规则"
+     ],
+     [
+      "The security group is stateful, so replies to accepted requests always pass it.",
+      "安全组是有状态的，已接受请求的回复总能通过。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The inbound rules of the server's security group",
+      "服务器安全组的入站规则"
+     ],
+     [
+      "The requests were accepted, so the inbound rules already work.",
+      "请求已被接受，说明入站规则没有问题。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The subnet's route to the internet gateway",
+      "子网通往互联网网关的路由"
+     ],
+     [
+      "A missing route does not produce a REJECT. That entry means that a firewall refused the traffic.",
+      "缺少路由不会产生 REJECT，这条记录表示流量被防火墙拒绝。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "vpc-q20",
+   "lesson": "vpc-5",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "Engineers reach private Linux servers through a bastion host with SSH keys. Auditors want no open inbound ports, access controlled by IAM, and a record of the commands in each session. What should replace the bastion host with the least effort?",
+    "工程师使用 SSH 密钥通过堡垒机连接私有 Linux 服务器。审计人员要求没有开放的入站端口、由 IAM 控制访问，并记录每次会话的命令。用什么代替堡垒机最省力？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Systems Manager Session Manager",
+      "Systems Manager Session Manager"
+     ],
+     [
+      "It needs no inbound port, uses IAM permissions, and can write session output to S3 or CloudWatch Logs.",
+      "它不需要入站端口，使用 IAM 权限，并可把会话输出写入 S3 或 CloudWatch Logs。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A bastion host in a private subnet behind a VPN",
+      "位于 VPN 之后的私有子网中的堡垒机"
+     ],
+     [
+      "It still needs SSH ports and keys, and the team must build the command record itself.",
+      "它仍然需要 SSH 端口和密钥，团队还必须自行搭建命令记录。"
+     ]
+    ],
+    [
+     0,
+     [
+      "VPC Flow Logs together with the bastion host",
+      "VPC 流日志与堡垒机配合使用"
+     ],
+     [
+      "Flow logs show connections, not commands, and the SSH port stays open.",
+      "流日志显示的是连接而不是命令，SSH 端口也仍然开放。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A security group that allows SSH from the office only",
+      "只允许来自办公室的 SSH 的安全组"
+     ],
+     [
+      "It narrows the source, but an inbound port and SSH keys are still in use.",
+      "它缩小了来源范围，但仍在使用入站端口和 SSH 密钥。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "vpc-e1-1",
+   "lesson": "vpc-2",
+   "domain": "secure",
+   "exam": 1,
+   "level": 3,
+   "q": [
+    "An analytics company runs a fleet of EC2 workers in VPC A. The fleet scales between 5 and 200 instances during the day. The workers must reach a PostgreSQL database in VPC B, which is peered with VPC A in the same Region. Many unrelated applications also run in VPC A, and they must not be able to connect to the database. Which change to the database's security group meets these requirements?",
+    "一家分析公司在 VPC A 中运行一组 EC2 工作节点，数量在一天内从 5 台到 200 台不等。工作节点需要访问 VPC B 中的 PostgreSQL 数据库，VPC B 与 VPC A 在同一区域并已建立对等连接。VPC A 中还运行着许多无关的应用，它们不得连接该数据库。对数据库安全组做哪项更改可以满足这些要求？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Allow port 5432 from the security group that the workers use in VPC A.",
+      "允许来自 VPC A 中工作节点所用安全组的 5432 端口。"
+     ],
+     [
+      "Over peering in the same Region, a rule can name the peer's security group, so it follows the fleet as it scales.",
+      "同一区域的对等连接中，规则可以引用对方的安全组，因此能随工作节点的增减自动适用。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Allow port 5432 from the whole address range of VPC A, and deny the other applications.",
+      "允许来自 VPC A 整个地址范围的 5432 端口，并拒绝其他应用。"
+     ],
+     [
+      "Security groups have no deny rules, so the unrelated applications would also be allowed.",
+      "安全组没有拒绝规则，因此无关的应用也会获得允许。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Allow port 5432 from the private IP addresses of the workers, updated once a day.",
+      "允许来自工作节点私有 IP 地址的 5432 端口，每天更新一次。"
+     ],
+     [
+      "The fleet changes during the day, so new workers would be refused until the next update.",
+      "工作节点在一天内不断变化，新节点在下次更新之前会被拒绝。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Allow port 5432 from the ID of the peering connection between the two VPCs.",
+      "允许来自两个 VPC 之间对等连接 ID 的 5432 端口。"
+     ],
+     [
+      "A peering connection can't be the source of a security group rule. It is only a route target.",
+      "对等连接不能作为安全组规则的来源，它只能是路由的目标。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "vpc-e1-2",
+   "lesson": "vpc-3",
+   "domain": "secure",
+   "exam": 1,
+   "level": 2,
+   "q": [
+    "A fintech company offers a fraud-scoring service that runs in its own VPC. About 300 customers want to call it from their own AWS accounts without using the internet. Customers must not gain any network access to the company's other systems, and the company does not control which address ranges the customers use. Which solution meets these requirements?",
+    "一家金融科技公司在自己的 VPC 中运行欺诈评分服务。约 300 位客户希望不经过互联网，从各自的 AWS 账户调用它。客户不得获得对该公司其他系统的任何网络访问，而且公司无法控制客户使用的地址范围。哪种方案满足这些要求？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Put the service behind a Network Load Balancer, and publish it as a PrivateLink endpoint service.",
+      "把服务放在 Network Load Balancer 后面，并作为 PrivateLink 终端节点服务发布。"
+     ],
+     [
+      "Each customer creates an endpoint in its own VPC and can reach only this service, whatever its address range.",
+      "每位客户在自己的 VPC 中创建终端节点，不管地址范围是什么，都只能访问这一项服务。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Create a VPC peering connection to each customer, and limit access with security groups.",
+      "与每位客户建立 VPC 对等连接，并用安全组限制访问。"
+     ],
+     [
+      "Peering fails when ranges overlap, and it opens a network route between the VPCs for 300 connections.",
+      "地址重叠时无法建立对等连接，而且 300 个连接会在 VPC 之间打开网络路由。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Share a Transit Gateway with all customers, and give each of them a separate route table.",
+      "与所有客户共享一个 Transit Gateway，并为每位客户使用单独的路由表。"
+     ],
+     [
+      "It routes whole networks, so overlapping customer ranges conflict and access is wider than one service.",
+      "它路由的是整个网络，客户地址重叠会冲突，访问范围也超出一项服务。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Put the service behind a public Application Load Balancer, and allow only the customers' IP addresses.",
+      "把服务放在公有 Application Load Balancer 后面，只允许客户的 IP 地址。"
+     ],
+     [
+      "The traffic would use the service's public addresses, and customers require a private path.",
+      "流量会使用该服务的公有地址，而客户要求专用路径。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "vpc-e1-3",
+   "lesson": "vpc-5",
+   "domain": "secure",
+   "exam": 1,
+   "level": 3,
+   "q": [
+    "A government agency runs Linux servers in private subnets. The VPC has no internet gateway and no NAT gateway, and this must not change. Administrators need interactive shell access through Systems Manager Session Manager. A current agent is already installed on every server. Which two steps are required? (Choose two.)",
+    "某政府机构在私有子网中运行 Linux 服务器。该 VPC 没有互联网网关，也没有 NAT 网关，而且不得改变。管理员需要通过 Systems Manager Session Manager 获得交互式命令行访问。每台服务器都已安装最新的代理。需要哪两个步骤？（选择两项。）"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Create interface endpoints for Systems Manager and its session messages service.",
+      "为 Systems Manager 及其会话消息服务创建接口终端节点。"
+     ],
+     [
+      "Without internet access, the agent needs the `ssm` and `ssmmessages` endpoints to reach the service.",
+      "没有互联网访问时，代理需要 `ssm` 和 `ssmmessages` 终端节点才能到达该服务。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Attach an instance role that allows the agent to communicate with Systems Manager.",
+      "附加允许代理与 Systems Manager 通信的实例角色。"
+     ],
+     [
+      "The agent signs its calls with the role's credentials, so the servers cannot register without permission.",
+      "代理用角色的凭证为调用签名，没有权限的服务器无法注册。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Create a gateway endpoint for Systems Manager, and add it to the route tables.",
+      "为 Systems Manager 创建网关终端节点，并加入路由表。"
+     ],
+     [
+      "Gateway endpoints exist only for S3 and DynamoDB.",
+      "只有 S3 和 DynamoDB 才有网关终端节点，Systems Manager 没有。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Allow inbound port 22 on the servers from the address range of the endpoints.",
+      "在服务器上允许来自终端节点地址范围的入站 22 端口。"
+     ],
+     [
+      "Session Manager does not use SSH ports. The agent starts the connection outward.",
+      "Session Manager 不使用 SSH 端口，连接由代理向外发起。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Store an SSH key pair for each administrator in Systems Manager Parameter Store.",
+      "在 Systems Manager Parameter Store 中为每位管理员存放一个 SSH 密钥对。"
+     ],
+     [
+      "Access is controlled by IAM permissions, so no SSH keys are needed.",
+      "访问由 IAM 权限控制，不需要任何 SSH 密钥。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "vpc-e1-4",
+   "lesson": "vpc-1",
+   "domain": "performance",
+   "exam": 1,
+   "level": 2,
+   "q": [
+    "A genomics startup routes the internet traffic of its private subnets through one EC2 instance that acts as a NAT instance. When hundreds of servers download reference data from public research sites, throughput drops to the network limit of this instance and downloads take hours. The startup wants higher throughput that adjusts to demand, without managing servers. What should it do?",
+    "一家基因组学初创公司让私有子网的互联网流量经过一台充当 NAT 实例的 EC2 实例。当数百台服务器从公开的研究网站下载参考数据时，吞吐量会被这台实例的网络上限卡住，下载需要几个小时。公司希望获得能随需求调整的更高吞吐量，并且不用管理服务器。应该怎么做？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Replace the NAT instance with a NAT gateway, and update the private route tables.",
+      "用 NAT 网关替换 NAT 实例，并更新私有路由表。"
+     ],
+     [
+      "A NAT gateway is managed by AWS and scales its bandwidth automatically with the traffic.",
+      "NAT 网关由 AWS 托管，带宽会随流量自动扩展。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move the NAT instance to a larger instance type that has enhanced networking support.",
+      "把 NAT 实例换成支持增强联网的更大实例类型。"
+     ],
+     [
+      "It raises the limit, but capacity is still fixed and the startup still manages a server.",
+      "这能提高上限，但容量仍然固定，公司也仍要管理服务器。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Create interface endpoints in the private subnets for the public research sites.",
+      "在私有子网中为这些公开的研究网站创建接口终端节点。"
+     ],
+     [
+      "Interface endpoints reach AWS services and PrivateLink services, not ordinary public websites.",
+      "接口终端节点用于访问 AWS 服务和 PrivateLink 服务，不能访问普通的公开网站。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add a second NAT instance, and put both of them behind a Network Load Balancer.",
+      "再添加一台 NAT 实例，并把两台都放在 Network Load Balancer 后面。"
+     ],
+     [
+      "This adds servers to manage, and a Network Load Balancer is not a target for general outbound routing.",
+      "这会增加需要管理的服务器，而且 Network Load Balancer 不能作为一般出站路由的目标。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "vpc-e1-5",
+   "lesson": "vpc-3",
+   "domain": "cost",
+   "exam": 1,
+   "level": 2,
+   "q": [
+    "A mobile game backend runs on ECS tasks in private subnets. The tasks read and write several terabytes of player data in DynamoDB each day, in the same Region. They also call a payment provider on the internet a few times a minute. The monthly bill shows a high NAT gateway data processing charge. Which change is the most cost-effective?",
+    "某手机游戏后端以 ECS 任务的形式运行在私有子网中。这些任务每天在同一区域的 DynamoDB 中读写数 TB 的玩家数据，每分钟还会调用几次互联网上的支付服务商。月度账单显示 NAT 网关的数据处理费很高。哪项更改最具成本效益？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Add a gateway endpoint for DynamoDB to the private route tables, and keep the NAT gateway.",
+      "在私有路由表中加入 DynamoDB 的网关终端节点，并保留 NAT 网关。"
+     ],
+     [
+      "The heavy traffic takes the free endpoint, and only the small payment calls still use NAT.",
+      "大流量走免费的终端节点，只有少量支付调用仍使用 NAT。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add an interface endpoint for DynamoDB in each private subnet, and keep the NAT gateway.",
+      "在每个私有子网中加入 DynamoDB 的接口终端节点，并保留 NAT 网关。"
+     ],
+     [
+      "It removes the traffic from NAT but adds hourly and per-GB charges that the gateway endpoint does not have.",
+      "它能让流量不经过 NAT，但会产生网关终端节点所没有的按小时和每 GB 费用。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add a gateway endpoint for DynamoDB to the private route tables, and delete the NAT gateway.",
+      "在私有路由表中加入 DynamoDB 的网关终端节点，并删除 NAT 网关。"
+     ],
+     [
+      "Without the NAT gateway, the tasks can no longer reach the payment provider on the internet.",
+      "没有 NAT 网关，任务就无法访问互联网上的支付服务商。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move the tasks to public subnets, assign them public IP addresses, and delete the NAT gateway.",
+      "把任务移到公有子网，分配公有 IP 地址，并删除 NAT 网关。"
+     ],
+     [
+      "It exposes the backend to the internet and adds a charge for each public IPv4 address.",
+      "这会把后端暴露在互联网上，并为每个公有 IPv4 地址增加费用。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "vpc-e1-6",
+   "lesson": "vpc-1",
+   "domain": "resilient",
+   "exam": 1,
+   "level": 3,
+   "q": [
+    "An online ticket shop runs application servers in private subnets in three AZs. The team created a zonal NAT gateway in each AZ last year. During a recent outage of one AZ, the servers in all three AZs could not reach the external payment API, although the other two NAT gateways were healthy. What is the most likely fix?",
+    "一家网上售票商店在三个可用区的私有子网中运行应用服务器。团队去年在每个可用区各创建了一个可用区级 NAT 网关。最近一个可用区发生故障时，三个可用区的服务器都无法访问外部支付 API，而另外两个 NAT 网关是正常的。最可能的解决办法是什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Give each AZ's private subnet a route table that points to the NAT gateway in the same AZ.",
+      "让每个可用区的私有子网使用指向本可用区 NAT 网关的路由表。"
+     ],
+     [
+      "All subnets were most likely routed to the NAT gateway in the failed AZ, so the other two were not used.",
+      "很可能所有子网都指向故障可用区的 NAT 网关，另外两个并没有被使用。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add three default routes to the shared route table, one for each of the NAT gateways.",
+      "在共用的路由表中添加三条默认路由，每个 NAT 网关一条。"
+     ],
+     [
+      "A route table cannot hold several NAT gateways as targets for the same destination.",
+      "一张路由表不能为同一目的地设置多个 NAT 网关作为目标。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Associate an additional Elastic IP address with each of the healthy NAT gateways.",
+      "为每个正常的 NAT 网关再关联一个弹性 IP 地址。"
+     ],
+     [
+      "Extra addresses raise the number of connections, but no traffic was sent to these gateways.",
+      "额外的地址能增加连接数，但流量根本没有发往这些网关。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move the three NAT gateways into the private subnets, next to the application servers.",
+      "把三个 NAT 网关移到私有子网，与应用服务器放在一起。"
+     ],
+     [
+      "A zonal NAT gateway needs a public subnet with a route to the internet gateway to reach the internet.",
+      "可用区级 NAT 网关需要位于有互联网网关路由的公有子网，才能访问互联网。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "vpc-e2-1",
+   "lesson": "vpc-3",
+   "domain": "secure",
+   "exam": 2,
+   "level": 3,
+   "q": [
+    "A pharmaceutical company analyzes trial data on EC2 instances in a VPC without internet access. The instances use an S3 gateway endpoint to read and write the company's buckets. The security team fears that malware on an instance could use stolen credentials from another AWS account to copy data to a bucket in that account. Which control prevents this?",
+    "一家制药公司在没有互联网访问的 VPC 中用 EC2 实例分析试验数据。实例通过 S3 网关终端节点读写公司的存储桶。安全团队担心，实例上的恶意软件可能使用从另一个 AWS 账户窃取的凭证，把数据复制到那个账户的存储桶。哪项控制可以防止这种情况？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "An endpoint policy that allows access only to buckets in the company's accounts",
+      "只允许访问公司账户中存储桶的终端节点策略"
+     ],
+     [
+      "All S3 traffic must pass the endpoint, so its policy blocks other buckets whatever credentials are used.",
+      "所有 S3 流量都必须经过该终端节点，所以无论使用什么凭证，策略都会阻止访问其他存储桶。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A bucket policy on the company's buckets that allows only requests from the endpoint",
+      "公司存储桶上的存储桶策略，只允许来自该终端节点的请求"
+     ],
+     [
+      "It protects the company's own buckets but has no effect on a bucket in another account.",
+      "它保护公司自己的存储桶，但对其他账户的存储桶没有作用。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A security group rule on the instances that allows outbound HTTPS only to S3",
+      "实例上只允许到 S3 的出站 HTTPS 的安全组规则"
+     ],
+     [
+      "All buckets share the same S3 addresses, so the rule cannot tell one bucket from another.",
+      "所有存储桶共用相同的 S3 地址，该规则无法区分不同的存储桶。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An IAM policy on the instance role that denies writing to buckets outside the company",
+      "实例角色上拒绝写入公司外部存储桶的 IAM 策略"
+     ],
+     [
+      "The malware brings credentials from another account, so the instance role's policy is not evaluated.",
+      "恶意软件使用的是另一个账户的凭证，因此不会评估实例角色的策略。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "vpc-e2-2",
+   "lesson": "vpc-2",
+   "domain": "secure",
+   "exam": 2,
+   "level": 2,
+   "q": [
+    "A payment company has one VPC. Application teams manage the security groups of their own databases, which run in two dedicated database subnets. An auditor requires that traffic from the guest Wi-Fi network, 10.50.0.0/16, can never enter those subnets, even if a team opens a security group by mistake. That network reaches the VPC over a VPN. What should the network team do?",
+    "一家支付公司有一个 VPC。各应用团队自行管理其数据库的安全组，数据库运行在两个专用的数据库子网中。审计人员要求，来自访客 Wi-Fi 网络 10.50.0.0/16 的流量绝不能进入这些子网，即使某团队误开了安全组。该网络通过 VPN 到达 VPC。网络团队应该怎么做？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Add a low-numbered inbound deny for 10.50.0.0/16 to the NACL of the database subnets.",
+      "在数据库子网的 NACL 中添加一条针对 10.50.0.0/16 的低编号入站拒绝规则。"
+     ],
+     [
+      "The NACL applies to the whole subnet and can deny, so no security group setting can bypass it.",
+      "NACL 作用于整个子网并且可以拒绝，任何安全组设置都绕不过它。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add an inbound deny rule for 10.50.0.0/16 to a security group shared by all of the databases.",
+      "在所有数据库共用的安全组中添加针对 10.50.0.0/16 的入站拒绝规则。"
+     ],
+     [
+      "Security groups support only allow rules, so this rule cannot be created.",
+      "安全组只支持允许规则，无法创建这样的规则。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Remove the route to 10.50.0.0/16 from the route table of the public subnets.",
+      "从公有子网的路由表中移除通往 10.50.0.0/16 的路由。"
+     ],
+     [
+      "The databases are not in the public subnets, so this does not affect traffic that enters their subnets.",
+      "数据库不在公有子网中，这样做不影响进入其子网的流量。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Turn on VPC Flow Logs for the subnets, and alert on traffic from 10.50.0.0/16.",
+      "为这些子网启用 VPC 流日志，并对来自 10.50.0.0/16 的流量发出提醒。"
+     ],
+     [
+      "Flow logs only record the traffic. They report a connection after it has happened.",
+      "流日志只记录流量，连接发生之后才会报告。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "vpc-e2-3",
+   "lesson": "vpc-5",
+   "domain": "secure",
+   "exam": 2,
+   "level": 3,
+   "q": [
+    "A research network uses IPv6 for its EC2 instances, with addresses assigned by Amazon. The instances must send results to an IPv6 partner site on the internet. No connection that starts on the internet may reach them, even if someone later opens a security group by mistake. Which design meets these requirements?",
+    "一个研究网络的 EC2 实例使用由 Amazon 分配的 IPv6 地址。实例需要把结果发送到互联网上一个使用 IPv6 的合作方站点。任何从互联网发起的连接都不得到达这些实例，即使以后有人误开了安全组。哪种设计满足这些要求？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Route `::/0` from the instances' subnets to an egress-only internet gateway.",
+      "把实例子网的 `::/0` 路由到仅出口互联网网关。"
+     ],
+     [
+      "It lets outbound IPv6 connections and their replies pass, and blocks connections that start outside.",
+      "它放行出站 IPv6 连接及其回复，并阻止从外部发起的连接。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Route `::/0` to an internet gateway, and remove all inbound security group rules.",
+      "把 `::/0` 路由到互联网网关，并删除所有安全组入站规则。"
+     ],
+     [
+      "This depends on the security group alone, so one mistaken rule would expose the instances.",
+      "这完全依赖安全组，只要有一条错误规则，实例就会暴露。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Route `0.0.0.0/0` to a NAT gateway in a public subnet, and keep the IPv6 addresses.",
+      "把 `0.0.0.0/0` 路由到公有子网中的 NAT 网关，并保留 IPv6 地址。"
+     ],
+     [
+      "That route covers only IPv4 destinations, so traffic to the IPv6 site has no path.",
+      "这条路由只覆盖 IPv4 目的地，发往该 IPv6 站点的流量没有路径。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Route `::/0` to an internet gateway, and let a NACL deny all inbound IPv6 traffic.",
+      "把 `::/0` 路由到互联网网关，并用 NACL 拒绝所有入站 IPv6 流量。"
+     ],
+     [
+      "A NACL is stateless, so it would also drop the replies from the partner site.",
+      "NACL 是无状态的，因此也会丢弃合作方站点的回复。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "vpc-e2-4",
+   "lesson": "vpc-4",
+   "domain": "performance",
+   "exam": 2,
+   "level": 3,
+   "q": [
+    "A video company has an encoding cluster in one VPC and a storage cluster on EC2 in another VPC, in the same Region and account. Address ranges do not overlap. The clusters exchange many terabytes each hour, and the instances' own network bandwidth should be the only limit. No other VPCs are planned. Which connection gives the lowest latency and highest throughput?",
+    "一家视频公司在一个 VPC 中有编码集群，在同一区域、同一账户的另一个 VPC 中有基于 EC2 的存储集群。地址范围不重叠。两个集群每小时交换许多 TB 数据，唯一的限制应该是实例自身的网络带宽。没有增加其他 VPC 的计划。哪种连接方式延迟最低、吞吐量最高？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "A VPC peering connection with routes on both sides",
+      "VPC 对等连接，并在两边设置路由"
+     ],
+     [
+      "Traffic goes directly between the instances, with no extra hop and no bandwidth limit of its own.",
+      "流量在实例之间直接传输，没有额外一跳，本身也没有带宽上限。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A Transit Gateway with one attachment for each VPC",
+      "Transit Gateway，每个 VPC 一个连接"
+     ],
+     [
+      "It adds a hop and has a bandwidth limit per attachment, and two VPCs do not need a hub.",
+      "它增加一跳，每个连接也有带宽上限，而且两个 VPC 不需要中心枢纽。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A Site-to-Site VPN connection between the two VPCs",
+      "两个 VPC 之间的 Site-to-Site VPN 连接"
+     ],
+     [
+      "Each VPN tunnel is encrypted and has a low bandwidth limit compared with these data volumes.",
+      "VPN 隧道经过加密，与这样的数据量相比带宽上限很低。"
+     ]
+    ],
+    [
+     0,
+     [
+      "NAT gateways that connect the clusters over public addresses",
+      "通过公有地址连接两个集群的 NAT 网关"
+     ],
+     [
+      "The data would take a longer path with address translation, and be charged per GB.",
+      "数据要走更长的路径并经过地址转换，还会按每 GB 收费。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "vpc-e2-5",
+   "lesson": "vpc-1",
+   "domain": "cost",
+   "exam": 2,
+   "level": 2,
+   "q": [
+    "A software company copied its production network design to a test VPC, including a zonal NAT gateway in each of three AZs. Test servers download a few gigabytes of packages each week. The team accepts that tests stop for a day if an AZ fails, and it does not want to run its own servers for networking. Which change reduces the cost most?",
+    "一家软件公司把生产网络设计复制到了测试 VPC，包括三个可用区中各一个可用区级 NAT 网关。测试服务器每周下载几 GB 的软件包。团队可以接受某个可用区故障时测试中断一天，也不想自行运行网络用途的服务器。哪项更改最能降低成本？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Keep one NAT gateway, and route all of the private subnets to it.",
+      "保留一个 NAT 网关，让所有私有子网都指向它。"
+     ],
+     [
+      "It removes two hourly charges, and the small amount of traffic between AZs costs very little.",
+      "这省去了两份按小时的费用，少量跨可用区流量的费用很低。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Replace the three with one regional NAT gateway that is active in the same three AZs.",
+      "用一个在同样三个可用区中工作的区域级 NAT 网关替换这三个。"
+     ],
+     [
+      "A regional NAT gateway is billed for each AZ in which it is active, so the hourly cost stays about the same.",
+      "区域级 NAT 网关按其工作的每个可用区计费，按小时的费用基本不变。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add a gateway endpoint for S3 to the route table of each private subnet.",
+      "在每个私有子网的路由表中加入 S3 的网关终端节点。"
+     ],
+     [
+      "The cost here is mostly the hourly charge of three NAT gateways, which would all remain.",
+      "这里的费用主要是三个 NAT 网关的按小时费用，它们都会保留。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move the three NAT gateways to the private subnets, so that they need no public IP address.",
+      "把三个 NAT 网关移到私有子网，这样就不需要公有 IP 地址。"
+     ],
+     [
+      "The hourly charges remain, and the gateways could no longer reach the internet.",
+      "按小时的费用仍然存在，而且这些网关无法再访问互联网。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "vpc-e2-6",
+   "lesson": "vpc-3",
+   "domain": "resilient",
+   "exam": 2,
+   "level": 2,
+   "q": [
+    "An insurance company runs claim processing on servers in private subnets in three AZs, without internet access. The servers read messages from Amazon SQS through an interface endpoint. When one AZ failed, processing stopped in all three, although SQS itself was available. The endpoint had been created with a single subnet. What should the company change?",
+    "一家保险公司在三个可用区的私有子网中运行理赔处理服务器，没有互联网访问。服务器通过接口终端节点从 Amazon SQS 读取消息。一个可用区故障时，三个可用区的处理全部停止，而 SQS 本身是可用的。该终端节点创建时只选择了一个子网。公司应该改什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Add a subnet in each of the other two AZs to the existing endpoint.",
+      "把另外两个可用区中各一个子网加入现有终端节点。"
+     ],
+     [
+      "The endpoint then has a network interface in each AZ, so the loss of one AZ leaves two working.",
+      "这样终端节点在每个可用区都有网络接口，失去一个可用区时还有两个可用。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Replace the endpoint with a gateway endpoint in all of the route tables.",
+      "用网关终端节点替换它，并加入所有路由表。"
+     ],
+     [
+      "Gateway endpoints support only S3 and DynamoDB, not SQS.",
+      "网关终端节点只支持 S3 和 DynamoDB，不支持 SQS。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Create a second SQS queue, and let the servers read from both of them.",
+      "创建第二个 SQS 队列，让服务器同时从两个队列读取。"
+     ],
+     [
+      "SQS was available. The servers lost their only path to it, and a second queue uses the same path.",
+      "SQS 是可用的。服务器失去的是通往它的唯一路径，第二个队列也走同一条路径。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add an Auto Scaling policy that starts more servers when the queue grows.",
+      "添加 Auto Scaling 策略，在队列增长时启动更多服务器。"
+     ],
+     [
+      "New servers would use the same endpoint, so they could not reach SQS either.",
+      "新服务器会使用同一个终端节点，同样无法访问 SQS。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "vpc-e3-1",
+   "lesson": "vpc-4",
+   "domain": "secure",
+   "exam": 3,
+   "level": 3,
+   "q": [
+    "A travel company connects 14 production VPCs, 18 development VPCs and one shared services VPC to a single Transit Gateway. Every VPC currently reaches every other one. A new rule says that production and development must never communicate, but both must keep using the logging and directory servers in the shared services VPC. Which solution needs the least change?",
+    "一家旅游公司把 14 个生产 VPC、18 个开发 VPC 和一个共享服务 VPC 连接到同一个 Transit Gateway。目前所有 VPC 都可以互访。新规定要求生产和开发绝不能通信，但两者都要继续使用共享服务 VPC 中的日志和目录服务器。哪种方案改动最少？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Use separate Transit Gateway route tables for production, development and shared services.",
+      "为生产、开发和共享服务分别使用不同的 Transit Gateway 路由表。"
+     ],
+     [
+      "Production and development tables get only a route to shared services, so they have no path to each other.",
+      "生产和开发的路由表只有通往共享服务的路由，彼此之间没有路径。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Remove the Transit Gateway, and peer each VPC with the shared services VPC instead.",
+      "移除 Transit Gateway，改为让每个 VPC 与共享服务 VPC 建立对等连接。"
+     ],
+     [
+      "It separates the groups, but replacing the hub with 32 peering connections is a much larger change.",
+      "它能隔离两组，但用 32 个对等连接替换中心枢纽，改动大得多。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add NACL rules in all VPCs that deny the address ranges of the other environment.",
+      "在所有 VPC 中添加 NACL 规则，拒绝另一个环境的地址范围。"
+     ],
+     [
+      "It could work, but 32 VPCs need rules that must be updated each time a VPC is added.",
+      "这可以实现，但 32 个 VPC 都要添加规则，而且每次新增 VPC 都要更新。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Attach an SCP to the development accounts that denies network traffic to production.",
+      "在开发账户上附加拒绝通往生产环境的网络流量的 SCP。"
+     ],
+     [
+      "SCPs limit AWS API actions. They do not filter network traffic between VPCs.",
+      "SCP 限制的是 AWS API 操作，不会过滤 VPC 之间的网络流量。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "vpc-e3-2",
+   "lesson": "vpc-2",
+   "domain": "secure",
+   "exam": 3,
+   "level": 3,
+   "q": [
+    "A hospital adds custom NACLs to two subnets of one VPC. Application servers in 10.0.10.0/24 must query MySQL servers in 10.0.20.0/24 on port 3306. The application subnet's NACL allows outbound 3306 to 10.0.20.0/24. The database subnet's NACL allows inbound 3306 from 10.0.10.0/24. No other rules exist, and queries time out. Security groups are correct. Which two rules must be added? (Choose two.)",
+    "一家医院为同一 VPC 的两个子网添加了自定义 NACL。10.0.10.0/24 中的应用服务器需要在 3306 端口查询 10.0.20.0/24 中的 MySQL 服务器。应用子网的 NACL 允许到 10.0.20.0/24 的出站 3306。数据库子网的 NACL 允许来自 10.0.10.0/24 的入站 3306。没有其他规则，查询超时。安全组配置正确。必须添加哪两条规则？（选择两项。）"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Database subnet: outbound TCP 1024–65535 to 10.0.10.0/24",
+      "数据库子网：到 10.0.10.0/24 的出站 TCP 1024–65535"
+     ],
+     [
+      "The reply leaves the database subnet toward the application server's ephemeral port.",
+      "回复离开数据库子网，发往应用服务器的临时端口。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Application subnet: inbound TCP 1024–65535 from 10.0.20.0/24",
+      "应用子网：来自 10.0.20.0/24 的入站 TCP 1024–65535"
+     ],
+     [
+      "The same reply must also be allowed to enter the application subnet, because NACLs are stateless.",
+      "同一个回复还必须被允许进入应用子网，因为 NACL 是无状态的。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Database subnet: outbound TCP 3306 to 10.0.10.0/24",
+      "数据库子网：到 10.0.10.0/24 的出站 TCP 3306"
+     ],
+     [
+      "Port 3306 is the source port of the reply. Its destination is an ephemeral port.",
+      "3306 是回复的源端口，它的目的端口是临时端口。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Application subnet: inbound TCP 3306 from 10.0.20.0/24",
+      "应用子网：来自 10.0.20.0/24 的入站 TCP 3306"
+     ],
+     [
+      "The database does not start connections to port 3306 on the application servers.",
+      "数据库不会向应用服务器的 3306 端口发起连接。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Database subnet: inbound TCP 1024–65535 from 10.0.10.0/24",
+      "数据库子网：来自 10.0.10.0/24 的入站 TCP 1024–65535"
+     ],
+     [
+      "Requests enter on port 3306, which is already allowed. The high port is their source port.",
+      "请求从已允许的 3306 端口进入，高位端口是它们的源端口。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "vpc-e3-3",
+   "lesson": "vpc-4",
+   "domain": "secure",
+   "exam": 3,
+   "level": 2,
+   "q": [
+    "A retailer has 30 application teams, each with its own AWS account in one organization. A central network team must control all routing, NACLs and internet access. Application teams must be able to launch their own instances and databases, but must not change the network. Teams' applications call each other often. Which solution has the least operational overhead?",
+    "一家零售商有 30 个应用团队，每个团队在同一个组织中都有自己的 AWS 账户。中央网络团队必须控制所有路由、NACL 和互联网访问。应用团队需要能启动自己的实例和数据库，但不能更改网络。各团队的应用经常互相调用。哪种方案的运维工作最少？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Create one VPC in a network account, and share its subnets with the team accounts through AWS RAM.",
+      "在网络账户中创建一个 VPC，并通过 AWS RAM 把子网共享给各团队账户。"
+     ],
+     [
+      "Teams launch resources in the shared subnets but cannot edit routes or NACLs, and there is one VPC to run.",
+      "团队可以在共享子网中启动资源，但不能修改路由或 NACL，而且只需管理一个 VPC。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Create a VPC in each team account, and connect all of them with a Transit Gateway.",
+      "在每个团队账户中创建一个 VPC，并用 Transit Gateway 把它们全部连接起来。"
+     ],
+     [
+      "Each team would own its VPC and could change its routing, and 30 networks must be maintained.",
+      "每个团队都拥有自己的 VPC 并能更改路由，还要维护 30 个网络。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Create one account for all of the teams, and separate them with IAM policies and tags.",
+      "为所有团队创建一个账户，并用 IAM 策略和标签区分他们。"
+     ],
+     [
+      "It gives up the separate accounts, and 30 teams would need complex policies to stay apart.",
+      "这样就放弃了独立账户，而且 30 个团队需要复杂的策略才能相互隔离。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Create a VPC in each team account, and peer each one with a VPC in the network account.",
+      "在每个团队账户中创建一个 VPC，并与网络账户中的 VPC 建立对等连接。"
+     ],
+     [
+      "Peering is not transitive, so the teams' applications could not call each other through the center.",
+      "对等连接不可传递，各团队的应用无法通过中心互相调用。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "vpc-e3-4",
+   "lesson": "vpc-1",
+   "domain": "performance",
+   "exam": 3,
+   "level": 3,
+   "q": [
+    "A ride-sharing company sends payment requests from thousands of containers in private subnets to a single address of an external payment API. All traffic leaves through one zonal NAT gateway. At peak times, new connections fail, and the gateway's port allocation error metric rises while its bandwidth stays low. The provider can allowlist more source addresses. Which change solves the problem with the least effort?",
+    "一家网约车公司的数千个容器在私有子网中向外部支付 API 的同一个地址发送付款请求。所有流量都从一个可用区级 NAT 网关离开。高峰时新连接失败，该网关的端口分配错误指标上升，而带宽仍然很低。支付服务商可以把更多源地址加入允许列表。哪项更改能最省力地解决问题？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Associate additional Elastic IP addresses with the NAT gateway.",
+      "为该 NAT 网关关联更多弹性 IP 地址。"
+     ],
+     [
+      "Each address adds another set of ports, which allows more simultaneous connections to one destination.",
+      "每个地址都会增加一组端口，从而允许更多连接同时到达同一个目的地。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Replace the NAT gateway with a large network-optimized NAT instance.",
+      "用网络优化型的大型 NAT 实例替换 NAT 网关。"
+     ],
+     [
+      "Bandwidth is not the problem. One instance also has a limited number of ports and must be maintained.",
+      "问题不在带宽。单个实例的端口数同样有限，而且需要维护。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Create a gateway endpoint for the payment API in the private route tables.",
+      "在私有路由表中为该支付 API 创建网关终端节点。"
+     ],
+     [
+      "Gateway endpoints exist only for S3 and DynamoDB, not for outside services.",
+      "网关终端节点只用于 S3 和 DynamoDB，不能用于外部服务。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Allow the ports 1024–65535 in the containers' security group rules.",
+      "在容器的安全组规则中允许 1024–65535 端口。"
+     ],
+     [
+      "The security group already lets replies pass. The gateway has run out of source ports.",
+      "安全组本来就会放行回复，用尽的是网关的源端口。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "vpc-e3-5",
+   "lesson": "vpc-3",
+   "domain": "cost",
+   "exam": 3,
+   "level": 3,
+   "q": [
+    "A bank has 45 VPCs in one Region, all attached to a Transit Gateway. Each VPC contains the same eight interface endpoints in three AZs, mainly for occasional calls to services such as Secrets Manager and CloudWatch Logs. The traffic is very small, but the endpoints are a large part of the network bill. Calls must stay private. Which solution is the most cost-effective?",
+    "一家银行在一个区域中有 45 个 VPC，全部连接到同一个 Transit Gateway。每个 VPC 都在三个可用区中部署了同样的八个接口终端节点，主要用于偶尔调用 Secrets Manager、CloudWatch Logs 等服务。流量很小，但这些终端节点占了网络费用的很大一部分。调用必须保持私有。哪种方案最具成本效益？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Keep one set of endpoints in a shared VPC, and reach them over the Transit Gateway with private DNS zones.",
+      "在一个共享 VPC 中保留一套终端节点，配合私有 DNS 区域，通过 Transit Gateway 访问它们。"
+     ],
+     [
+      "One set replaces 45, and the small traffic adds little Transit Gateway data processing cost.",
+      "一套取代 45 套，而少量流量只增加很少的 Transit Gateway 数据处理费。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Replace the interface endpoints with gateway endpoints for the same services in the route tables of each VPC.",
+      "在每个 VPC 的路由表中，用这些服务的网关终端节点替换接口终端节点。"
+     ],
+     [
+      "Gateway endpoints are free, but they exist only for S3 and DynamoDB.",
+      "网关终端节点是免费的，但只有 S3 和 DynamoDB 才有。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Delete the endpoints, and send the calls through a NAT gateway and an internet gateway in each of the VPCs.",
+      "删除终端节点，让调用经过每个 VPC 中的 NAT 网关和互联网网关。"
+     ],
+     [
+      "The calls would go to public service addresses, and 45 sets of NAT gateways also have hourly charges.",
+      "调用会发往服务的公有地址，而且 45 套 NAT 网关同样按小时收费。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Keep the endpoints in every VPC, but reduce each of them from three AZs to a single AZ.",
+      "每个 VPC 都保留终端节点，但把每个终端节点从三个可用区减少到一个。"
+     ],
+     [
+      "It still pays for 45 sets, and each VPC would lose access when that one AZ fails.",
+      "仍要为 45 套付费，而且那个可用区故障时，每个 VPC 都会失去访问。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "vpc-e3-6",
+   "lesson": "vpc-4",
+   "domain": "resilient",
+   "exam": 3,
+   "level": 3,
+   "q": [
+    "A broadcaster runs a streaming control application across three AZs in one VPC. The VPC is attached to a Transit Gateway that leads to the head office. The attachment was created with one subnet, in the first AZ. The application must keep its link to the office from every AZ, also when any single AZ fails. What should the network team do?",
+    "一家广播公司在一个 VPC 的三个可用区中运行流媒体控制应用。该 VPC 连接到通往总部的 Transit Gateway。创建这个连接时只选择了第一个可用区中的一个子网。应用必须能从每个可用区保持与总部的连接，任何一个可用区故障时也一样。网络团队应该怎么做？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Add a subnet from each of the other two AZs to the attachment.",
+      "把另外两个可用区中各一个子网加入该连接。"
+     ],
+     [
+      "Servers can use a Transit Gateway only when the attachment has a subnet in their own AZ.",
+      "只有当连接在服务器所在的可用区有子网时，服务器才能使用 Transit Gateway。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add two more subnets from the first AZ to the attachment.",
+      "把第一个可用区中的另外两个子网加入该连接。"
+     ],
+     [
+      "An attachment takes one subnet per AZ, and the first AZ would remain a single point of failure.",
+      "每个可用区只能为连接提供一个子网，而且第一个可用区仍然是单点故障。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Create a second Transit Gateway, and attach the first AZ's subnet to it as well.",
+      "再创建一个 Transit Gateway，并把第一个可用区的子网也连接到它。"
+     ],
+     [
+      "A Transit Gateway is already resilient in the Region. The weak point is the single subnet in one AZ.",
+      "Transit Gateway 在区域内本来就具备弹性，薄弱点是只用了一个可用区中的一个子网。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add a static route to the office in the route tables of the other two AZs.",
+      "在另外两个可用区的路由表中添加通往总部的静态路由。"
+     ],
+     [
+      "Routes to the Transit Gateway do not help in an AZ where the attachment has no subnet.",
+      "如果连接在某个可用区没有子网，那里的 Transit Gateway 路由也不起作用。"
+     ]
+    ]
+   ]
+  }
+ ]
+}

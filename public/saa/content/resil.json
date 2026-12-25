@@ -1,0 +1,3167 @@
+{
+ "lessons": [
+  {
+   "id": "resil-1",
+   "title": [
+    "High availability: Regions, zones and single points of failure",
+    "高可用：区域、可用区与单点故障"
+   ],
+   "ask": [
+    "A shop runs on six servers behind one load balancer. All six servers sit in the same building, and each keeps its shoppers' carts in its own memory. The building loses power for an hour. Which two design decisions made this worse than it had to be?",
+    "一家网店用六台服务器运行，前面有一个负载均衡器。六台服务器都在同一栋楼里，每台把顾客的购物车存在自己的内存中。这栋楼停电一小时。哪两个设计决定让后果比本来更严重？"
+   ],
+   "answer": [
+    "Putting every server in one building made the building a single point of failure. Keeping carts in server memory meant that losing a server also lost customer data. Six servers looked like redundancy, but they shared one power supply.",
+    "把所有服务器放在同一栋楼里，让这栋楼成了单点故障。把购物车存在服务器内存里，意味着丢一台服务器就丢掉客户数据。六台服务器看起来是冗余，其实共用同一路电源。"
+   ],
+   "body": [
+    "### The building blocks\n\nA **Region** is a geographic area such as Ireland or Tokyo. Each Region holds several **Availability Zones (AZs)**: separate groups of data centres with their own power and network, close enough for fast links. A failure should hit one AZ, not all of them.\n\nA **single point of failure (SPOF)** is any one part whose loss stops the system. The fix is almost always the same: run at least two, in different AZs, with something that notices failure and moves traffic.\n\n### Two words the exam separates\n\n| Term | Meaning | Example |\n|---|---|---|\n| High availability | Recovers quickly, a short interruption is acceptable | A database that fails over to a standby in another AZ |\n| Fault tolerance | Keeps working with no visible interruption | Enough servers running in each AZ that losing one AZ changes nothing |\n\nFault tolerance costs more because the spare capacity is already running.\n\n### Make servers replaceable\n\nA **stateless** server keeps nothing that matters. Then an **Auto Scaling group** (it keeps a chosen number of EC2 virtual servers running) can replace it freely. Move state out:\n\n- Sessions and carts: ElastiCache (managed in-memory store) or DynamoDB (managed key-value database)\n- Uploaded files: S3 (object storage) or EFS (shared file system)\n- Records: a database that runs across AZs\n\n### Static stability\n\nA design is **statically stable** when it survives a failure without having to create anything new. Suppose you need 6 servers at peak:\n\n| Layout | Running | Left after one AZ fails |\n|---|---|---|\n| 2 AZs, 3 each | 6 | 3, overloaded until new ones start |\n| 2 AZs, 6 each | 12 | 6 |\n| 3 AZs, 3 each | 9 | 6 |\n\nThree AZs give the same safety for fewer servers.",
+    "### 基本构件\n\n**Region（区域）**是一个地理范围，例如爱尔兰或东京。每个 Region 包含多个 **Availability Zone（AZ，可用区）**：彼此独立的数据中心群，各有自己的供电和网络，但距离足够近，链路很快。一次故障应当只影响一个 AZ，而不是全部。\n\n**单点故障（SPOF）**是指失去它整个系统就停止的任何一个部件。解决办法几乎总是一样：至少运行两份，放在不同 AZ，并由某个机制发现故障、转移流量。\n\n### 考试会区分的两个词\n\n| 术语 | 含义 | 例子 |\n|---|---|---|\n| 高可用 | 很快恢复，可以接受短暂中断 | 数据库故障转移到另一个 AZ 的备用实例 |\n| 容错 | 继续工作，用户看不到中断 | 每个 AZ 都有足够的服务器在运行，失去一个 AZ 也没有变化 |\n\n容错更贵，因为备用容量一直在运行。\n\n### 让服务器可以随时替换\n\n**无状态**的服务器不保存任何重要的东西。这样 **Auto Scaling group**（让指定数量的 EC2 虚拟服务器保持运行）就可以随意替换它。把状态移出去：\n\n- 会话和购物车：ElastiCache（托管内存存储）或 DynamoDB（托管键值数据库）\n- 上传的文件：S3（对象存储）或 EFS（共享文件系统）\n- 业务记录：跨 AZ 运行的数据库\n\n### 静态稳定\n\n如果一个设计在故障时不需要新建任何东西就能撑过去，它就是**静态稳定**的。假设高峰需要 6 台服务器：\n\n| 布局 | 运行数量 | 一个 AZ 故障后剩余 |\n|---|---|---|\n| 2 个 AZ，各 3 台 | 6 | 3 台，在新服务器启动前会过载 |\n| 2 个 AZ，各 6 台 | 12 | 6 台 |\n| 3 个 AZ，各 3 台 | 9 | 6 台 |\n\n三个 AZ 用更少的服务器得到同样的安全性。"
+   ],
+   "cues": [
+    [
+     [
+      "must survive the loss of a data centre",
+      "必须能承受一个数据中心的故障"
+     ],
+     [
+      "Spread across two or more AZs in one Region",
+      "在一个 Region 内分布到两个或更多 AZ"
+     ]
+    ],
+    [
+     [
+      "users are logged out when an instance is terminated",
+      "实例被终止时用户会掉线"
+     ],
+     [
+      "Move sessions to ElastiCache or DynamoDB",
+      "把会话移到 ElastiCache 或 DynamoDB"
+     ]
+    ],
+    [
+     [
+      "must keep full capacity during an AZ failure",
+      "AZ 故障期间必须保持全部容量"
+     ],
+     [
+      "Run enough servers in the remaining AZs in advance",
+      "事先在其余 AZ 中运行足够的服务器"
+     ]
+    ],
+    [
+     [
+      "private servers lose internet access when one AZ fails",
+      "一个 AZ 故障后私有服务器无法上网"
+     ],
+     [
+      "Use a NAT gateway (outbound internet for private servers) in every AZ, or one regional NAT gateway",
+      "在每个 AZ 使用 NAT gateway（为私有服务器提供出站上网），或使用一个 regional NAT gateway"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "\"More servers means high availability.\" Only if they don't share a failure. Ten servers in one AZ are lost together.",
+     "“服务器多就是高可用。”只有当它们不共享同一个故障时才成立。同一个 AZ 里的十台服务器会一起丢失。"
+    ],
+    [
+     "\"Auto Scaling will replace the servers, so I don't need spare capacity.\" Replacement takes minutes and needs free capacity in the other AZs, at the moment everyone else wants it too.",
+     "“Auto Scaling 会补上服务器，所以不需要备用容量。”补充需要几分钟，还需要其他 AZ 有空闲容量，而那时别人也在抢。"
+    ],
+    [
+     "\"High availability needs several Regions.\" Several AZs are the normal answer. Use a second Region only when the question asks to survive a Region outage or to serve distant users.",
+     "“高可用就要多个 Region。”通常答案是多个 AZ。只有题目要求承受整个 Region 故障或服务远方用户时，才用第二个 Region。"
+    ]
+   ]
+  },
+  {
+   "id": "resil-2",
+   "title": [
+    "Disaster recovery: RPO, RTO and the four strategies",
+    "灾难恢复：RPO、RTO 与四种策略"
+   ],
+   "ask": [
+    "A company copies its database to another Region every night at midnight. At 18:00 the first Region is lost. The team needs three hours to build new servers and load the copy. How much data is gone, how long is the outage, and which of those two numbers would copying every hour improve?",
+    "一家公司每天午夜把数据库复制到另一个 Region。18:00 第一个 Region 失效。团队需要三小时来搭建新服务器并载入副本。丢了多少数据？停机多久？如果改成每小时复制一次，这两个数字中哪一个会改善？"
+   ],
+   "answer": [
+    "Eighteen hours of data are gone and the outage lasts three hours. Hourly copies improve only the data loss, because the rebuild takes just as long. Data loss and downtime are two separate problems.",
+    "丢了 18 小时的数据，停机三小时。每小时复制只改善数据丢失，因为重建时间不变。数据丢失和停机时间是两个独立的问题。"
+   ],
+   "body": [
+    "### Two targets\n\n- **RPO (recovery point objective)**: how much data, measured in time, you may lose. It looks back from the disaster. Copy frequency controls it.\n- **RTO (recovery time objective)**: how long you may be down. It looks forward from the disaster. How much is already running controls it.\n\n### Four strategies, from cheap to fast\n\n| Strategy | What exists in the second Region | Typical RPO | Typical RTO |\n|---|---|---|---|\n| Backup and restore | Only copies of data and templates | Hours | Hours, up to a day |\n| Pilot light | Live copy of the data; servers defined but switched off | Minutes | Tens of minutes |\n| Warm standby | A small but complete running system | Seconds | Minutes |\n| Multi-site active/active | Full system already serving users | Near zero | Near zero |\n\n### How to tell the middle two apart\n\nAsk: could the second Region answer one customer request right now? A pilot light can't, because its servers must be started first. A warm standby can, and only needs to grow.\n\n### Picking one\n\nChoose the **cheapest strategy that meets both numbers**. If the question says RPO 15 minutes and RTO 1 hour, active/active also works, but it is wrong when the question asks for the lowest cost. Pilot light fits.\n\n### The pieces that make it work\n\n- Data: Aurora Global Database (Aurora is AWS's own relational database), RDS cross-Region read replicas (RDS is the managed relational database service), DynamoDB global tables, S3 Cross-Region Replication, copied snapshots\n- Servers: machine images (AMIs) copied to the second Region, plus CloudFormation templates that describe the whole setup\n- Traffic: Route 53 (the DNS service) failover records with health checks\n\nTest the plan. A recovery nobody has rehearsed has an unknown RTO.",
+    "### 两个目标\n\n- **RPO（恢复点目标）**：以时间衡量，最多可以丢多少数据。从灾难时刻往回看。由复制频率决定。\n- **RTO（恢复时间目标）**：最多可以停机多久。从灾难时刻往后看。由已经在运行的部分有多少决定。\n\n### 四种策略，从便宜到快速\n\n| 策略 | 第二个 Region 里有什么 | 典型 RPO | 典型 RTO |\n|---|---|---|---|\n| 备份与恢复 | 只有数据副本和模板 | 数小时 | 数小时，最多一天 |\n| Pilot light（指示灯） | 数据的实时副本；服务器已定义但关闭 | 数分钟 | 数十分钟 |\n| Warm standby（温备） | 小规模但完整、正在运行的系统 | 数秒 | 数分钟 |\n| 多站点 active/active | 完整系统，已在服务用户 | 接近零 | 接近零 |\n\n### 如何区分中间两种\n\n问自己：第二个 Region 现在能回答一个客户请求吗？Pilot light 不能，因为要先启动服务器。Warm standby 能，只需要扩容。\n\n### 如何选择\n\n选择**满足两个数字的最便宜策略**。如果题目说 RPO 15 分钟、RTO 1 小时，active/active 也做得到，但题目要求最低成本时它就是错的。Pilot light 合适。\n\n### 让它运转的部件\n\n- 数据：Aurora Global Database（Aurora 是 AWS 自研的关系数据库）、RDS 跨 Region 只读副本（RDS 是托管关系数据库服务）、DynamoDB global tables、S3 Cross-Region Replication、复制过去的快照\n- 服务器：复制到第二个 Region 的机器镜像（AMI），加上描述整套环境的 CloudFormation 模板\n- 流量：Route 53（DNS 服务）的故障转移记录与健康检查\n\n要演练计划。没人演练过的恢复，其 RTO 是未知的。"
+   ],
+   "cues": [
+    [
+     [
+      "can lose up to a day of data, lowest cost",
+      "最多可丢一天数据，成本最低"
+     ],
+     [
+      "Backup and restore with copies in a second Region",
+      "备份与恢复，副本放在第二个 Region"
+     ]
+    ],
+    [
+     [
+      "core data always replicated, servers started only in a disaster",
+      "核心数据持续复制，服务器只在灾难时启动"
+     ],
+     [
+      "Pilot light",
+      "Pilot light"
+     ]
+    ],
+    [
+     [
+      "scaled-down but fully functional copy",
+      "缩小规模但功能完整的副本"
+     ],
+     [
+      "Warm standby",
+      "Warm standby"
+     ]
+    ],
+    [
+     [
+      "near-zero downtime, users in several continents",
+      "接近零停机，用户分布在多个大洲"
+     ],
+     [
+      "Multi-site active/active with DynamoDB global tables or similar",
+      "多站点 active/active，配合 DynamoDB global tables 等"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "\"RPO and RTO are about the same.\" RPO is lost data and RTO is lost time. A question can be strict on one and relaxed on the other.",
+     "“RPO 和 RTO 差不多。”RPO 是丢失的数据，RTO 是丢失的时间。题目可能对一个很严格，对另一个很宽松。"
+    ],
+    [
+     "\"The strongest strategy is the safest answer.\" With \"most cost-effective\" in the question, anything beyond the stated targets is over-building and wrong.",
+     "“最强的策略就是最稳妥的答案。”题目出现“最具成本效益”时，超出目标的方案都是过度建设，是错的。"
+    ],
+    [
+     "\"Pilot light servers run at small size.\" That is warm standby. In a pilot light only the data layer is live.",
+     "“Pilot light 的服务器以小规模运行。”那是 warm standby。Pilot light 中只有数据层是活动的。"
+    ]
+   ]
+  },
+  {
+   "id": "resil-3",
+   "title": [
+    "Backups, copies and what replication can't save",
+    "备份、副本，以及复制救不了什么"
+   ],
+   "ask": [
+    "A database is copied to a standby within milliseconds. An engineer runs a script that deletes every customer record by mistake. What does the standby contain one second later, and what would have helped?",
+    "一个数据库在几毫秒内就会复制到备用实例。一位工程师误运行脚本，删除了全部客户记录。一秒后备用实例里有什么？什么能派上用场？"
+   ],
+   "answer": [
+    "The standby is also empty, because replication faithfully copies mistakes. Only a copy from an earlier point in time helps: a backup or a snapshot.",
+    "备用实例也是空的，因为复制会忠实地复制错误。只有更早时间点的副本有用：备份或快照。"
+   ],
+   "body": [
+    "### Replication and backup solve different problems\n\n| Problem | Replication (standby, replica, global table) | Backup (snapshot, point-in-time recovery) |\n|---|---|---|\n| Hardware or AZ fails | Yes, fast | Yes, slow |\n| Someone deletes or corrupts data | No, the mistake is copied | Yes |\n| Ransomware or a stolen admin login | No | Yes, if the attacker can't delete the backup |\n\nMost serious systems need both.\n\n### Snapshots\n\nA **snapshot** is a saved copy of a disk or database at one moment. EBS (disks for EC2 servers) snapshots store only the blocks changed since the last one. A snapshot belongs to **one Region**, so copy it before you need it elsewhere.\n\n**Point-in-time recovery** restores a database to a chosen second in its retention period. RDS and DynamoDB both offer it, and both restore into a **new** database or table.\n\n### AWS Backup\n\nAWS Backup is one place to schedule and keep backups for EBS, RDS, DynamoDB, EFS, S3 and more. A **backup plan** sets when, how long and where copies go. Backups live in a **backup vault**.\n\n- **Cross-Region copy** protects against a Region outage\n- **Cross-account copy** protects against a compromised account. Encrypt with a customer managed KMS key (KMS manages encryption keys), because AWS managed keys can't be shared with another account\n- **Vault Lock in compliance mode** stops everyone, even the root user, from deleting backups early\n- **Backup policies** in AWS Organizations apply one plan to many accounts\n\n### Elastic Disaster Recovery (DRS)\n\nDRS continuously copies whole servers, disk block by disk block, from your data centre or another Region into a low-cost staging area. During a disaster it launches full-size servers. RPO is seconds and RTO is minutes, without paying for full-size standby servers.",
+    "### 复制与备份解决不同的问题\n\n| 问题 | 复制（备用实例、副本、global table） | 备份（快照、时间点恢复） |\n|---|---|---|\n| 硬件或 AZ 故障 | 能，快 | 能，慢 |\n| 有人删除或损坏数据 | 不能，错误会被复制 | 能 |\n| 勒索软件或管理员登录被盗 | 不能 | 能，前提是攻击者删不掉备份 |\n\n多数重要系统两者都需要。\n\n### 快照\n\n**快照**是磁盘或数据库在某一时刻的保存副本。EBS（EC2 服务器的磁盘）快照只存储自上次以来改变的块。快照属于**一个 Region**，所以要在别处需要它之前先复制过去。\n\n**时间点恢复**把数据库恢复到保留期内选定的某一秒。RDS 和 DynamoDB 都支持，而且都恢复到一个**新的**数据库或表。\n\n### AWS Backup\n\nAWS Backup 是统一安排和保存备份的地方，支持 EBS、RDS、DynamoDB、EFS、S3 等。**备份计划**规定何时备份、保留多久、副本去哪里。备份存放在 **backup vault（备份保管库）**中。\n\n- **跨 Region 复制**防范 Region 故障\n- **跨账户复制**防范账户被攻破。要用客户管理的 KMS 密钥加密（KMS 管理加密密钥），因为 AWS 托管密钥不能与其他账户共享\n- **合规模式的 Vault Lock** 阻止任何人（包括 root 用户）提前删除备份\n- AWS Organizations 中的 **backup policies** 把一个计划应用到许多账户\n\n### Elastic Disaster Recovery（DRS）\n\nDRS 按磁盘块持续复制整台服务器，从你的数据中心或另一个 Region 复制到低成本的暂存区。灾难时它启动全规格服务器。RPO 为秒级，RTO 为分钟级，而不必为全规格的备用服务器付费。"
+   ],
+   "cues": [
+    [
+     [
+      "accidentally deleted, corrupted by a bad release",
+      "误删、被有问题的发布损坏"
+     ],
+     [
+      "Point-in-time recovery or a snapshot, not a replica",
+      "时间点恢复或快照，而不是副本"
+     ]
+    ],
+    [
+     [
+      "one backup policy for many services and accounts",
+      "许多服务和账户用一套备份策略"
+     ],
+     [
+      "AWS Backup with Organizations backup policies",
+      "AWS Backup 配合 Organizations 的 backup policies"
+     ]
+    ],
+    [
+     [
+      "nobody, including administrators, may delete backups",
+      "任何人包括管理员都不能删除备份"
+     ],
+     [
+      "AWS Backup Vault Lock in compliance mode",
+      "合规模式的 AWS Backup Vault Lock"
+     ]
+    ],
+    [
+     [
+      "on-premises servers, recovery in minutes, no full-size standby",
+      "本地服务器，分钟级恢复，不要全规格备用"
+     ],
+     [
+      "AWS Elastic Disaster Recovery",
+      "AWS Elastic Disaster Recovery"
+     ]
+    ],
+    [
+     [
+      "backups must survive a compromised production account",
+      "生产账户被攻破时备份仍要保留"
+     ],
+     [
+      "Copy to a vault in a separate account",
+      "复制到独立账户的 vault"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "\"We have a Multi-AZ database, so we don't need backups.\" The standby repeats every delete and every bad update within moments.",
+     "“数据库是 Multi-AZ，所以不需要备份。”备用实例会在瞬间重复每一次删除和错误更新。"
+    ],
+    [
+     "\"A restore overwrites the broken database.\" RDS and DynamoDB restore to a new resource, and you then point the application at it.",
+     "“恢复会覆盖损坏的数据库。”RDS 和 DynamoDB 恢复到新资源，然后由你把应用指向它。"
+    ],
+    [
+     "\"Snapshots are available in every Region.\" They are regional. A disaster plan needs a scheduled copy.",
+     "“快照在每个 Region 都能用。”快照是区域性的。灾难计划需要定期复制。"
+    ]
+   ]
+  },
+  {
+   "id": "resil-4",
+   "title": [
+    "Watching the system: who answers which question",
+    "观察系统：哪个服务回答哪个问题"
+   ],
+   "ask": [
+    "On Monday a website is slow. On Tuesday someone opens a firewall to the whole internet. For Monday you want to know what is overloaded; for Tuesday you want to know who did it. Would you expect one tool to answer both? Why?",
+    "周一网站变慢。周二有人把防火墙向整个互联网开放。周一你想知道什么过载了；周二你想知道是谁干的。你觉得一个工具能回答两个问题吗？为什么？"
+   ],
+   "answer": [
+    "No. The first question is about how a system performs, answered by measurements over time. The second is about who called which AWS operation, answered by an audit record. AWS keeps these in different services.",
+    "不能。第一个问题关于系统表现，由随时间变化的测量值回答。第二个问题关于谁调用了哪个 AWS 操作，由审计记录回答。AWS 把它们放在不同的服务里。"
+   ],
+   "body": [
+    "### Four services, four questions\n\n| Service | Question it answers | Example |\n|---|---|---|\n| CloudWatch | How is it performing? | CPU at 90%, errors rising |\n| CloudTrail | Who did what, when, from where? | User Li deleted a security group at 14:02 |\n| AWS Config | What does the setup look like, how did it change, does it follow our rules? | This firewall rule was opened on Tuesday and breaks our policy |\n| X-Ray | Where in the chain is a request slow or failing? | The payment call takes 3 of the 4 seconds |\n\n### CloudWatch in more detail\n\n- **Metrics** are numbers over time. EC2 sends CPU, network and disk operations by itself. AWS can't see inside the operating system, so **memory use and disk space** need the **CloudWatch agent**, a small program on the server.\n- **Alarms** watch a metric and act: notify people through SNS (the notification service), scale servers or recover an instance.\n- **Logs** collect text from applications. A **metric filter** counts a pattern such as \"ERROR\" and turns it into a metric that an alarm can watch.\n\n### CloudTrail in more detail\n\nEvent history shows recent management actions for 90 days without setup. To keep records longer, create a **trail** that writes to S3. Two details matter:\n\n- Reading or writing S3 objects and running Lambda functions are **data events**. They aren't recorded until you turn them on.\n- An **organization trail** covers every account, and member accounts can't change it. **Log file validation** shows whether a stored log was altered.\n\n### AWS Config in more detail\n\nA **Config rule** checks resources, for example \"all disks are encrypted\". It reports a violation after the fact rather than blocking it. It can start an automatic repair through Systems Manager Automation (scripts run by AWS).",
+    "### 四个服务，四个问题\n\n| 服务 | 它回答的问题 | 例子 |\n|---|---|---|\n| CloudWatch | 运行得怎么样？ | CPU 90%，错误在增加 |\n| CloudTrail | 谁在何时何地做了什么？ | 用户 Li 在 14:02 删除了一个 security group |\n| AWS Config | 配置是什么样、怎么变化的、是否符合规则？ | 这条防火墙规则周二被放开，违反了政策 |\n| X-Ray | 请求在链路的哪一段变慢或失败？ | 4 秒中有 3 秒花在支付调用上 |\n\n### CloudWatch 细节\n\n- **指标**是随时间变化的数字。EC2 自动发送 CPU、网络和磁盘操作。AWS 看不到操作系统内部，所以**内存使用率和磁盘空间**需要 **CloudWatch agent**，即装在服务器上的小程序。\n- **告警**监视指标并采取行动：通过 SNS（通知服务）通知人员、扩缩服务器或恢复实例。\n- **日志**收集应用的文本。**Metric filter** 统计 “ERROR” 之类的模式，转成告警可以监视的指标。\n\n### CloudTrail 细节\n\nEvent history 无需设置即可查看最近 90 天的管理操作。要保存更久，就创建写入 S3 的 **trail**。有两个要点：\n\n- 读写 S3 对象和运行 Lambda 函数属于 **data events（数据事件）**，不开启就不会记录。\n- **Organization trail** 覆盖所有账户，成员账户无法更改它。**Log file validation** 能显示已存日志是否被改动。\n\n### AWS Config 细节\n\n**Config rule** 检查资源，例如“所有磁盘都已加密”。它是事后报告违规，而不是事先阻止。它可以通过 Systems Manager Automation（由 AWS 运行的脚本）启动自动修复。"
+   ],
+   "cues": [
+    [
+     [
+      "who deleted, who changed, which user made the API call",
+      "谁删除、谁更改、哪个用户调用了 API"
+     ],
+     [
+      "CloudTrail",
+      "CloudTrail"
+     ]
+    ],
+    [
+     [
+      "is every resource compliant, configuration history",
+      "所有资源是否合规、配置历史"
+     ],
+     [
+      "AWS Config",
+      "AWS Config"
+     ]
+    ],
+    [
+     [
+      "memory or disk space of an EC2 instance",
+      "EC2 实例的内存或磁盘空间"
+     ],
+     [
+      "CloudWatch agent",
+      "CloudWatch agent"
+     ]
+    ],
+    [
+     [
+      "trace a request through many microservices",
+      "跟踪一个请求穿过许多微服务"
+     ],
+     [
+      "X-Ray",
+      "X-Ray"
+     ]
+    ],
+    [
+     [
+      "who read objects in this bucket",
+      "谁读取了这个 bucket 中的对象"
+     ],
+     [
+      "CloudTrail data events for S3",
+      "针对 S3 的 CloudTrail data events"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "\"CloudWatch shows memory for EC2 by default.\" It doesn't. Install the CloudWatch agent for memory and disk space.",
+     "“CloudWatch 默认显示 EC2 内存。”并不会。内存和磁盘空间需要安装 CloudWatch agent。"
+    ],
+    [
+     "\"AWS Config blocks bad changes.\" It mainly detects and can repair. To block an action, use permissions such as IAM policies or service control policies.",
+     "“AWS Config 会阻止错误更改。”它主要负责发现，并可修复。要阻止操作，用 IAM policy 或 service control policy 之类的权限。"
+    ],
+    [
+     "\"CloudTrail records everything.\" Data events such as S3 object reads must be turned on, and they cost extra.",
+     "“CloudTrail 记录一切。”读取 S3 对象之类的数据事件必须手动开启，并会额外收费。"
+    ]
+   ]
+  },
+  {
+   "id": "resil-5",
+   "title": [
+    "Repeatable infrastructure and safe operations",
+    "可重复的基础设施与安全运维"
+   ],
+   "ask": [
+    "Your production setup was built by hand over two years. The Region fails and you must rebuild it elsewhere tonight. What is the biggest risk, and what would you wish you had written down, in what form?",
+    "你的生产环境是两年间手工搭建的。现在 Region 故障，今晚必须在别处重建。最大的风险是什么？你会希望当初用什么形式把什么记录下来？"
+   ],
+   "answer": [
+    "The risk is that nobody knows every setting, so the copy differs from the original. You would want a file that a machine can run to create everything the same way each time: infrastructure as code.",
+    "风险是没人知道每一项设置，所以副本会与原来不同。你会希望有一个机器可执行的文件，每次都以同样方式创建一切：基础设施即代码。"
+   ],
+   "body": [
+    "### CloudFormation: describe it once\n\n**CloudFormation** reads a **template** (a text file listing resources) and creates them as one unit, a **stack**. The same template builds the same system in another Region.\n\n- A **change set** previews what an update will add, change or replace\n- **Drift detection** finds settings that someone changed by hand\n- **DeletionPolicy** can keep or snapshot a database when its stack is deleted\n- A failed update rolls back by itself\n\n**StackSets** deploy one template to many accounts and Regions. With AWS Organizations, new accounts in a chosen group receive the stack automatically.\n\n### Systems Manager: operate servers without logging in\n\n| Tool | Use |\n|---|---|\n| Session Manager | A shell on a server with no open inbound port, no SSH key and no bastion host (jump server) |\n| Run Command | Run one command on hundreds of servers |\n| Patch Manager | Install and report operating system patches |\n| Parameter Store | Keep configuration values |\n| Automation | Run repair steps, for example when a Config rule fails |\n\nThe servers need the Systems Manager agent, permission through an IAM role, and a network path to the service. Servers in your own data centre can be registered too.\n\n### Immutable deployment\n\n**Immutable** means you never change a running server. Build a new machine image, start new servers from it, check them, move traffic and remove the old ones. Every server is identical, and rollback means using the previous image.\n\n### Service quotas\n\nAWS limits how much each account may use **per Region**, for example the number of EC2 virtual CPUs. A second Region that has never been used may still have a low quota, so the failover stops halfway. **Service Quotas** shows limits, requests increases and works with CloudWatch alarms. Raise the quotas in the recovery Region before you need them.",
+    "### CloudFormation：只描述一次\n\n**CloudFormation** 读取**模板**（列出资源的文本文件），把它们作为一个整体创建，称为 **stack**。同一个模板能在另一个 Region 建出同样的系统。\n\n- **Change set** 预览一次更新会新增、修改或替换什么\n- **Drift detection（漂移检测）** 找出有人手工改过的设置\n- **DeletionPolicy** 可以在删除 stack 时保留数据库或为它做快照\n- 更新失败时会自动回滚\n\n**StackSets** 把一个模板部署到许多账户和 Region。配合 AWS Organizations，加入指定分组的新账户会自动得到该 stack。\n\n### Systems Manager：不登录也能运维服务器\n\n| 工具 | 用途 |\n|---|---|\n| Session Manager | 打开服务器的命令行，无需开放入站端口、SSH 密钥或 bastion host（跳板机） |\n| Run Command | 在数百台服务器上运行同一条命令 |\n| Patch Manager | 安装并报告操作系统补丁 |\n| Parameter Store | 保存配置值 |\n| Automation | 运行修复步骤，例如当 Config rule 不通过时 |\n\n服务器需要 Systems Manager agent、通过 IAM role 获得的权限，以及通往该服务的网络路径。你自己数据中心的服务器也可以注册。\n\n### 不可变部署\n\n**不可变**是指从不修改正在运行的服务器。构建新的机器镜像，用它启动新服务器，检查后转移流量，再移除旧的。每台服务器完全相同，回滚就是使用上一个镜像。\n\n### 服务配额\n\nAWS 限制每个账户在**每个 Region** 的用量，例如 EC2 虚拟 CPU 数量。从未用过的第二个 Region 可能配额仍很低，于是故障转移做到一半就停了。**Service Quotas** 显示限额、申请提高，并能配合 CloudWatch 告警。要在需要之前就提高恢复 Region 的配额。"
+   ],
+   "cues": [
+    [
+     [
+      "same environment in several Regions, repeatable",
+      "在多个 Region 建相同环境，可重复"
+     ],
+     [
+      "CloudFormation",
+      "CloudFormation"
+     ]
+    ],
+    [
+     [
+      "every current and future account must have this baseline",
+      "所有现有和未来的账户都必须有这套基线"
+     ],
+     [
+      "CloudFormation StackSets with automatic deployment",
+      "启用自动部署的 CloudFormation StackSets"
+     ]
+    ],
+    [
+     [
+      "shell access without open ports or a bastion host",
+      "不开放端口、不用 bastion host 的命令行访问"
+     ],
+     [
+      "Systems Manager Session Manager",
+      "Systems Manager Session Manager"
+     ]
+    ],
+    [
+     [
+      "resources were changed by hand after deployment",
+      "部署后资源被手工改动"
+     ],
+     [
+      "CloudFormation drift detection",
+      "CloudFormation drift detection"
+     ]
+    ],
+    [
+     [
+      "failover fails with a limit exceeded error",
+      "故障转移因超出限额报错而失败"
+     ],
+     [
+      "Raise quotas in the recovery Region in advance",
+      "提前提高恢复 Region 的配额"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "\"Quotas belong to the whole account.\" Most apply per Region, so raising one in your main Region does nothing for the recovery Region.",
+     "“配额属于整个账户。”大多数按 Region 计算，所以在主 Region 提高配额对恢复 Region 没有作用。"
+    ],
+    [
+     "\"A CloudFormation template copies my data.\" It recreates resources, not their contents. Data needs replication or backups.",
+     "“CloudFormation 模板会复制数据。”它重建资源，而不是内容。数据需要复制或备份。"
+    ],
+    [
+     "\"Session Manager needs port 22.\" The agent opens an outbound connection, so the inbound rules can stay empty.",
+     "“Session Manager 需要 22 端口。”agent 建立出站连接，所以入站规则可以为空。"
+    ]
+   ]
+  }
+ ],
+ "cards": [
+  {
+   "id": "resil-c1",
+   "lesson": "resil-1",
+   "q": [
+    "What is the difference between high availability and fault tolerance?",
+    "高可用与容错有什么区别？"
+   ],
+   "a": [
+    "High availability recovers quickly after a short interruption. Fault tolerance continues with no visible interruption because spare capacity is already running.",
+    "高可用是短暂中断后快速恢复。容错是没有可见中断地继续运行，因为备用容量已在运行。"
+   ]
+  },
+  {
+   "id": "resil-c2",
+   "lesson": "resil-1",
+   "q": [
+    "What does \"statically stable\" mean?",
+    "“静态稳定”是什么意思？"
+   ],
+   "a": [
+    "The system survives a failure using only what is already running, without creating new resources during the event.",
+    "系统只靠已经在运行的部分就能撑过故障，事件期间不需要新建资源。"
+   ]
+  },
+  {
+   "id": "resil-c3",
+   "lesson": "resil-1",
+   "q": [
+    "You need 6 servers at peak and must keep 6 after losing one AZ. How many do you run across three AZs?",
+    "高峰需要 6 台服务器，失去一个 AZ 后仍要有 6 台。分布在三个 AZ 时要运行多少台？"
+   ],
+   "a": [
+    "Nine, three in each AZ. The two remaining AZs then hold six.",
+    "九台，每个 AZ 三台。其余两个 AZ 就有六台。"
+   ]
+  },
+  {
+   "id": "resil-c4",
+   "lesson": "resil-2",
+   "q": [
+    "Define RPO and RTO in one line each.",
+    "各用一句话定义 RPO 和 RTO。"
+   ],
+   "a": [
+    "RPO is how much data, in time, you may lose. RTO is how long you may be down.",
+    "RPO 是以时间衡量最多可丢多少数据。RTO 是最多可停机多久。"
+   ]
+  },
+  {
+   "id": "resil-c5",
+   "lesson": "resil-2",
+   "q": [
+    "Name the four disaster recovery strategies from cheapest to fastest.",
+    "从最便宜到最快，说出四种灾难恢复策略。"
+   ],
+   "a": [
+    "Backup and restore, pilot light, warm standby, multi-site active/active.",
+    "备份与恢复、pilot light、warm standby、多站点 active/active。"
+   ]
+  },
+  {
+   "id": "resil-c6",
+   "lesson": "resil-2",
+   "q": [
+    "How do you tell a pilot light from a warm standby?",
+    "如何区分 pilot light 和 warm standby？"
+   ],
+   "a": [
+    "A warm standby can serve a request right now at small scale. A pilot light can't until its servers are started.",
+    "Warm standby 现在就能以小规模处理请求。Pilot light 要先启动服务器才行。"
+   ]
+  },
+  {
+   "id": "resil-c7",
+   "lesson": "resil-3",
+   "q": [
+    "Which failures does replication not protect against?",
+    "复制防不了哪些故障？"
+   ],
+   "a": [
+    "Accidental deletes, corruption and malicious changes, because the replica copies them. You need a backup from an earlier moment.",
+    "误删、数据损坏和恶意更改，因为副本会照样复制。需要更早时刻的备份。"
+   ]
+  },
+  {
+   "id": "resil-c8",
+   "lesson": "resil-3",
+   "q": [
+    "What does AWS Backup Vault Lock in compliance mode do?",
+    "合规模式的 AWS Backup Vault Lock 有什么作用？"
+   ],
+   "a": [
+    "Once its grace period ends, no one, including the root user, can delete backups before their retention ends or remove the lock.",
+    "宽限期结束后，包括 root 用户在内，任何人都不能在保留期结束前删除备份，也不能解除锁定。"
+   ]
+  },
+  {
+   "id": "resil-c9",
+   "lesson": "resil-3",
+   "q": [
+    "How does AWS Elastic Disaster Recovery keep costs low?",
+    "AWS Elastic Disaster Recovery 如何保持低成本？"
+   ],
+   "a": [
+    "It replicates disks into a small, cheap staging area and starts full-size servers only for a drill or a real disaster.",
+    "它把磁盘复制到小而便宜的暂存区，只在演练或真正灾难时才启动全规格服务器。"
+   ]
+  },
+  {
+   "id": "resil-c10",
+   "lesson": "resil-4",
+   "q": [
+    "Match the question: performance, who did it, configuration compliance, slow step in a request.",
+    "把问题对应到服务：性能、谁做的、配置合规、请求中慢的一步。"
+   ],
+   "a": [
+    "CloudWatch, CloudTrail, AWS Config, X-Ray, in that order.",
+    "依次是 CloudWatch、CloudTrail、AWS Config、X-Ray。"
+   ]
+  },
+  {
+   "id": "resil-c11",
+   "lesson": "resil-4",
+   "q": [
+    "Which EC2 measurements need the CloudWatch agent?",
+    "哪些 EC2 测量值需要 CloudWatch agent？"
+   ],
+   "a": [
+    "Memory use and disk space, because they are visible only inside the operating system.",
+    "内存使用率和磁盘空间，因为只有在操作系统内部才看得到。"
+   ]
+  },
+  {
+   "id": "resil-c12",
+   "lesson": "resil-4",
+   "q": [
+    "What must you turn on to see who read an S3 object?",
+    "要看到谁读取了 S3 对象，必须开启什么？"
+   ],
+   "a": [
+    "CloudTrail data events for that bucket. Management events alone don't include object reads.",
+    "针对该 bucket 的 CloudTrail data events。仅有管理事件不包含对象读取。"
+   ]
+  },
+  {
+   "id": "resil-c13",
+   "lesson": "resil-5",
+   "q": [
+    "What is the difference between a CloudFormation change set and drift detection?",
+    "CloudFormation 的 change set 和 drift detection 有什么区别？"
+   ],
+   "a": [
+    "A change set previews an update you are about to make. Drift detection finds manual changes that already happened.",
+    "Change set 预览你即将做的更新。Drift detection 找出已经发生的手工更改。"
+   ]
+  },
+  {
+   "id": "resil-c14",
+   "lesson": "resil-5",
+   "q": [
+    "Why does Session Manager need no open inbound port?",
+    "为什么 Session Manager 不需要开放入站端口？"
+   ],
+   "a": [
+    "The agent on the server opens an outbound connection to Systems Manager, and IAM decides who may use it.",
+    "服务器上的 agent 主动向 Systems Manager 建立出站连接，由 IAM 决定谁可以使用。"
+   ]
+  },
+  {
+   "id": "resil-c15",
+   "lesson": "resil-5",
+   "q": [
+    "Why can a failover to an unused Region fail even with perfect templates?",
+    "为什么即使模板完美，故障转移到未用过的 Region 仍可能失败？"
+   ],
+   "a": [
+    "Service quotas apply per Region and may still be low there. Request increases in advance.",
+    "服务配额按 Region 计算，那里的配额可能仍然很低。要提前申请提高。"
+   ]
+  }
+ ],
+ "questions": [
+  {
+   "id": "resil-q1",
+   "lesson": "resil-1",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 1,
+   "q": [
+    "A team moves its web servers from one Availability Zone to two Availability Zones in the same Region. Which failure does this protect against?",
+    "一个团队把 Web 服务器从一个 Availability Zone 扩展到同一 Region 的两个 Availability Zone。这能防范哪种故障？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "A power failure in one group of data centres",
+      "一组数据中心停电"
+     ],
+     [
+      "Each AZ has separate power and networking, so the servers in the other AZ keep running.",
+      "每个 AZ 有独立的供电和网络，另一个 AZ 的服务器会继续运行。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An outage that affects the whole Region",
+      "影响整个 Region 的故障"
+     ],
+     [
+      "Both AZs are in the same Region, so a Region-wide outage affects both.",
+      "两个 AZ 在同一 Region，整个 Region 的故障会同时影响两者。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A faulty release installed on every server",
+      "有缺陷的版本被装到每台服务器"
+     ],
+     [
+      "A software fault goes wherever the software is installed, regardless of the AZ.",
+      "软件缺陷跟着软件走，与 AZ 无关。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An engineer deleting rows from the database",
+      "工程师删除数据库中的行"
+     ],
+     [
+      "Spreading servers doesn't bring deleted data back; a backup does.",
+      "分散服务器无法找回被删数据，备份才可以。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q2",
+   "lesson": "resil-1",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "Users upload documents to a web application on an Auto Scaling group of EC2 instances. Files are saved on the instance's own disk, and users report that documents disappear after scale-in. What should the architect change?",
+    "用户把文档上传到运行在 EC2 Auto Scaling group 上的 Web 应用。文件保存在实例自己的磁盘上，用户反映缩容后文档消失。架构师应如何修改？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Attach a larger EBS volume to each instance",
+      "给每个实例挂载更大的 EBS 卷"
+     ],
+     [
+      "The files are still tied to one instance, so other servers can't see them and scale-in still loses them.",
+      "文件仍绑定在一个实例上，其他服务器看不到，缩容时仍会丢失。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Turn on sticky sessions at the load balancer",
+      "在负载均衡器上启用 sticky sessions"
+     ],
+     [
+      "Stickiness sends a user back to the same server but can't help once that server is terminated.",
+      "粘性会话只是把用户送回同一服务器，服务器终止后就没用了。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Increase the minimum size of the Auto Scaling group",
+      "提高 Auto Scaling group 的最小数量"
+     ],
+     [
+      "Instances above the minimum are still removed, along with the files on them.",
+      "超过最小数量的实例仍会被移除，文件也一起丢失。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Store the uploaded files in Amazon S3",
+      "把上传的文件存到 Amazon S3"
+     ],
+     [
+      "S3 keeps the files outside the servers, so instances can come and go safely.",
+      "S3 把文件保存在服务器之外，实例可以随意增减。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q3",
+   "lesson": "resil-1",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 3,
+   "q": [
+    "A payment service must keep serving full load during the loss of an Availability Zone, with no period of overload. Which approach meets this requirement?",
+    "一个支付服务在失去一个 Availability Zone 时必须继续承担全部负载，且不能出现过载时段。哪种做法满足要求？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Use a scheduled scaling action that adds instances in the remaining AZs each morning",
+      "用定时扩缩操作每天早上在其余 AZ 增加实例"
+     ],
+     [
+      "A failure doesn't follow a schedule, so the extra instances may not be there when needed.",
+      "故障不按时间表发生，需要时额外实例可能不在。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Keep machine images of every instance so that they can be started quickly in another AZ",
+      "保存每个实例的机器镜像，以便在另一个 AZ 快速启动"
+     ],
+     [
+      "Starting from images is recovery after an interruption, not uninterrupted service.",
+      "从镜像启动是中断之后的恢复，不是不中断的服务。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Run enough instances in advance that the remaining AZs can carry the peak",
+      "事先运行足够的实例，使其余 AZ 能承担高峰"
+     ],
+     [
+      "The capacity is already running, so nothing has to be created during the failure.",
+      "容量已经在运行，故障期间不需要新建任何东西。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Let Auto Scaling launch replacement instances in the remaining AZs after the failure",
+      "故障后由 Auto Scaling 在其余 AZ 启动替代实例"
+     ],
+     [
+      "Launching takes minutes and depends on free capacity, so there is a period of overload.",
+      "启动需要几分钟并依赖空闲容量，因此会有一段过载时间。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q4",
+   "lesson": "resil-1",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A website runs on one EC2 instance with a public IP address. The company wants the site to survive the loss of that instance or of its Availability Zone without manual work. Which steps are needed? (Choose two.)",
+    "一个网站运行在一台有公网 IP 的 EC2 实例上。公司希望失去该实例或其 Availability Zone 时，网站无需人工操作即可继续。需要哪些步骤？（选择两项。）"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Attach an Elastic IP address so that the public address never changes",
+      "给实例绑定一个 Elastic IP 地址，让公网地址以后永远不会改变"
+     ],
+     [
+      "A fixed address doesn't provide a second server, and moving it takes extra work.",
+      "固定地址并不会带来第二台服务器，而且迁移它还要额外操作。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Take a snapshot of the instance's disk every hour",
+      "每小时为实例磁盘做一次快照"
+     ],
+     [
+      "Snapshots help to rebuild later, but someone must do it while the site is down.",
+      "快照有助于之后重建，但期间网站停机且需要人工操作。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Put an Application Load Balancer in subnets of two AZs",
+      "在两个 AZ 的子网中部署 Application Load Balancer"
+     ],
+     [
+      "It gives users one address and sends requests only to healthy targets in either AZ.",
+      "它为用户提供统一地址，只把请求发给任一 AZ 中健康的目标。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Run two or more instances in an Auto Scaling group across two AZs",
+      "在跨两个 AZ 的 Auto Scaling group 中运行至少两个实例"
+     ],
+     [
+      "One instance remains in service when the other is lost, and the group replaces the missing one.",
+      "一个实例丢失时另一个仍在服务，并且该组会补上缺少的实例。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move the instance to a larger instance type with more memory",
+      "把实例换成内存更大的更大规格"
+     ],
+     [
+      "A larger server is still one server in one AZ.",
+      "更大的服务器仍然是一个 AZ 里的一台服务器。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q5",
+   "lesson": "resil-2",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 1,
+   "q": [
+    "A database is backed up every 6 hours, and backups are the only copy. What is the worst-case data loss, and which target describes it?",
+    "数据库每 6 小时备份一次，备份是唯一的副本。最坏情况下会丢多少数据？哪个目标描述它？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "About 6 hours, described by the RPO",
+      "约 6 小时，由 RPO 描述"
+     ],
+     [
+      "Everything written since the last backup is lost, and the recovery point objective measures lost data.",
+      "上次备份之后写入的都会丢失，恢复点目标衡量的正是丢失的数据。"
+     ]
+    ],
+    [
+     0,
+     [
+      "About 6 hours, described by the RTO",
+      "约 6 小时，由 RTO 描述"
+     ],
+     [
+      "The amount is right, but the RTO measures how long the system is down.",
+      "数值正确，但 RTO 衡量的是系统停机多久。"
+     ]
+    ],
+    [
+     0,
+     [
+      "About 3 hours, described by the RPO",
+      "约 3 小时，由 RPO 描述"
+     ],
+     [
+      "Three hours is the average, not the worst case.",
+      "3 小时是平均值，不是最坏情况。"
+     ]
+    ],
+    [
+     0,
+     [
+      "No data, because backups are complete",
+      "不丢数据，因为备份是完整的"
+     ],
+     [
+      "A backup holds nothing that was written after it was taken.",
+      "备份不包含它之后写入的内容。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q6",
+   "lesson": "resil-2",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 1,
+   "q": [
+    "In the recovery Region, a company keeps a live replica of its database. Application servers are defined but not running and are started only in a disaster. Which strategy is this?",
+    "一家公司在恢复 Region 保留数据库的实时副本。应用服务器已定义但没有运行，只在灾难时启动。这是哪种策略？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Warm standby",
+      "Warm standby"
+     ],
+     [
+      "A warm standby has a small set of application servers already running.",
+      "Warm standby 有一小组已经在运行的应用服务器。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Backup and restore",
+      "备份与恢复"
+     ],
+     [
+      "Backup and restore keeps only stored copies, not a live database replica.",
+      "备份与恢复只保留存储的副本，没有活动的数据库副本。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Multi-site active/active",
+      "多站点 active/active"
+     ],
+     [
+      "In active/active both Regions already serve users.",
+      "active/active 中两个 Region 都已在服务用户。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Pilot light",
+      "Pilot light"
+     ],
+     [
+      "The data stays current while the servers wait switched off, which is the definition of a pilot light.",
+      "数据保持最新，服务器处于关闭等待状态，这正是 pilot light 的定义。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q7",
+   "lesson": "resil-2",
+   "domain": "cost",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "An internal wiki may be down for a full day and may lose up to 24 hours of edits after a Region outage. Which disaster recovery approach is the most cost-effective?",
+    "一个内部 wiki 在 Region 故障后可以停机一整天，最多可丢 24 小时的编辑内容。哪种灾难恢复方案最具成本效益？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Run a small copy of the wiki in a second Region and scale it up in a disaster",
+      "在第二个 Region 运行小规模 wiki，灾难时扩容"
+     ],
+     [
+      "Warm standby gives recovery in minutes, far better and costlier than required.",
+      "Warm standby 可在几分钟内恢复，远超要求也更贵。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Keep daily backups in the same Region and restore them in another AZ",
+      "在同一 Region 保留每日备份，并在另一个 AZ 恢复"
+     ],
+     [
+      "It is cheap, but the backups are unavailable when the whole Region is down.",
+      "虽然便宜，但整个 Region 故障时备份也无法使用。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Copy a daily backup to a second Region and rebuild from a template when needed",
+      "每天把备份复制到第二个 Region，需要时用模板重建"
+     ],
+     [
+      "Both targets are 24 hours, so stored copies are enough and nothing has to run.",
+      "两个目标都是 24 小时，存储副本就够了，不需要运行任何东西。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Keep a live database replica in a second Region with stopped application servers",
+      "在第二个 Region 保留实时数据库副本，应用服务器处于停止状态"
+     ],
+     [
+      "A pilot light meets the targets, but the company pays for a database it doesn't need.",
+      "Pilot light 能满足目标，但要为不需要的数据库付费。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q8",
+   "lesson": "resil-2",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A company uses a pilot light in a second Region. Tests show that starting the application servers takes too long. Which change turns the design into a warm standby?",
+    "一家公司在第二个 Region 使用 pilot light。测试显示启动应用服务器耗时太长。哪项更改会把该设计变为 warm standby？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Lower the DNS record's time to live to a few seconds",
+      "把 DNS 记录的 TTL 降到几秒"
+     ],
+     [
+      "Clients switch sooner, but there are still no running servers to switch to.",
+      "客户端切换更快，但仍没有可切换到的运行中服务器。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Keep a few application servers running in that Region all the time",
+      "让少量应用服务器在该 Region 持续运行"
+     ],
+     [
+      "The Region can then serve requests at once and only has to scale up.",
+      "该 Region 可以立即处理请求，只需扩容。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Replicate the database to the second Region more often",
+      "更频繁地把数据库复制到第二个 Region"
+     ],
+     [
+      "Fresher data improves the RPO, not the time to start servers.",
+      "数据更新鲜改善的是 RPO，而不是启动服务器的时间。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Copy new machine images of the servers to the second Region every hour",
+      "每小时把机器镜像复制到第二个 Region"
+     ],
+     [
+      "Images help to start servers, but none is running before the disaster.",
+      "镜像有助于启动服务器，但灾难之前没有任何服务器在运行。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q9",
+   "lesson": "resil-3",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "An engineer dropped a table by mistake in an Amazon RDS Multi-AZ database that also has a read replica. Automated backups are on. How can the team recover the table?",
+    "一位工程师在 Amazon RDS Multi-AZ 数据库中误删了一张表，该数据库还有一个只读副本。自动备份已开启。团队如何找回这张表？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Restore a new database to a time just before the mistake",
+      "恢复到误操作之前的时间点，生成一个新数据库"
+     ],
+     [
+      "Point-in-time recovery uses backups and logs from before the drop, then the table can be copied back.",
+      "时间点恢复使用删除之前的备份和日志，之后可以把表复制回来。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Fail over to the standby in the other Availability Zone",
+      "故障转移到另一个 Availability Zone 的备用实例"
+     ],
+     [
+      "The standby copied the drop at once, so the table is missing there too.",
+      "备用实例立刻同步了删除操作，那里也没有这张表。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Promote the read replica to a standalone database",
+      "把只读副本提升为独立数据库"
+     ],
+     [
+      "The replica also applied the drop within moments.",
+      "只读副本同样在片刻间执行了删除。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Reboot the primary database with failover",
+      "以故障转移方式重启主数据库"
+     ],
+     [
+      "A reboot changes which server is primary; it doesn't restore data.",
+      "重启只是更换主服务器，不会恢复数据。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q10",
+   "lesson": "resil-3",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A company keeps all its backups in the production account. Security staff worry that an attacker with administrator rights there could delete both the data and the backups. What reduces this risk the most?",
+    "一家公司把所有备份放在生产账户中。安全人员担心，拿到该账户管理员权限的攻击者会同时删除数据和备份。哪种做法最能降低风险？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Copy the backups to a second Region in the same account",
+      "把备份复制到同一账户的第二个 Region"
+     ],
+     [
+      "An administrator of the account can delete backups in every Region of it.",
+      "该账户的管理员可以删除其所有 Region 中的备份。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Encrypt the backups with a customer managed KMS key",
+      "用客户管理的 KMS 密钥加密备份"
+     ],
+     [
+      "Encryption hides the content but doesn't stop someone from deleting the backups.",
+      "加密能隐藏内容，但不能阻止删除备份。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Double the retention period of the backups",
+      "把备份保留期延长一倍"
+     ],
+     [
+      "Longer retention doesn't stop a manual delete by an administrator.",
+      "更长的保留期挡不住管理员手工删除。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Copy the backups to a vault in a separate AWS account",
+      "把备份复制到独立 AWS 账户的 vault"
+     ],
+     [
+      "Administrators of the production account have no rights over the other account's vault.",
+      "生产账户的管理员对另一个账户的 vault 没有权限。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q11",
+   "lesson": "resil-3",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A team takes daily EBS snapshots in Ireland. The disaster plan says to launch servers from them in Frankfurt if Ireland is unavailable. What is missing?",
+    "一个团队每天在 Ireland 做 EBS 快照。灾难计划写明，若 Ireland 不可用，就用这些快照在 Frankfurt 启动服务器。缺了什么？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "A longer retention period for the snapshots",
+      "为快照设置更长的保留期"
+     ],
+     [
+      "Older snapshots in Ireland are just as unreachable as recent ones.",
+      "Ireland 中旧的快照与新的一样无法访问。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A gateway endpoint that connects Frankfurt to the snapshots",
+      "把 Frankfurt 连到快照的 gateway endpoint"
+     ],
+     [
+      "Gateway endpoints give private access to S3 or DynamoDB, not to EBS snapshots across Regions.",
+      "Gateway endpoint 提供对 S3 或 DynamoDB 的私有访问，不能跨 Region 访问 EBS 快照。"
+     ]
+    ],
+    [
+     1,
+     [
+      "A scheduled copy of the snapshots to the Frankfurt Region",
+      "把快照定期复制到 Frankfurt Region"
+     ],
+     [
+      "Snapshots belong to one Region, so a usable copy must already be in Frankfurt.",
+      "快照属于一个 Region，所以 Frankfurt 必须事先就有可用的副本。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A Multi-AZ setting on the EBS volumes in Ireland",
+      "在 Ireland 的 EBS 卷上启用 Multi-AZ 设置"
+     ],
+     [
+      "EBS volumes have no such setting, and another AZ wouldn't help in a Region outage.",
+      "EBS 卷没有这种设置，而且另一个 AZ 在 Region 故障时也没用。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q12",
+   "lesson": "resil-3",
+   "domain": "cost",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "Why does AWS Elastic Disaster Recovery usually cost less than running a full-size standby server for each production server?",
+    "为什么 AWS Elastic Disaster Recovery 通常比为每台生产服务器运行一台全规格备用服务器更便宜？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "It converts every server into a Lambda function that runs only when it receives a request",
+      "它把每台服务器转换为只在收到请求时运行的 Lambda 函数"
+     ],
+     [
+      "Recovered servers are EC2 instances; nothing is converted to functions.",
+      "恢复出来的是 EC2 实例，不会转换成函数。"
+     ]
+    ],
+    [
+     1,
+     [
+      "It replicates to small shared servers and cheap disks, and starts full-size servers only when needed",
+      "它复制到小型共享服务器和便宜磁盘，只在需要时启动全规格服务器"
+     ],
+     [
+      "The staging area is small, so full compute is paid for only during drills and recovery.",
+      "暂存区很小，只有在演练和恢复时才为完整算力付费。"
+     ]
+    ],
+    [
+     0,
+     [
+      "It copies the servers once a day instead of continuously, so there is little traffic to pay for",
+      "它每天复制一次服务器而不是持续复制，因此流量费很少"
+     ],
+     [
+      "Replication is continuous, which is how it reaches an RPO of seconds.",
+      "复制是持续的，因此 RPO 才能达到秒级。"
+     ]
+    ],
+    [
+     0,
+     [
+      "It stores only the application files and reinstalls the operating system during recovery",
+      "它只存储应用文件，恢复时重新安装操作系统"
+     ],
+     [
+      "It replicates whole disks at block level, including the operating system.",
+      "它在块级复制整个磁盘，包括操作系统。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q13",
+   "lesson": "resil-4",
+   "domain": "secure",
+   "exam": 0,
+   "level": 1,
+   "q": [
+    "An EC2 instance was terminated last night. Which service shows which user made the request and from which IP address?",
+    "昨晚一个 EC2 实例被终止。哪个服务能显示是哪个用户、从哪个 IP 地址发起的请求？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "AWS CloudTrail",
+      "AWS CloudTrail"
+     ],
+     [
+      "CloudTrail records AWS API calls with the caller, time and source address.",
+      "CloudTrail 记录 AWS API 调用，包括调用者、时间和来源地址。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon CloudWatch metrics",
+      "Amazon CloudWatch 指标"
+     ],
+     [
+      "Metrics show that the CPU data stopped, not who caused it.",
+      "指标只显示 CPU 数据停止了，不显示是谁造成的。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS X-Ray",
+      "AWS X-Ray"
+     ],
+     [
+      "X-Ray follows application requests between services, not administrative actions.",
+      "X-Ray 跟踪服务之间的应用请求，不跟踪管理操作。"
+     ]
+    ],
+    [
+     0,
+     [
+      "VPC Flow Logs",
+      "VPC Flow Logs"
+     ],
+     [
+      "Flow logs record network connections to and from interfaces, not API calls.",
+      "Flow logs 记录网络接口的连接，不记录 API 调用。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q14",
+   "lesson": "resil-4",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "An application writes \"PAYMENT_FAILED\" to a log file that is sent to CloudWatch Logs. The support team wants a message when it appears more than 10 times in 5 minutes. What should be set up?",
+    "应用把 “PAYMENT_FAILED” 写入日志文件，并发送到 CloudWatch Logs。支持团队希望它在 5 分钟内出现超过 10 次时收到消息。应如何设置？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "A CloudTrail trail that sends the log file to an S3 bucket each hour",
+      "每小时把日志文件发送到 S3 bucket 的 CloudTrail trail"
+     ],
+     [
+      "CloudTrail records AWS API calls, not lines from an application's log.",
+      "CloudTrail 记录 AWS API 调用，不记录应用日志的内容。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An AWS Config rule that checks the log group for failed payments",
+      "检查日志组中支付失败记录的 AWS Config rule"
+     ],
+     [
+      "Config evaluates how resources are configured, not what is in logs.",
+      "Config 评估资源的配置，不看日志内容。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An alarm on the CPU metric of the instance that runs the application",
+      "对运行该应用的实例的 CPU 指标设置告警"
+     ],
+     [
+      "Failed payments don't have to change CPU use.",
+      "支付失败不一定会影响 CPU 使用率。"
+     ]
+    ],
+    [
+     1,
+     [
+      "A metric filter on the log group and an alarm that notifies SNS",
+      "在日志组上建 metric filter，并用告警通知 SNS topic"
+     ],
+     [
+      "The filter turns matching lines into a number, and the alarm compares it with the threshold.",
+      "过滤器把匹配的行变成数字，告警再与阈值比较。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q15",
+   "lesson": "resil-4",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "An auditor asks for a continuously updated list of EBS volumes that are not encrypted. Which solution needs the least operational effort?",
+    "审计员要求一份持续更新的未加密 EBS 卷清单。哪种方案运维工作量最小？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Search CloudTrail event history for volume creation calls",
+      "在 CloudTrail event history 中搜索创建卷的调用"
+     ],
+     [
+      "Event history shows actions from the last 90 days, not the current state of every volume.",
+      "Event history 只显示最近 90 天的操作，不显示每个卷的当前状态。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Create a CloudWatch dashboard of disk read and write activity",
+      "创建磁盘读写活动的 CloudWatch 仪表板"
+     ],
+     [
+      "Disk activity says nothing about encryption.",
+      "磁盘活动与加密无关。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Turn on an AWS Config managed rule for volume encryption",
+      "启用检查卷加密的 AWS Config 托管规则"
+     ],
+     [
+      "Config evaluates volumes as they change and lists the noncompliant ones, with no code.",
+      "Config 在卷变化时进行评估并列出不合规的卷，无需写代码。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Write a Lambda function that lists all volumes every night",
+      "编写每晚列出所有卷的 Lambda 函数"
+     ],
+     [
+      "It works, but the team must write and maintain code, and results are up to a day old.",
+      "可行，但团队要编写和维护代码，而且结果最多滞后一天。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q16",
+   "lesson": "resil-4",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A company must keep a record of all management API calls for seven years at low cost. CloudTrail is used only through its default event history. Which steps are needed? (Choose two.)",
+    "一家公司必须以低成本保留所有管理 API 调用记录七年。目前只使用 CloudTrail 默认的 event history。需要哪些步骤？（选择两项。）"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Create a multi-Region trail that delivers to an S3 bucket",
+      "创建多 Region trail，把日志投递到 S3 bucket"
+     ],
+     [
+      "Event history lasts only 90 days; a trail stores events in S3 for as long as you like.",
+      "Event history 只保留 90 天；trail 把事件存到 S3，想保留多久都行。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Add a lifecycle rule that moves old logs to S3 Glacier",
+      "添加生命周期规则，把旧日志转到 S3 Glacier"
+     ],
+     [
+      "Old logs are rarely read, so archive storage keeps seven years cheap.",
+      "旧日志很少读取，归档存储能让七年的保存成本很低。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Extend the event history retention setting to seven years",
+      "把 event history 的保留设置延长到七年"
+     ],
+     [
+      "The 90-day period of event history can't be changed.",
+      "Event history 的 90 天期限无法更改。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Install the CloudWatch agent on every EC2 instance",
+      "在每个 EC2 实例上安装 CloudWatch agent"
+     ],
+     [
+      "The agent collects server metrics and logs, not AWS API calls.",
+      "该 agent 收集服务器指标和日志，不收集 AWS API 调用。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Turn on S3 data events for all buckets in the account",
+      "为账户内所有 bucket 启用 S3 data events"
+     ],
+     [
+      "The requirement covers management calls; data events add volume and cost.",
+      "要求只涉及管理调用；数据事件会增加数据量和成本。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q17",
+   "lesson": "resil-5",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 1,
+   "q": [
+    "A company needs the same network, servers and database in three Regions, with identical settings each time. Which service is the best fit?",
+    "一家公司需要在三个 Region 中建立相同的网络、服务器和数据库，每次设置都一致。哪个服务最合适？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "AWS CloudFormation",
+      "AWS CloudFormation"
+     ],
+     [
+      "One template describes all the resources and creates the same stack in each Region.",
+      "一个模板描述所有资源，并在每个 Region 创建同样的 stack。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Config",
+      "AWS Config"
+     ],
+     [
+      "Config records and checks settings; it doesn't build an environment.",
+      "Config 记录和检查设置，不负责搭建环境。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS CloudTrail",
+      "AWS CloudTrail"
+     ],
+     [
+      "CloudTrail records who did what and creates no resources.",
+      "CloudTrail 记录谁做了什么，不创建资源。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Backup",
+      "AWS Backup"
+     ],
+     [
+      "Backup copies data; it doesn't define networks and servers.",
+      "Backup 复制数据，不定义网络和服务器。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q18",
+   "lesson": "resil-5",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A CloudFormation stack was deployed a year ago. The team suspects that someone has since edited a security group in the console. How can they find such changes most easily?",
+    "一个 CloudFormation stack 在一年前部署。团队怀疑之后有人在控制台中改过 security group。怎样最容易找出这类更改？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Create a standard change set for the stack",
+      "为该 stack 创建标准 change set"
+     ],
+     [
+      "A standard change set compares the new template with the last deployed one and ignores manual edits.",
+      "标准 change set 只比较新模板与上次部署的模板，不考虑手工更改。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Delete the stack and create it again",
+      "删除 stack 并重新创建"
+     ],
+     [
+      "It removes the manual change but causes an outage and doesn't show what changed.",
+      "这会去掉手工更改，但会造成停机，也看不出改了什么。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add a deletion policy to the security group",
+      "给 security group 添加 deletion policy"
+     ],
+     [
+      "A deletion policy decides what happens when a stack is deleted, nothing else.",
+      "Deletion policy 只决定删除 stack 时如何处理。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Run drift detection on the stack",
+      "对该 stack 运行 drift detection"
+     ],
+     [
+      "It compares the real resources with the template and lists the differences.",
+      "它把实际资源与模板比较并列出差异。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q19",
+   "lesson": "resil-5",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "An administrator must run one diagnostic command on 200 private EC2 instances. The instances have the Systems Manager agent and the right IAM role, and no inbound ports are open. What is the simplest way?",
+    "管理员需要在 200 台私有 EC2 实例上运行一条诊断命令。实例装有 Systems Manager agent 并有正确的 IAM role，没有开放任何入站端口。最简单的方法是什么？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Open a Session Manager session on each instance in turn",
+      "依次在每个实例上打开 Session Manager 会话"
+     ],
+     [
+      "It is secure, but 200 separate sessions is slow manual work.",
+      "虽然安全，但 200 个会话是缓慢的手工操作。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Put the command in the user data of each running instance",
+      "把命令写进每个运行中实例的 user data"
+     ],
+     [
+      "User data normally runs only at first boot, not on running instances.",
+      "User data 通常只在首次启动时运行，不会在运行中的实例上执行。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Use Systems Manager Run Command and select instances by tag",
+      "使用 Systems Manager Run Command，用标签选中这些实例"
+     ],
+     [
+      "Run Command sends the command through the agent to every selected instance at once.",
+      "Run Command 通过 agent 把命令同时发送到所有选中的实例。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Open port 22 to a bastion host and connect by SSH from a script",
+      "对 bastion host 开放 22 端口，用脚本通过 SSH 连接"
+     ],
+     [
+      "It adds an open port, SSH keys and another server to look after.",
+      "这会增加开放端口、SSH 密钥和另一台要维护的服务器。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q20",
+   "lesson": "resil-5",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "Servers in an Auto Scaling group are updated by hand and have become different from one another. The team wants identical servers and an easy way back after a bad release. Which practices achieve this? (Choose two.)",
+    "Auto Scaling group 中的服务器由人手工更新，彼此已不一致。团队希望服务器完全相同，并能在发布出错后轻松回退。哪些做法可以实现？（选择两项。）"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Turn on termination protection for all the instances",
+      "为所有实例启用终止保护"
+     ],
+     [
+      "It keeps the inconsistent servers alive, the opposite of replacing them.",
+      "这会让不一致的服务器一直留着，与替换正好相反。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Build a new machine image for every release",
+      "每次发布都构建新的机器镜像"
+     ],
+     [
+      "All servers start from the same tested image, so they are identical.",
+      "所有服务器都从同一个经过测试的镜像启动，因此完全相同。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Replace the servers through a new launch template version",
+      "通过新的 launch template 版本替换服务器"
+     ],
+     [
+      "Servers are replaced rather than edited, and the earlier version is still there as the way back.",
+      "服务器是被替换而不是被修改，之前的版本仍在，可用于回退。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Patch each server in place during a weekly maintenance window",
+      "每周在维护时段就地给每台服务器打补丁"
+     ],
+     [
+      "In-place changes are how the servers drifted apart, and they are hard to undo.",
+      "就地更改正是服务器出现差异的原因，而且难以撤销。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Give every developer a login so that problems can be fixed quickly",
+      "给每位开发人员登录权限，以便快速修复问题"
+     ],
+     [
+      "More manual edits make the servers differ even more.",
+      "更多手工修改会让服务器差异更大。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q21",
+   "lesson": "resil-2",
+   "domain": "resilient",
+   "exam": 1,
+   "level": 2,
+   "q": [
+    "A regional newspaper stores its archive in an application that runs on EC2 with an Amazon RDS database. The management accepts an outage of up to 24 hours if the AWS Region fails, but no more than 4 hours of new articles may be lost. The setup is described in CloudFormation templates. Which solution meets these requirements at the lowest cost?",
+    "一家地方报社的资料库运行在 EC2 和 Amazon RDS 数据库上。管理层接受 AWS Region 故障时最多停机 24 小时，但新文章的丢失不得超过 4 小时。整套环境已用 CloudFormation 模板描述。哪种方案以最低成本满足要求？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Copy database snapshots and machine images to a second Region every 3 hours, and restore from them there",
+      "每 3 小时把数据库快照和机器镜像复制到第二个 Region，并在那里恢复"
+     ],
+     [
+      "Copies at most about 3 hours old meet the 4-hour RPO, and 24 hours is enough time to rebuild from templates.",
+      "副本最多约 3 小时旧，满足 4 小时 RPO，24 小时足够用模板重建。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Copy database snapshots and machine images to a second Region every night, and restore from them there",
+      "每晚把数据库快照和机器镜像复制到第二个 Region，并在那里恢复"
+     ],
+     [
+      "A nightly copy can lose almost a day of articles, which breaks the 4-hour limit.",
+      "每晚复制可能丢失近一天的文章，超过 4 小时的限制。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Keep a cross-Region read replica of the database, and start application servers beside it after a failure",
+      "保留数据库的跨 Region 只读副本，故障后在旁边启动应用服务器"
+     ],
+     [
+      "It meets both targets, but a database that runs all year costs more than stored copies.",
+      "它满足两个目标，但全年运行的数据库比存储副本更贵。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Take snapshots every hour in the same Region, and restore them in another Availability Zone",
+      "在同一 Region 每小时做快照，并在另一个 Availability Zone 恢复"
+     ],
+     [
+      "The snapshots are unavailable when the whole Region fails.",
+      "整个 Region 故障时快照也不可用。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q22",
+   "lesson": "resil-1",
+   "domain": "resilient",
+   "exam": 1,
+   "level": 2,
+   "q": [
+    "An online exam platform runs on EC2 instances in an Auto Scaling group behind an Application Load Balancer. Each student's progress is kept in the memory of the instance that serves them, and sticky sessions are on. When an instance fails its health check, its students lose their progress. Which change solves the problem with the least effect on response time?",
+    "一个在线考试平台运行在 Application Load Balancer 后的 EC2 Auto Scaling group 上。每个学生的进度保存在为其服务的实例内存中，并启用了 sticky sessions。实例健康检查失败时，其上的学生会丢失进度。哪项更改能解决问题，且对响应时间影响最小？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Extend the stickiness duration so that students stay on one instance throughout the exam",
+      "延长 sticky session 的时长，让学生在整个考试期间都停留在同一个实例上"
+     ],
+     [
+      "Students are still tied to one server's memory, which is lost when it fails.",
+      "学生仍绑定在一台服务器的内存上，服务器故障就会丢失。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Write progress to an EBS volume on each instance and take a snapshot every minute",
+      "把进度写入每个实例的 EBS 卷，并每分钟做一次快照"
+     ],
+     [
+      "Snapshots must be restored by hand to a new server, so students are interrupted and lose progress.",
+      "快照需要人工恢复到新服务器，学生会被中断并丢失进度。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Turn on scale-in protection so that Auto Scaling never removes an instance in use",
+      "启用缩容保护，使 Auto Scaling 不会移除使用中的实例"
+     ],
+     [
+      "Protection stops scale-in, not the failure or replacement of an unhealthy instance.",
+      "该保护只防止缩容，不能防止实例故障或不健康实例被替换。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Keep progress in Amazon ElastiCache with replicas in a second Availability Zone",
+      "把进度存到 Amazon ElastiCache，副本放在第二个 AZ"
+     ],
+     [
+      "A shared in-memory store survives the loss of a web server and answers in about a millisecond.",
+      "共享的内存存储不受 Web 服务器丢失影响，响应约为毫秒级。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q23",
+   "lesson": "resil-3",
+   "domain": "resilient",
+   "exam": 1,
+   "level": 2,
+   "q": [
+    "A manufacturer runs 40 physical servers with mixed operating systems in its own data centre. It wants AWS as the recovery site. After a disaster, no more than a few seconds of data may be lost and the servers must be running within 30 minutes. The company doesn't want to pay for full-size servers that sit idle. Which solution meets these requirements?",
+    "一家制造商在自有数据中心运行 40 台操作系统各异的物理服务器，希望以 AWS 作为恢复站点。灾难后最多只能丢失几秒数据，服务器必须在 30 分钟内运行。公司不想为闲置的全规格服务器付费。哪种方案满足要求？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Build matching EC2 instances behind a load balancer and copy the files to them every 5 minutes",
+      "在负载均衡器后搭建相同的 EC2 实例，每 5 分钟复制一次文件"
+     ],
+     [
+      "The company pays for idle full-size servers and can still lose 5 minutes of data.",
+      "公司要为闲置的全规格服务器付费，仍可能丢失 5 分钟的数据。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Copy the disks with AWS DataSync every hour and create machine images from them when needed",
+      "每小时用 AWS DataSync 复制磁盘，需要时据此创建机器镜像"
+     ],
+     [
+      "DataSync moves files on a schedule; it doesn't replicate bootable servers within seconds.",
+      "DataSync 按计划传输文件，不能在几秒内复制可启动的服务器。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Replicate the servers with AWS Elastic Disaster Recovery and launch them on EC2 when needed",
+      "用 AWS Elastic Disaster Recovery 复制服务器，需要时在 EC2 上启动"
+     ],
+     [
+      "Continuous block replication gives an RPO of seconds, and full-size servers start only for recovery.",
+      "持续的块级复制使 RPO 达到秒级，全规格服务器只在恢复时才启动。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Back up the servers to Amazon S3 every night with AWS Backup and restore them to EC2 when needed",
+      "用 AWS Backup 每晚把服务器备份到 Amazon S3，需要时恢复到 EC2"
+     ],
+     [
+      "A nightly backup can lose a day of data, and restoring 40 servers takes longer than 30 minutes.",
+      "每晚备份可能丢失一天数据，恢复 40 台服务器也超过 30 分钟。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q24",
+   "lesson": "resil-1",
+   "domain": "resilient",
+   "exam": 1,
+   "level": 3,
+   "q": [
+    "A ticketing API needs six EC2 instances to carry its peak load. The business requires that six healthy instances remain in service at the very moment an Availability Zone is lost, without waiting for new instances. The Region has three Availability Zones. Which configuration meets the requirement at the lowest cost?",
+    "一个票务 API 需要六个 EC2 实例承担高峰负载。业务要求在失去一个 Availability Zone 的瞬间仍有六个健康实例在服务，不等待新实例启动。该 Region 有三个 Availability Zone。哪种配置以最低成本满足要求？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Eight instances, spread evenly over two Availability Zones",
+      "八个实例，平均分布在两个 Availability Zone"
+     ],
+     [
+      "Only four remain after a failure, fewer than the six required.",
+      "故障后只剩四个，少于要求的六个。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Nine instances, spread evenly over three Availability Zones",
+      "九个实例，平均分布在三个 Availability Zone"
+     ],
+     [
+      "Losing one AZ removes three instances and leaves exactly six running.",
+      "失去一个 AZ 会减少三个实例，正好剩下六个在运行。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Twelve instances, spread evenly over two Availability Zones",
+      "十二个实例，平均分布在两个 Availability Zone"
+     ],
+     [
+      "Six remain after a failure, but the company pays for three more instances than necessary.",
+      "故障后剩六个，但公司多付了三个实例的费用。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Six instances, spread evenly over three Availability Zones",
+      "六个实例，平均分布在三个 Availability Zone"
+     ],
+     [
+      "Only four remain after a failure until Auto Scaling starts more.",
+      "故障后只剩四个，要等 Auto Scaling 再启动。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q25",
+   "lesson": "resil-1",
+   "domain": "resilient",
+   "exam": 1,
+   "level": 2,
+   "q": [
+    "A logistics application runs on EC2 instances in private subnets of two Availability Zones. All outbound internet traffic goes through one NAT gateway in the first Availability Zone. The Amazon RDS database is a Single-AZ deployment. The company wants the application to keep working if either Availability Zone fails. Which changes are required? (Choose two.)",
+    "一个物流应用运行在两个 Availability Zone 私有子网中的 EC2 实例上。所有出站互联网流量都经过第一个 Availability Zone 的一个 NAT gateway。Amazon RDS 数据库是 Single-AZ 部署。公司希望任一 Availability Zone 故障时应用仍能工作。需要哪些更改？（选择两项。）"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Add a second internet gateway to the VPC for the other Availability Zone",
+      "给 VPC 再添加一个 internet gateway 供另一个 Availability Zone 使用"
+     ],
+     [
+      "A VPC has one internet gateway, which is already redundant across AZs.",
+      "一个 VPC 只有一个 internet gateway，它本身已跨 AZ 冗余。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Add a NAT gateway in the second Availability Zone for its private subnets",
+      "在第二个 Availability Zone 为其私有子网增加 NAT gateway"
+     ],
+     [
+      "With its own route table entry, each AZ then has its own way out, so losing the first AZ no longer cuts off the second.",
+      "配上各自的路由表条目后，每个 AZ 都有自己的出口，失去第一个 AZ 不再切断第二个。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Convert the database to a Multi-AZ deployment",
+      "把数据库改为 Multi-AZ 部署"
+     ],
+     [
+      "A standby in the other AZ takes over automatically if the database's AZ fails.",
+      "数据库所在 AZ 故障时，另一个 AZ 的备用实例会自动接管。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Attach a second Elastic IP address to the existing NAT gateway",
+      "给现有的 NAT gateway 再绑定一个 Elastic IP 地址"
+     ],
+     [
+      "A second address allows more connections, but the gateway still sits in one AZ.",
+      "第二个地址可支持更多连接，但网关仍在一个 AZ 中。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move the database to a larger instance class with provisioned IOPS storage",
+      "把数据库换成更大的实例类型并使用预置 IOPS 存储"
+     ],
+     [
+      "Better performance doesn't protect a single database from losing its AZ.",
+      "性能更好并不能保护单个数据库免受 AZ 故障影响。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q26",
+   "lesson": "resil-4",
+   "domain": "secure",
+   "exam": 1,
+   "level": 2,
+   "q": [
+    "A company has 60 AWS accounts in AWS Organizations. After an incident, investigators found that a member account's administrator had switched off its audit trail. The company needs a central record of API activity from every current and future account. Member accounts must not be able to stop it, and changes to stored logs must be detectable. Which solution meets these requirements with the least effort?",
+    "一家公司在 AWS Organizations 中有 60 个 AWS 账户。一次事故后，调查人员发现某成员账户的管理员关闭了其审计 trail。公司需要集中记录所有现有和未来账户的 API 活动。成员账户不能停止记录，且已存日志被改动时必须能发现。哪种方案以最少工作量满足要求？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Create a trail in each account with a script, and deliver all of them to a bucket in the management account",
+      "用脚本在每个账户创建 trail，并全部投递到管理账户的 bucket"
+     ],
+     [
+      "Each account's administrator can still stop their own trail, and new accounts need the script again.",
+      "各账户管理员仍可停止自己的 trail，新账户还要再次运行脚本。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Turn on AWS Config in all accounts, and send the results to an aggregator in a dedicated security account",
+      "在所有账户启用 AWS Config，并把结果发送到专用安全账户的 aggregator"
+     ],
+     [
+      "Config records resource settings, not a full record of who called which API.",
+      "Config 记录资源设置，并不是谁调用了哪个 API 的完整记录。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Send VPC Flow Logs from all accounts to CloudWatch Logs, and set a retention period that never expires",
+      "把所有账户的 VPC Flow Logs 发送到 CloudWatch Logs，并设置永不过期的保留期"
+     ],
+     [
+      "Flow logs record network traffic, not API calls made by administrators.",
+      "Flow logs 记录网络流量，不记录管理员的 API 调用。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Create an organization trail with log file validation that delivers to a bucket in a dedicated logging account",
+      "创建启用 log file validation 的 organization trail，存到日志账户"
+     ],
+     [
+      "It covers new accounts automatically, members can't alter it, and validation reveals changed log files.",
+      "它自动覆盖新账户，成员无法更改，且验证功能可发现被改动的日志文件。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q27",
+   "lesson": "resil-5",
+   "domain": "secure",
+   "exam": 1,
+   "level": 2,
+   "q": [
+    "Support engineers need occasional command-line access to EC2 instances in private subnets. The security team has forbidden inbound SSH and RDP ports, shared keys and bastion hosts. Access must be controlled through IAM, and everything typed in a Linux session must be recorded. Which solution should the architect recommend?",
+    "支持工程师偶尔需要以命令行访问私有子网中的 EC2 实例。安全团队禁止开放入站 SSH 和 RDP 端口、共享密钥和 bastion host。访问必须由 IAM 控制，Linux 会话中的输入必须全部记录。架构师应推荐哪种方案？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Use Systems Manager Run Command, and store the output of each command in Amazon S3",
+      "使用 Systems Manager Run Command，并把每条命令的输出存到 Amazon S3"
+     ],
+     [
+      "Run Command sends single commands; it doesn't give engineers an interactive session.",
+      "Run Command 只发送单条命令，不能给工程师交互式会话。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Use a hardened jump server in a public subnet, and record all logins with CloudTrail",
+      "在公有子网使用加固的跳板机，并用 CloudTrail 记录所有登录"
+     ],
+     [
+      "That is a bastion host, and CloudTrail doesn't see operating system logins or commands.",
+      "这就是 bastion host，而且 CloudTrail 看不到操作系统登录和命令。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Use Systems Manager Session Manager, and send session logs to Amazon S3 or CloudWatch Logs",
+      "使用 Systems Manager Session Manager，并把会话日志发送到 Amazon S3 或 CloudWatch Logs"
+     ],
+     [
+      "The agent connects outbound, IAM grants access, and session activity can be logged.",
+      "agent 主动出站连接，由 IAM 授权，会话活动可以记录。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Use a Site-to-Site VPN to the office, and allow SSH from the office network in the security groups",
+      "建立到办公室的 Site-to-Site VPN，并在 security group 中允许来自办公网络的 SSH"
+     ],
+     [
+      "It still needs an inbound SSH port and keys, and it doesn't record sessions.",
+      "仍需要入站 SSH 端口和密钥，也不会记录会话。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q28",
+   "lesson": "resil-3",
+   "domain": "secure",
+   "exam": 1,
+   "level": 3,
+   "q": [
+    "A hospital uses AWS Backup for its databases and file systems. Regulations require each backup to be kept for five years. During that time nobody, including an administrator who has root access to the account, may delete a backup or shorten its retention. Which solution meets these requirements?",
+    "一家医院用 AWS Backup 备份数据库和文件系统。法规要求每份备份保留五年。在此期间，任何人（包括拥有账户 root 访问权的管理员）都不能删除备份或缩短保留期。哪种方案满足要求？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Encrypt the vault with a customer managed key and give only auditors permission to use it",
+      "用客户管理的密钥加密 vault，只允许审计员使用该密钥"
+     ],
+     [
+      "Key permissions control who can read the data, not who can delete the backups.",
+      "密钥权限控制谁能读取数据，不控制谁能删除备份。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Apply AWS Backup Vault Lock in compliance mode with a minimum retention of five years",
+      "对 vault 应用合规模式的 AWS Backup Vault Lock，最短保留期为五年"
+     ],
+     [
+      "After its grace period, a compliance-mode lock can't be removed or bypassed by any user, including root.",
+      "宽限期过后，任何用户（包括 root）都不能解除或绕过合规模式的锁定。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Apply AWS Backup Vault Lock in governance mode with a minimum retention of five years",
+      "对 vault 应用治理模式的 AWS Backup Vault Lock，最短保留期为五年"
+     ],
+     [
+      "In governance mode, users with enough IAM permissions can still remove the lock.",
+      "治理模式下，拥有足够 IAM 权限的用户仍可移除锁定。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Attach a vault access policy that denies the deletion of recovery points to all principals",
+      "附加 vault 访问策略，拒绝所有主体删除恢复点"
+     ],
+     [
+      "An administrator can edit or remove the policy and then delete the backups.",
+      "管理员可以修改或移除该策略，然后删除备份。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q29",
+   "lesson": "resil-2",
+   "domain": "resilient",
+   "exam": 2,
+   "level": 3,
+   "q": [
+    "A travel company runs its booking system on EC2 and Amazon Aurora in one Region. If the Region fails, bookings must be available again within 1 hour with no more than 5 minutes of lost data. The second Region doesn't need to serve users before a disaster. Which solution meets these requirements MOST cost-effectively?",
+    "一家旅游公司在一个 Region 用 EC2 和 Amazon Aurora 运行预订系统。若该 Region 故障，预订功能必须在 1 小时内恢复，丢失数据不超过 5 分钟。灾难之前第二个 Region 不需要服务用户。哪种方案最具成本效益地满足要求？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Replicate with Aurora Global Database, and keep images and an empty Auto Scaling group in the second Region",
+      "用 Aurora Global Database 复制，并在第二个 Region 保留镜像和空的 Auto Scaling group"
+     ],
+     [
+      "This is a pilot light: live data gives a tiny RPO, and starting servers fits within an hour.",
+      "这是 pilot light：实时数据使 RPO 很小，启动服务器在一小时内可完成。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Replicate with Aurora Global Database, and keep a quarter-size copy of the application running in the second Region",
+      "用 Aurora Global Database 复制，并在第二个 Region 持续运行四分之一规模的应用"
+     ],
+     [
+      "A warm standby meets the targets, but the company pays for servers that a 1-hour RTO doesn't need.",
+      "Warm standby 能满足目标，但 1 小时 RTO 并不需要为这些服务器付费。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Copy Aurora snapshots to the second Region every hour, and keep templates there to build the whole system",
+      "每小时把 Aurora 快照复制到第二个 Region，并在那里保留模板以构建整个系统"
+     ],
+     [
+      "Hourly snapshots can lose up to an hour of bookings, far more than 5 minutes.",
+      "每小时快照可能丢失长达一小时的预订，远超 5 分钟。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add Aurora Replicas in a third Availability Zone, and raise the minimum size of the Auto Scaling group",
+      "在第三个 Availability Zone 增加 Aurora Replica，并提高 Auto Scaling group 的最小数量"
+     ],
+     [
+      "More AZs in the same Region don't help when the Region itself fails.",
+      "同一 Region 内更多 AZ 在 Region 故障时没有帮助。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q30",
+   "lesson": "resil-3",
+   "domain": "resilient",
+   "exam": 2,
+   "level": 3,
+   "q": [
+    "A gaming company stores player inventories in an Amazon DynamoDB global table with replicas in two Regions. A faulty release overwrote thousands of items with wrong values, and the wrong values reached both Regions. The company wants to be able to return to the state just before such an event, to the second, at any time in the past month. What should the architect set up?",
+    "一家游戏公司把玩家物品存储在 Amazon DynamoDB global table 中，在两个 Region 有副本。一次有缺陷的发布用错误值覆盖了数千个 item，错误值传播到两个 Region。公司希望在过去一个月内的任何时候，都能精确到秒地回到此类事件之前的状态。架构师应如何设置？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Add a third Region to the global table, and read from it when the others are wrong",
+      "给 global table 增加第三个 Region，其他 Region 出错时从它读取"
+     ],
+     [
+      "Every replica receives the wrong values, however many Regions there are.",
+      "无论有多少个 Region，每个副本都会收到错误值。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Take an on-demand backup every night, and restore the most recent one when needed",
+      "每晚做一次 on-demand backup，需要时恢复最近的一份"
+     ],
+     [
+      "A nightly backup can't return to the second before the event and loses up to a day.",
+      "每晚备份无法回到事件发生前的一秒，最多会丢失一天。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Turn on DynamoDB Streams, and keep the changes in the stream for the past month",
+      "启用 DynamoDB Streams，在流中保留过去一个月的更改"
+     ],
+     [
+      "A stream holds changes for only 24 hours and isn't a backup.",
+      "流只保留 24 小时的更改，并不是备份。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Turn on point-in-time recovery, and restore the data to a new table when needed",
+      "启用 point-in-time recovery，需要时把数据恢复到新表"
+     ],
+     [
+      "It keeps continuous backups for up to 35 days and restores to any second in that window.",
+      "它持续备份最多 35 天，可恢复到该时间窗口内的任意一秒。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q31",
+   "lesson": "resil-3",
+   "domain": "resilient",
+   "exam": 2,
+   "level": 2,
+   "q": [
+    "A company uses Amazon EBS, Amazon EFS, Amazon RDS and DynamoDB in 30 accounts that belong to one organization in AWS Organizations. Each team has written its own backup scripts, and some have stopped working unnoticed. The company wants one backup schedule and retention rule for all accounts, with central monitoring. Which solution has the LEAST operational overhead?",
+    "一家公司在 AWS Organizations 同一组织的 30 个账户中使用 Amazon EBS、Amazon EFS、Amazon RDS 和 DynamoDB。每个团队都自己写了备份脚本，有些已悄悄失效。公司希望所有账户使用统一的备份计划和保留规则，并集中监控。哪种方案运维开销最小？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Rewrite the scripts as one Lambda function, and deploy it to every account with a schedule",
+      "把脚本改写为一个 Lambda 函数，并带定时计划部署到每个账户"
+     ],
+     [
+      "It gives one design, but the company still has to maintain code for four services.",
+      "设计是统一了，但公司仍要为四种服务维护代码。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Turn on the automatic backup feature of each service, and check the results in each account",
+      "启用各服务自带的自动备份功能，并在每个账户检查结果"
+     ],
+     [
+      "Settings stay separate per service and account, and EBS and DynamoDB would each need their own setup.",
+      "设置仍按服务和账户分散，EBS 和 DynamoDB 还要各自单独配置。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Define an AWS Backup policy in AWS Organizations, and apply it to the accounts",
+      "在 AWS Organizations 中定义 AWS Backup policy，并应用到这些账户"
+     ],
+     [
+      "One policy creates the backup plans in every account, and AWS Backup monitors jobs across accounts.",
+      "一个策略就能在每个账户创建备份计划，AWS Backup 可跨账户监控作业。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Use Amazon Data Lifecycle Manager in each account, and schedule snapshots by tag",
+      "在每个账户使用 Amazon Data Lifecycle Manager，按标签安排快照"
+     ],
+     [
+      "It manages EBS snapshots and EBS-backed images, not EFS, RDS or DynamoDB.",
+      "它管理 EBS 快照和基于 EBS 的镜像，不管理 EFS、RDS 或 DynamoDB。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q32",
+   "lesson": "resil-5",
+   "domain": "resilient",
+   "exam": 2,
+   "level": 2,
+   "q": [
+    "During a disaster recovery drill, a company used CloudFormation to build its environment in a Region it had never used. The template was correct, but the Auto Scaling group stopped at a third of the required EC2 instances with a \"vCPU limit exceeded\" error. How should the company make sure that a real failover succeeds?",
+    "在一次灾难恢复演练中，一家公司用 CloudFormation 在从未使用过的 Region 搭建环境。模板正确，但 Auto Scaling group 只启动了所需 EC2 实例的三分之一，就报出 “vCPU limit exceeded” 错误。公司应如何确保真正的故障转移能成功？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Split the template into nested stacks so that the instances are created in smaller groups",
+      "把模板拆成嵌套 stack，让实例分成较小的批次创建"
+     ],
+     [
+      "The total number of vCPUs stays the same, so the quota is still reached.",
+      "vCPU 总数不变，仍会触及配额。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Request a higher EC2 quota in the recovery Region now, and set an alarm on quota usage",
+      "现在就在恢复 Region 申请更高的 EC2 配额，并对配额使用量设置告警"
+     ],
+     [
+      "The error is a per-Region service quota, and an increase should be approved before a disaster.",
+      "该错误是按 Region 计算的服务配额，应在灾难之前获批提高。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Request a higher EC2 quota in the main Region now, and copy the template again",
+      "现在就在主 Region 申请更高的 EC2 配额，并重新复制模板"
+     ],
+     [
+      "EC2 quotas apply per Region, so the recovery Region would keep its low limit.",
+      "EC2 配额按 Region 计算，恢复 Region 的低限额不会改变。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Set a higher maximum size on the Auto Scaling group in the recovery Region",
+      "在恢复 Region 把 Auto Scaling group 的最大数量调高"
+     ],
+     [
+      "The account limit stopped the launch, not the maximum of the group.",
+      "阻止启动的是账户限额，而不是该组的最大值。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q33",
+   "lesson": "resil-4",
+   "domain": "resilient",
+   "exam": 2,
+   "level": 2,
+   "q": [
+    "A reporting application on EC2 instances slowly uses more and more memory. After some days an instance stops responding, although its CPU use remains low. The operations team looks at the standard EC2 metrics in CloudWatch and sees no warning. The team wants to be alerted before an instance fails. What should the architect recommend?",
+    "运行在 EC2 实例上的报表应用会慢慢占用越来越多内存。几天后实例停止响应，而 CPU 使用率一直很低。运维团队查看 CloudWatch 的标准 EC2 指标，没有看到任何预警。团队希望在实例故障前收到告警。架构师应推荐什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Install the CloudWatch agent to publish memory use, and create an alarm on that metric",
+      "安装 CloudWatch agent 发布内存使用率，并对该指标创建告警"
+     ],
+     [
+      "Memory is visible only inside the operating system, so the agent has to report it.",
+      "内存只有在操作系统内部才可见，所以必须由 agent 上报。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Turn on detailed monitoring for the instances, and create an alarm on the memory metric",
+      "为实例启用 detailed monitoring，并对内存指标创建告警"
+     ],
+     [
+      "Detailed monitoring sends the same metrics every minute; memory still isn't among them.",
+      "Detailed monitoring 只是每分钟发送同样的指标，其中仍没有内存。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Create an alarm on the EC2 status check metric, and recover the instance when it fails",
+      "对 EC2 状态检查指标创建告警，失败时恢复实例"
+     ],
+     [
+      "Status checks fail only once the instance has a problem, which is too late for a warning.",
+      "状态检查只有在实例已出问题时才失败，起不到预警作用。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Turn on AWS X-Ray tracing for the application, and create an alarm on slow requests",
+      "为应用启用 AWS X-Ray 跟踪，并对慢请求创建告警"
+     ],
+     [
+      "X-Ray shows where requests spend time, not how much memory a server uses.",
+      "X-Ray 显示请求时间花在哪里，不显示服务器用了多少内存。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q34",
+   "lesson": "resil-4",
+   "domain": "secure",
+   "exam": 2,
+   "level": 2,
+   "q": [
+    "A law firm stores case files in an Amazon S3 bucket. A CloudTrail trail with default settings already records activity in the account. After a leak, investigators find records of changes to the bucket's settings but none that show which IAM users downloaded files. The firm needs this information, with user identity, for future investigations. What should the architect do?",
+    "一家律师事务所把案件文件存在 Amazon S3 bucket 中。账户已有一个默认设置的 CloudTrail trail 记录活动。一次泄露后，调查人员能找到 bucket 设置变更的记录，却找不到哪些 IAM 用户下载过文件。事务所需要在今后的调查中获得带用户身份的这类信息。架构师应怎么做？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Turn on log file validation for all Regions in the trail",
+      "在 CloudTrail trail 中启用 log file validation"
+     ],
+     [
+      "Validation proves that logs weren't altered; it doesn't add download records.",
+      "验证能证明日志未被改动，但不会增加下载记录。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Turn on S3 Versioning and MFA delete for the bucket",
+      "为该 bucket 启用 S3 Versioning 和 MFA delete"
+     ],
+     [
+      "These protect objects from being overwritten or deleted and say nothing about readers.",
+      "它们防止对象被覆盖或删除，不能说明谁读取过。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Turn on AWS Config recording for the bucket",
+      "为该 bucket 启用 AWS Config 记录"
+     ],
+     [
+      "Config records changes to bucket settings, not access to objects.",
+      "Config 记录 bucket 设置的变化，不记录对象访问。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Turn on S3 data events for the bucket in the trail",
+      "在 CloudTrail trail 中为该 bucket 启用 S3 data events"
+     ],
+     [
+      "Object downloads are data events, which a trail records only when they are turned on.",
+      "对象下载属于数据事件，只有启用后 trail 才会记录。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q35",
+   "lesson": "resil-4",
+   "domain": "secure",
+   "exam": 2,
+   "level": 2,
+   "q": [
+    "A company's policy says that no security group may allow SSH from the whole internet. Developers sometimes add such a rule while testing. The security team wants these rules found and removed automatically within minutes, in every account, without writing custom code. Which solution meets these requirements?",
+    "一家公司的政策规定，任何 security group 都不得允许来自整个互联网的 SSH。开发人员测试时有时会添加这种规则。安全团队希望在每个账户中几分钟内自动发现并移除这些规则，且不编写自定义代码。哪种方案满足要求？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Use CloudTrail with log file validation, and review new security group rules every week",
+      "使用启用 log file validation 的 CloudTrail，并每周审查新的 security group 规则"
+     ],
+     [
+      "A weekly manual review is neither automatic nor done within minutes.",
+      "每周人工审查既不自动，也不能在几分钟内完成。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Use VPC Flow Logs to detect SSH traffic, and block the source addresses in a network ACL",
+      "使用 VPC Flow Logs 检测 SSH 流量，并在 network ACL 中阻止来源地址"
+     ],
+     [
+      "This reacts to traffic, and the open security group rule stays in place.",
+      "这只是对流量做出反应，开放的 security group 规则仍然存在。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Use an AWS Config managed rule with automatic remediation by Systems Manager Automation",
+      "使用 AWS Config 托管规则，并通过 Systems Manager Automation runbook 自动修复"
+     ],
+     [
+      "Config notices the change and starts an existing runbook that removes the open rule.",
+      "Config 发现更改后，会启动现成的 runbook 移除该开放规则。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Use Amazon Inspector to scan the instances, and send its findings to the developers by email",
+      "使用 Amazon Inspector 扫描实例，并把发现通过邮件发给开发人员"
+     ],
+     [
+      "Inspector finds exposure and software flaws, but an email doesn't remove the rule.",
+      "Inspector 能发现暴露和软件漏洞，但邮件不会移除规则。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q36",
+   "lesson": "resil-5",
+   "domain": "secure",
+   "exam": 2,
+   "level": 2,
+   "q": [
+    "A retailer runs 300 EC2 instances and 80 servers in its own data centre, a mix of Linux and Windows. Auditors want operating system security patches installed on a schedule and a report that shows which machines are missing patches. The company wants a single managed solution for both locations. Which solution should the architect choose?",
+    "一家零售商运行 300 台 EC2 实例和自有数据中心的 80 台服务器，混用 Linux 和 Windows。审计员要求按计划安装操作系统安全补丁，并提供报告显示哪些机器缺少补丁。公司希望两处使用同一个托管方案。架构师应选择哪种方案？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Use AWS Config rules to check the machines, and send noncompliant ones to an SNS topic",
+      "使用 AWS Config rule 检查机器，并把不合规的发送到 SNS topic"
+     ],
+     [
+      "Config can report problems, but it doesn't install patches on a schedule.",
+      "Config 可以报告问题，但不会按计划安装补丁。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Register the data centre servers with Systems Manager, and use Patch Manager for all machines",
+      "把数据中心服务器注册到 Systems Manager，并对所有机器使用 Patch Manager"
+     ],
+     [
+      "Patch Manager covers registered servers outside AWS as well, with schedules and compliance reports.",
+      "Patch Manager 也支持已注册的 AWS 之外的服务器，并提供计划和合规报告。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Turn on Amazon Inspector for the EC2 instances, and let it install missing patches on all machines",
+      "为 EC2 实例启用 Amazon Inspector，由它在所有机器上安装缺失的补丁"
+     ],
+     [
+      "Inspector reports vulnerabilities but doesn't install patches.",
+      "Inspector 报告漏洞，但不安装补丁。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Build patched machine images every month, and replace the instances through Auto Scaling",
+      "每月构建打好补丁的机器镜像，并通过 Auto Scaling 替换实例"
+     ],
+     [
+      "This works for EC2 but can't replace physical servers in the data centre.",
+      "这适用于 EC2，但无法替换数据中心的物理服务器。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q37",
+   "lesson": "resil-2",
+   "domain": "resilient",
+   "exam": 3,
+   "level": 2,
+   "q": [
+    "A messaging start-up has users in Europe, Asia and North America. Users must be able to read and write their data in the nearest Region. If one Region fails, the others must take over within seconds, without restoring data or promoting a database. Which architecture meets these requirements?",
+    "一家消息应用初创公司的用户分布在欧洲、亚洲和北美。用户必须能在最近的 Region 读写数据。如果一个 Region 故障，其他 Region 必须在几秒内接管，不需要恢复数据或提升数据库。哪种架构满足要求？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Run the application in three Regions with a DynamoDB global table, and route users with latency records and health checks",
+      "在三个 Region 运行应用并使用 DynamoDB global table，用延迟路由记录和健康检查引导用户"
+     ],
+     [
+      "Every replica of a global table accepts writes, so the remaining Regions simply carry on.",
+      "Global table 的每个副本都可写入，其余 Region 直接继续工作。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Run the application in three Regions with an Aurora global database, and route users with latency records and health checks",
+      "在三个 Region 运行应用并使用 Aurora global database，用延迟路由记录和健康检查引导用户"
+     ],
+     [
+      "One Region holds the writer, so losing it means promoting another Region first.",
+      "写入节点只在一个 Region，失去它就要先提升另一个 Region。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Run the application in one Region with a DynamoDB table, and serve distant users through CloudFront edge locations",
+      "在一个 Region 运行应用并使用 DynamoDB 表，通过 CloudFront 边缘节点服务远方用户"
+     ],
+     [
+      "CloudFront speeds up delivery, but the only copy of the application is in one Region.",
+      "CloudFront 能加速分发，但应用只在一个 Region 有一份。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Run the application in three Regions with an RDS read replica in each, and send all the writes to the first Region",
+      "在三个 Region 运行应用并各有一个 RDS 只读副本，所有写入发往第一个 Region"
+     ],
+     [
+      "Writes aren't local, and they stop until a replica is promoted if the first Region fails.",
+      "写入不在本地，且第一个 Region 故障时要提升副本后才能写入。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q38",
+   "lesson": "resil-5",
+   "domain": "resilient",
+   "exam": 3,
+   "level": 2,
+   "q": [
+    "An insurance company must be able to rebuild its application in a second Region. The application runs on EC2 instances with custom software, inside a VPC with many subnets and security groups. In the last drill, engineers built the network by hand and made mistakes, and the servers could not be launched because the image was not found. Which actions fix these problems? (Choose two.)",
+    "一家保险公司必须能在第二个 Region 重建其应用。应用运行在装有定制软件的 EC2 实例上，所在 VPC 有许多子网和 security group。上次演练中，工程师手工搭建网络并出了错，服务器也因找不到镜像而无法启动。哪些措施能解决这些问题？（选择两项。）"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Peer the VPCs of the two Regions, and launch the servers from the original image",
+      "在两个 Region 的 VPC 之间建立 peering，并用原来的镜像启动服务器"
+     ],
+     [
+      "Peering connects networks; it doesn't make an image usable in another Region.",
+      "Peering 连接网络，不能让镜像在另一个 Region 可用。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Record the network settings with AWS Config, and restore them in the second Region",
+      "用 AWS Config 记录网络设置，并在第二个 Region 恢复"
+     ],
+     [
+      "Config keeps a history of settings but can't build an environment from it.",
+      "Config 保存设置历史，但不能据此搭建环境。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Keep the instance user data in Parameter Store, and read it in the first Region",
+      "把实例的 user data 存到 Parameter Store，并从第一个 Region 读取"
+     ],
+     [
+      "The first Region may be unavailable, and the image would still be missing.",
+      "第一个 Region 可能不可用，而且镜像仍然缺失。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Describe the network in a CloudFormation template, and deploy it there",
+      "用 CloudFormation 模板描述网络，并在那里部署"
+     ],
+     [
+      "A template creates the same network each time, so manual mistakes disappear.",
+      "模板每次创建同样的网络，避免手工错误。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Copy the machine images to the second Region as part of each release",
+      "在每次发布时把机器镜像复制到第二个 Region"
+     ],
+     [
+      "Images are regional, so a copy must exist where the servers will start.",
+      "镜像是区域性的，所以服务器启动的地方必须有副本。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q39",
+   "lesson": "resil-4",
+   "domain": "resilient",
+   "exam": 3,
+   "level": 2,
+   "q": [
+    "A food delivery application consists of 15 microservices on containers and Lambda functions. Some orders take 8 seconds instead of 1 second. Every service's own CPU and error metrics look normal, and the team can't tell which call in the chain is slow. What should the architect recommend to find the cause?",
+    "一个外卖应用由 15 个运行在容器和 Lambda 函数上的微服务组成。有些订单要 8 秒而不是 1 秒。每个服务自己的 CPU 和错误指标都正常，团队无法判断调用链中哪一步慢。架构师应推荐什么来找出原因？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Turn on CloudTrail data events for the functions, and sort the records by time",
+      "为函数启用 CloudTrail data events，并按时间排序记录"
+     ],
+     [
+      "CloudTrail shows who invoked a function, not how long each step of a request took.",
+      "CloudTrail 显示谁调用了函数，不显示请求每一步用了多久。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Turn on VPC Flow Logs for the subnets, and look for connections with many packets",
+      "为子网启用 VPC Flow Logs，并查找数据包很多的连接"
+     ],
+     [
+      "Flow logs show traffic between addresses, not the time an application call takes.",
+      "Flow logs 显示地址之间的流量，不显示应用调用的耗时。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Trace requests through the services with AWS X-Ray, and study the trace map",
+      "用 AWS X-Ray 跟踪请求穿过各服务，并查看 trace map"
+     ],
+     [
+      "A trace follows one request across all the services and shows the time spent in each call.",
+      "一条 trace 跟随一个请求穿过所有服务，并显示每次调用所花时间。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Raise the resolution of the CloudWatch metrics, and compare the CPU graphs of all services",
+      "提高 CloudWatch 指标的精度，并比较所有服务的 CPU 图表"
+     ],
+     [
+      "CPU is normal, and separate graphs don't connect the calls of one order.",
+      "CPU 正常，而且分开的图表无法把同一订单的调用联系起来。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q40",
+   "lesson": "resil-2",
+   "domain": "resilient",
+   "exam": 3,
+   "level": 3,
+   "q": [
+    "A bank's customer portal must recover from a Region outage within 5 minutes. The bank also wants to send a small share of real customer traffic to the second Region every day, so that it knows the second Region works. The budget doesn't allow two full-size environments. Which disaster recovery strategy should the architect choose?",
+    "一家银行的客户门户必须在 Region 故障后 5 分钟内恢复。银行还希望每天把一小部分真实客户流量送到第二个 Region，以确认它能正常工作。预算不允许两套全规格环境。架构师应选择哪种灾难恢复策略？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Multi-site active/active: two full-size environments that share all customer traffic",
+      "多站点 active/active：两套全规格环境共同承担全部客户流量"
+     ],
+     [
+      "It would work, but the budget rules out a second full-size environment.",
+      "可行，但预算排除了第二套全规格环境。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Warm standby: a small, complete environment with live data, scaled up in a failover",
+      "Warm standby：小规模、完整、数据实时的环境，在故障转移时扩容"
+     ],
+     [
+      "It can serve some traffic every day and only has to grow, at less than the cost of a full copy.",
+      "它每天都能承担部分流量，只需扩容，成本低于完整副本。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Pilot light: live data with application servers that are started during a failover",
+      "Pilot light：数据实时，应用服务器在故障转移时启动"
+     ],
+     [
+      "No application servers are running, so it can't take daily traffic, and starting takes too long.",
+      "没有应用服务器在运行，无法承担日常流量，启动也太慢。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Backup and restore: copies of data and images that are restored during a failover",
+      "备份与恢复：数据和镜像的副本，在故障转移时恢复"
+     ],
+     [
+      "Restoring takes hours, and nothing is running that could serve customers.",
+      "恢复需要数小时，且没有任何东西在运行来服务客户。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q41",
+   "lesson": "resil-1",
+   "domain": "resilient",
+   "exam": 3,
+   "level": 3,
+   "q": [
+    "A trading platform runs at full size in two Regions, and only the first Region serves users. The failover plan starts a Lambda function that edits the Route 53 records to point to the second Region. A review warns that changes to records may be delayed or fail during a large AWS incident. Which change makes the failover MOST reliable?",
+    "一个交易平台在两个 Region 以全规格运行，只有第一个 Region 服务用户。故障转移计划是启动一个 Lambda 函数，修改 Route 53 记录指向第二个 Region。评审指出，在大规模 AWS 事故期间，记录更改可能延迟或失败。哪项更改能让故障转移最可靠？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Create failover records in advance with a health check on the first Region",
+      "事先创建故障转移记录，并对第一个 Region 设置健康检查"
+     ],
+     [
+      "Route 53 answers with the second Region when the check fails, without changing any record.",
+      "健康检查失败时，Route 53 直接返回第二个 Region，不需要修改任何记录。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Run the Lambda function in the second Region with a longer timeout and more retries",
+      "在第二个 Region 运行该 Lambda 函数，并设置更长超时和更多重试"
+     ],
+     [
+      "The failover still depends on editing records during the incident, only from elsewhere.",
+      "故障转移仍依赖在事故期间修改记录，只是换了地方。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Lower the time to live of the records so that clients see the edited address sooner",
+      "降低记录的 TTL，让客户端更快看到修改后的地址"
+     ],
+     [
+      "Clients refresh sooner, but the record must still be edited first.",
+      "客户端刷新更快，但仍然必须先修改记录。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Replace the Lambda function with a CloudFormation stack update that edits the records",
+      "用修改记录的 CloudFormation stack 更新代替 Lambda 函数"
+     ],
+     [
+      "It still changes records during the incident and adds another service that must work.",
+      "它仍要在事故期间修改记录，还多了一个必须正常工作的服务。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q42",
+   "lesson": "resil-3",
+   "domain": "secure",
+   "exam": 3,
+   "level": 3,
+   "q": [
+    "A company wants AWS Backup to copy its Amazon RDS backups to a vault in a separate security account. The database and its backups are encrypted with the default AWS managed key for RDS. The copy jobs fail with an access error for the encryption key. What must the company do so that the copies succeed and stay encrypted?",
+    "一家公司希望 AWS Backup 把 Amazon RDS 备份复制到独立安全账户的 vault。数据库及其备份使用 RDS 默认的 AWS 托管密钥加密。复制作业因加密密钥的访问错误而失败。公司必须怎么做，才能让复制成功且保持加密？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Edit the key policy of the AWS managed key for RDS, and let the security account use that key",
+      "修改 RDS 的 AWS 托管密钥的密钥策略，并允许安全账户使用该密钥"
+     ],
+     [
+      "The policy of an AWS managed key can't be edited, so it can't be shared across accounts.",
+      "AWS 托管密钥的策略不可修改，因此不能跨账户共享。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Give the AWS Backup role in the security account administrator rights through an IAM policy",
+      "通过 IAM policy 给安全账户中的 AWS Backup role 管理员权限"
+     ],
+     [
+      "Rights in one account don't grant the use of a key that belongs to another account.",
+      "一个账户内的权限不能授予使用另一个账户密钥的权利。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Copy the backups to a second Region under the AWS managed key there, and then to the security account",
+      "先把备份复制到第二个 Region，并用那里的 AWS 托管密钥加密，再复制到安全账户"
+     ],
+     [
+      "The AWS managed key in the second Region can't be shared with the security account either.",
+      "第二个 Region 中的 AWS 托管密钥同样不能与安全账户共享。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Encrypt the database with a customer managed KMS key, and let the security account use that key",
+      "用客户管理的 KMS 密钥加密数据库，并允许安全账户使用该密钥"
+     ],
+     [
+      "Only a customer managed key has a policy that you can edit to give another account access.",
+      "只有客户管理的密钥才有可编辑的策略，能授权给另一个账户。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q43",
+   "lesson": "resil-5",
+   "domain": "secure",
+   "exam": 3,
+   "level": 2,
+   "q": [
+    "A company creates a new AWS account for each project and places it in a \"Projects\" organizational unit in AWS Organizations. Every account must contain a read-only audit role and a standard set of AWS Config rules from the first day. The platform team wants no manual step when an account is added. Which solution meets these requirements with the LEAST operational overhead?",
+    "一家公司为每个项目创建新的 AWS 账户，并放入 AWS Organizations 的 “Projects” 组织单元。每个账户从第一天起就必须有一个只读审计 role 和一套标准 AWS Config rule。平台团队希望添加账户时没有任何手工步骤。哪种方案以最小运维开销满足要求？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Store the template in a shared S3 bucket, and ask each project team to deploy it on the first day",
+      "把模板存到共享 S3 bucket，并要求每个项目团队在第一天部署"
+     ],
+     [
+      "This relies on a manual step in every account, and a team can forget it.",
+      "这依赖每个账户的手工步骤，团队可能会忘记。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Write a Lambda function that checks for new accounts and creates the role and rules through the API",
+      "编写 Lambda 函数检查新账户，并通过 API 创建 role 和规则"
+     ],
+     [
+      "It can work, but the team has to build and maintain code that StackSets already provide.",
+      "可行，但团队要开发并维护 StackSets 已提供的功能。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Create a CloudFormation StackSet that targets the organizational unit with automatic deployment on",
+      "创建以该组织单元为目标并启用自动部署的 CloudFormation StackSet"
+     ],
+     [
+      "With automatic deployment, each account that joins the unit receives the stack without any action.",
+      "启用自动部署后，加入该单元的每个账户无需操作即可得到该 stack。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Attach a service control policy to the organizational unit that requires the role and the rules",
+      "给该组织单元附加要求该 role 和规则的 service control policy"
+     ],
+     [
+      "A service control policy limits what accounts may do; it doesn't create resources.",
+      "Service control policy 限制账户能做什么，不会创建资源。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "resil-q44",
+   "lesson": "resil-4",
+   "domain": "secure",
+   "exam": 3,
+   "level": 2,
+   "q": [
+    "A firewall change caused a data exposure at a finance company some weeks ago. The investigators must answer two questions: what the rules of the security group were on each day of that month, and which IAM user made the change and from which address. Which services, already turned on in the account, provide these answers? (Choose two.)",
+    "几周前，一家金融公司因一次防火墙更改导致数据暴露。调查人员必须回答两个问题：那个月每一天该 security group 的规则是什么；是哪个 IAM 用户、从哪个地址做的更改。账户中已启用的哪些服务能提供答案？（选择两项。）"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "VPC Flow Logs",
+      "VPC Flow Logs"
+     ],
+     [
+      "They list accepted and rejected connections, not rules or the person who changed them.",
+      "它列出被接受和拒绝的连接，不显示规则或更改者。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon Inspector",
+      "Amazon Inspector"
+     ],
+     [
+      "It scans for software vulnerabilities and network exposure, not for past changes by users.",
+      "它扫描软件漏洞和网络暴露，不查找用户过去的更改。"
+     ]
+    ],
+    [
+     1,
+     [
+      "AWS Config",
+      "AWS Config"
+     ],
+     [
+      "Its configuration timeline shows the settings of a resource at any recorded moment.",
+      "它的配置时间线显示资源在任一已记录时刻的设置。"
+     ]
+    ],
+    [
+     1,
+     [
+      "AWS CloudTrail",
+      "AWS CloudTrail"
+     ],
+     [
+      "It records the API call with the user, the time and the source IP address.",
+      "它记录 API 调用，包括用户、时间和来源 IP 地址。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon GuardDuty",
+      "Amazon GuardDuty"
+     ],
+     [
+      "It reports suspicious behaviour and doesn't keep a history of security group rules.",
+      "它报告可疑行为，不保存 security group 规则的历史。"
+     ]
+    ]
+   ]
+  }
+ ]
+}

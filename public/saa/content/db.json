@@ -1,0 +1,2964 @@
+{
+ "lessons": [
+  {
+   "id": "db-1",
+   "title": [
+    "Amazon RDS: failover, read scaling, backups and proxy",
+    "Amazon RDS：故障转移、读扩展、备份与代理"
+   ],
+   "ask": [
+    "A database has a second copy that takes over when the first one breaks. Reports are making the database slow, and a colleague says: 'Send the reports to the second copy.' What question should you ask before agreeing?",
+    "一个数据库有第二份副本，在主库出故障时接管。报表让数据库变慢，同事说：“把报表发到第二份副本去。”同意之前你应该先问什么？"
+   ],
+   "answer": [
+    "Is that copy allowed to answer queries? A copy kept only for takeover often can't be read. Surviving a failure and sharing the read load are two different jobs, and RDS has a different feature for each.",
+    "那份副本允许查询吗？只用于接管的副本往往不可读。承受故障和分担读负载是两件不同的事，RDS 分别用不同的功能实现。"
+   ],
+   "body": [
+    "**RDS** (Relational Database Service) runs SQL databases for you: MySQL, PostgreSQL, MariaDB, Oracle, SQL Server and Db2, plus Aurora (next lesson). AWS handles hardware, installation, patching and backups. You don't get access to the operating system.\n\nA **relational** database keeps data in linked tables. A **read replica** is a readable copy. **Multi-AZ** means copies in several Availability Zones (AZs, separate data centre groups).\n\n| | Multi-AZ instance | Multi-AZ cluster | Read replica |\n|---|---|---|---|\n| Purpose | Survive a failure | Both | More read capacity |\n| Copying | Synchronous | Semi-synchronous | Asynchronous, may lag |\n| Can you read the copy? | No | Yes, two readable standbys | Yes |\n| Takeover | Automatic, about 1-2 minutes | Automatic, typically under 35 seconds | You promote it by hand |\n| Engines | All | MySQL, PostgreSQL | Most |\n| Other Region? | No | No | Yes |\n\nAfter a Multi-AZ failover the **endpoint** (the DNS name your app uses) stays the same and points to the new primary. A read replica has its own endpoint, so the app must send reads there.\n\n### Backups\n\n- **Automated backups**: daily snapshots plus transaction logs, kept 1 to 35 days. **Point-in-time recovery** restores to any second, usually up to the last 5 minutes.\n- **Manual snapshots** stay until you delete them and can be copied to another Region or account.\n- Every restore creates a **new** instance with a new endpoint.\n\n### RDS Proxy\n\nEach database connection uses memory. **Lambda** (functions that scale to thousands of copies) can open too many. **RDS Proxy** keeps a shared pool of connections, holds clients through a failover, and can read credentials from Secrets Manager.\n\n### Encryption\n\nEncryption uses **KMS** (Key Management Service) and is chosen at creation. For an existing database: take a snapshot, copy it with encryption, restore the copy.",
+    "**RDS**（Relational Database Service）替你运行 SQL 数据库：MySQL、PostgreSQL、MariaDB、Oracle、SQL Server 和 Db2，以及 Aurora（下一课）。AWS 负责硬件、安装、补丁和备份。你无法访问操作系统。\n\n**关系型**数据库把数据存放在相互关联的表中。**只读副本**（read replica）是可读取的副本。**Multi-AZ** 指在多个可用区（Availability Zone，简称 AZ，独立的数据中心组）保存副本。\n\n| | Multi-AZ 实例 | Multi-AZ 集群 | 只读副本 |\n|---|---|---|---|\n| 目的 | 承受故障 | 两者兼顾 | 增加读容量 |\n| 复制方式 | 同步 | 半同步 | 异步，可能延迟 |\n| 副本能读吗？ | 不能 | 能，两个可读备用 | 能 |\n| 接管 | 自动，约 1-2 分钟 | 自动，通常 35 秒以内 | 需手动提升 |\n| 引擎 | 全部 | MySQL、PostgreSQL | 多数 |\n| 可跨 Region？ | 否 | 否 | 是 |\n\nMulti-AZ 故障转移后，**端点**（endpoint，应用使用的 DNS 名称）不变，只是指向新的主库。只读副本有自己的端点，应用必须主动把读请求发过去。\n\n### 备份\n\n- **自动备份**：每日快照加事务日志，保留 1 到 35 天。**时间点恢复**可恢复到任意一秒，通常最近到 5 分钟前。\n- **手动快照**一直保留到你删除为止，可以复制到其他 Region 或账户。\n- 每次恢复都会创建一个有新端点的**新**实例。\n\n### RDS Proxy\n\n每个数据库连接都占用内存。**Lambda**（可扩展到数千个并发的函数）可能打开过多连接。**RDS Proxy** 维护共享连接池，在故障转移期间保持客户端连接，并能从 Secrets Manager 读取凭证。\n\n### 加密\n\n加密使用 **KMS**（Key Management Service），在创建时选择。对已有数据库：创建快照，复制时开启加密，再从副本恢复。"
+   ],
+   "cues": [
+    [
+     [
+      "Automatic failover, high availability, same connection string",
+      "自动故障转移、高可用、连接字符串不变"
+     ],
+     [
+      "RDS Multi-AZ",
+      "RDS Multi-AZ"
+     ]
+    ],
+    [
+     [
+      "Read-heavy, reporting queries slow the primary",
+      "读多写少，报表查询拖慢主库"
+     ],
+     [
+      "RDS read replica",
+      "RDS 只读副本"
+     ]
+    ],
+    [
+     [
+      "Lambda and 'too many connections'",
+      "Lambda 与“连接过多”"
+     ],
+     [
+      "RDS Proxy",
+      "RDS Proxy"
+     ]
+    ],
+    [
+     [
+      "Failover in under 35 seconds and readable standbys, MySQL or PostgreSQL",
+      "35 秒内故障转移且备用可读，MySQL 或 PostgreSQL"
+     ],
+     [
+      "RDS Multi-AZ DB cluster",
+      "RDS Multi-AZ DB cluster"
+     ]
+    ],
+    [
+     [
+      "Need the operating system, or an engine RDS doesn't offer",
+      "需要访问操作系统，或 RDS 不提供的引擎"
+     ],
+     [
+      "Self-managed on EC2 (for SQL Server, RDS Custom also gives system access)",
+      "在 EC2 上自行管理（SQL Server 也可用 RDS Custom 获得系统访问权限）"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "Belief: the Multi-AZ standby can take read traffic. Truth: in a Multi-AZ instance deployment it can't be read. Use a read replica or a Multi-AZ cluster.",
+     "误区：Multi-AZ 备用库可以承担读流量。事实：在 Multi-AZ 实例部署中它不可读。应使用只读副本或 Multi-AZ 集群。"
+    ],
+    [
+     "Belief: read replicas replace Multi-AZ. Truth: they lag and are promoted by hand, so some data and time can be lost.",
+     "误区：只读副本可以代替 Multi-AZ。事实：它有延迟且需手动提升，可能损失部分数据和时间。"
+    ],
+    [
+     "Belief: restoring a backup repairs the existing database. Truth: it creates a new instance, and you must point the application to it.",
+     "误区：恢复备份会修复原数据库。事实：它会创建新实例，你必须让应用指向它。"
+    ]
+   ]
+  },
+  {
+   "id": "db-2",
+   "title": [
+    "Amazon Aurora: shared storage, endpoints, serverless and global",
+    "Amazon Aurora：共享存储、端点、无服务器与全球部署"
+   ],
+   "ask": [
+    "In an ordinary setup every database copy has its own disk, so each change must be sent to and replayed on every copy. What becomes easier if all copies read from one shared storage layer?",
+    "在普通架构里，每个数据库副本都有自己的磁盘，每次变更都要发送到每个副本并重放。如果所有副本都从同一个共享存储层读取，什么会变得更容易？"
+   ],
+   "answer": [
+    "Adding a copy is quick because no data is copied, copies lag very little, and a reader can take over almost at once because it already sees the same data. That is Aurora's central idea.",
+    "添加副本很快，因为无需复制数据；副本延迟很小；读副本几乎能立即接管，因为它看到的就是同一份数据。这就是 Aurora 的核心思想。"
+   ],
+   "body": [
+    "**Aurora** is AWS's own relational engine inside RDS (Relational Database Service). It is compatible with MySQL and PostgreSQL, so existing applications usually work unchanged.\n\n### Storage design\n\nAn Aurora **cluster** is a set of database instances on one shared storage volume. The volume keeps **six copies across three Availability Zones** (AZs, separate data centre groups), repairs itself and grows as needed. Losing a whole AZ stops neither reads nor writes.\n\nOne instance is the **writer**. Up to 15 **Aurora Replicas** read the same volume, usually less than 100 milliseconds behind. If the writer fails, a replica takes over, typically within 30 seconds. **Aurora Auto Scaling** adds and removes replicas with load.\n\n| Endpoint (DNS name) | Goes to | Use it for |\n|---|---|---|\n| Cluster (writer) | The current writer | All writes |\n| Reader | Spreads connections over the replicas | General reads |\n| Custom | A group you choose | For example, large replicas for analysts |\n\n### Aurora Serverless v2\n\nCapacity is measured in **ACUs** (Aurora capacity units, about 2 GB of memory each with matching CPU). It goes up and down in small steps while connections stay open. Recent engine versions can pause at 0 ACUs when idle; waking takes several seconds. It suits variable or unpredictable load. For steady load, provisioned instances with a reservation cost less.\n\n### Aurora Global Database\n\nOne **primary Region** takes writes, and up to 10 **secondary Regions** serve local reads. Storage-level replication normally lags under a second. If the primary Region is lost, you fail over to a secondary: typical data loss (RPO, recovery point objective) is about a second, and recovery (RTO, recovery time objective) takes about a minute.\n\n| Need | Feature |\n|---|---|\n| Survive an instance or AZ failure | Aurora Replica in another AZ |\n| Survive a Region failure, fast reads worldwide | Global Database |\n| Quick test copy of production | Cloning (shares storage until data changes) |\n| Undo a bad change within minutes | Backtrack (Aurora MySQL only) |",
+    "**Aurora** 是 AWS 自研的关系型引擎，属于 RDS（Relational Database Service）。它兼容 MySQL 和 PostgreSQL，现有应用通常无需修改。\n\n### 存储设计\n\nAurora **集群**是共用一个存储卷的一组数据库实例。该卷在**三个可用区中保存六份副本**（Availability Zone，简称 AZ，独立的数据中心组），能自我修复并按需增长。失去整个 AZ 也不会中断读写。\n\n其中一个实例是**写入器**（writer）。最多 15 个 **Aurora Replica** 读取同一个卷，延迟通常低于 100 毫秒。写入器故障时，由副本接管，通常在 30 秒内完成。**Aurora Auto Scaling** 会随负载增减副本。\n\n| 端点（DNS 名称） | 指向 | 用途 |\n|---|---|---|\n| 集群（写入器） | 当前写入器 | 所有写入 |\n| 读取器 | 把连接分散到各副本 | 一般读取 |\n| 自定义 | 你选定的一组实例 | 例如供分析人员使用的大型副本 |\n\n### Aurora Serverless v2\n\n容量以 **ACU**（Aurora capacity unit，每个约 2 GB 内存及相应 CPU）计量。它以小步幅上下调整，连接保持不断。较新的引擎版本空闲时可暂停到 0 ACU，唤醒需要数秒。它适合多变或不可预测的负载。负载稳定时，预置实例加预留更便宜。\n\n### Aurora Global Database\n\n一个**主 Region** 接受写入，最多 10 个**辅助 Region** 提供本地读取。存储层复制的延迟通常不到一秒。如果失去主 Region，可故障转移到辅助 Region：数据丢失（RPO，恢复点目标）通常约一秒，恢复时间（RTO，恢复时间目标）约一分钟。\n\n| 需求 | 功能 |\n|---|---|\n| 承受实例或 AZ 故障 | 另一个 AZ 中的 Aurora Replica |\n| 承受 Region 故障、全球快速读取 | Global Database |\n| 快速获得生产数据的测试副本 | 克隆（数据变化前共享存储） |\n| 几分钟内撤销错误改动 | Backtrack（仅 Aurora MySQL） |"
+   ],
+   "cues": [
+    [
+     [
+      "MySQL or PostgreSQL compatible, higher performance and availability, managed",
+      "兼容 MySQL 或 PostgreSQL、更高性能与可用性、托管"
+     ],
+     [
+      "Amazon Aurora",
+      "Amazon Aurora"
+     ]
+    ],
+    [
+     [
+      "Intermittent, variable or unpredictable relational workload",
+      "间歇、多变或不可预测的关系型负载"
+     ],
+     [
+      "Aurora Serverless v2",
+      "Aurora Serverless v2"
+     ]
+    ],
+    [
+     [
+      "Relational, second Region, RPO about 1 second, RTO about 1 minute",
+      "关系型、第二 Region、RPO 约 1 秒、RTO 约 1 分钟"
+     ],
+     [
+      "Aurora Global Database",
+      "Aurora Global Database"
+     ]
+    ],
+    [
+     [
+      "Read traffic rises and falls; the app shouldn't track replicas",
+      "读流量时高时低；应用不应跟踪各副本"
+     ],
+     [
+      "Aurora Auto Scaling with the reader endpoint",
+      "Aurora Auto Scaling 配合读取器端点"
+     ]
+    ],
+    [
+     [
+      "A fast, cheap copy of production for testing",
+      "快速、低成本的生产数据测试副本"
+     ],
+     [
+      "Aurora cloning",
+      "Aurora 克隆"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "Belief: Aurora needs a Multi-AZ standby for its data to survive an AZ failure. Truth: storage always spans three AZs. You add a replica so that compute also recovers quickly.",
+     "误区：Aurora 需要 Multi-AZ 备用库，数据才能承受 AZ 故障。事实：存储始终跨三个 AZ。添加副本是为了让计算也能快速恢复。"
+    ],
+    [
+     "Belief: Global Database lets every Region write its own data locally. Truth: one Region is the writer. For multi-Region writes think of DynamoDB global tables.",
+     "误区：Global Database 允许每个 Region 在本地写入。事实：只有一个 Region 是写入方。需要多 Region 写入时，应想到 DynamoDB global tables。"
+    ],
+    [
+     "Belief: serverless is always cheaper. Truth: with steady load, provisioned instances with reservations usually cost less.",
+     "误区：无服务器总是更便宜。事实：负载稳定时，预置实例加预留通常更便宜。"
+    ]
+   ]
+  },
+  {
+   "id": "db-3",
+   "title": [
+    "DynamoDB: keys, capacity, indexes and global tables",
+    "DynamoDB：键、容量、索引与全局表"
+   ],
+   "ask": [
+    "A database spreads its rows over many servers by hashing one field. A game stores scores and uses 'country' as that field; 70% of players live in one country. What goes wrong?",
+    "一个数据库通过对某个字段做哈希，把数据分散到许多服务器。某游戏存储分数时用“国家”作为该字段，而 70% 的玩家来自同一国家。会出什么问题？"
+   ],
+   "answer": [
+    "Most traffic lands on one server while the others sit idle. A field with many different, evenly used values, such as the player ID, spreads the load.",
+    "大部分流量落在一台服务器上，其他服务器却闲着。应选择取值众多且使用均匀的字段（如玩家 ID）来分散负载。"
+   ],
+   "body": [
+    "**DynamoDB** is a serverless **NoSQL** database: a table of **items** (up to 400 KB each) without fixed columns or joins. It answers in single-digit milliseconds at any size and copies data across three Availability Zones (AZs, separate data centre groups).\n\n### Keys\n\nThe **partition key** decides where an item is stored, so it needs many evenly used values. An optional **sort key** orders items that share a partition key. Example: partition key customerId, sort key orderDate. A **Query** reads one partition key; a **Scan** reads the whole table and is slow and costly.\n\n| Index | Partition key | When created | Consistency |\n|---|---|---|---|\n| GSI (global secondary index) | Any attribute | Any time | Eventual only |\n| LSI (local secondary index) | Same as the table, other sort key | With the table only | Eventual or strong |\n\nAn **eventually consistent** read may be slightly out of date and costs half as much as a **strongly consistent** one.\n\n### Capacity modes\n\n- **On-demand**: pay per request. For new, spiky or unknown traffic.\n- **Provisioned**: you set reads and writes per second, with auto scaling. Cheaper for steady traffic, and more so with reserved capacity.\n\n### Features to recognise\n\n| Feature | What it does |\n|---|---|\n| DAX (DynamoDB Accelerator) | In-memory cache in front of the table: microsecond reads, almost no code change |\n| Streams | Ordered list of item changes, kept 24 hours; can start a Lambda function |\n| TTL (time to live) | Deletes expired items at no charge, usually within a few days |\n| Global tables | Copies in several Regions; every copy accepts writes |\n| PITR (point-in-time recovery) | Restore to any second in up to the last 35 days, into a new table |\n\nBy default global tables copy changes within about a second, and the last writer wins. A strongly consistent mode exists for exactly three Regions.\n\nServers in the private subnets of a VPC (your private network) reach DynamoDB free of charge through a **gateway endpoint**.",
+    "**DynamoDB** 是无服务器的 **NoSQL** 数据库：表由**项目**（item，每个最大 400 KB）组成，没有固定列，也没有联接（join）。任何规模下都能以个位数毫秒响应，并把数据复制到三个可用区（Availability Zone，简称 AZ，独立的数据中心组）。\n\n### 键\n\n**分区键**（partition key）决定项目存放的位置，所以需要取值多且使用均匀。可选的**排序键**（sort key）为相同分区键的项目排序。例如：分区键 customerId，排序键 orderDate。**Query** 读取一个分区键；**Scan** 读取整张表，又慢又贵。\n\n| 索引 | 分区键 | 何时创建 | 一致性 |\n|---|---|---|---|\n| GSI（全局二级索引） | 任意属性 | 随时 | 仅最终一致 |\n| LSI（本地二级索引） | 与表相同，排序键不同 | 只能随表创建 | 最终一致或强一致 |\n\n**最终一致**读取可能略微过时，费用是**强一致**读取的一半。\n\n### 容量模式\n\n- **按需**（On-demand）：按请求付费。适合新的、突发的或未知的流量。\n- **预置**（Provisioned）：你设定每秒读写量，可配自动扩展。流量稳定时更便宜，加上预留容量更省。\n\n### 需要认出的功能\n\n| 功能 | 作用 |\n|---|---|\n| DAX（DynamoDB Accelerator） | 表前面的内存缓存：微秒级读取，几乎不改代码 |\n| Streams | 有序的项目变更列表，保留 24 小时；可触发 Lambda 函数 |\n| TTL（生存时间） | 免费删除过期项目，通常在几天内完成 |\n| Global tables | 多个 Region 的副本，每个副本都能写入 |\n| PITR（时间点恢复） | 恢复到最近最长 35 天内的任意一秒，写入新表 |\n\n默认情况下，global tables 约一秒内复制变更，最后写入者胜出。另有仅限三个 Region 的强一致模式。\n\nVPC（你的私有网络）私有子网中的服务器可通过 **gateway endpoint** 免费访问 DynamoDB。"
+   ],
+   "cues": [
+    [
+     [
+      "Key-value lookups, single-digit milliseconds at any scale, serverless",
+      "键值查询、任意规模个位数毫秒、无服务器"
+     ],
+     [
+      "Amazon DynamoDB",
+      "Amazon DynamoDB"
+     ]
+    ],
+    [
+     [
+      "Microsecond reads for DynamoDB without rewriting the app",
+      "DynamoDB 需要微秒级读取且不改写应用"
+     ],
+     [
+      "DAX",
+      "DAX"
+     ]
+    ],
+    [
+     [
+      "Users in several Regions read and write the same table locally",
+      "多个 Region 的用户在本地读写同一张表"
+     ],
+     [
+      "DynamoDB global tables",
+      "DynamoDB global tables"
+     ]
+    ],
+    [
+     [
+      "Unpredictable traffic, no capacity planning",
+      "流量不可预测，不做容量规划"
+     ],
+     [
+      "On-demand capacity mode",
+      "按需容量模式"
+     ]
+    ],
+    [
+     [
+      "Run code whenever an item changes",
+      "项目变化时运行代码"
+     ],
+     [
+      "DynamoDB Streams with Lambda",
+      "DynamoDB Streams 配合 Lambda"
+     ]
+    ],
+    [
+     [
+      "Undo accidental writes to a table",
+      "撤销对表的误写"
+     ],
+     [
+      "Point-in-time recovery",
+      "时间点恢复"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "Belief: more provisioned capacity fixes throttling on one popular key. Truth: a single partition has its own limit. Choose a better key, or cache the hot item.",
+     "误区：增加预置容量就能解决热点键的限流。事实：单个分区有自己的上限。应选择更好的键，或缓存热点项目。"
+    ],
+    [
+     "Belief: you can add an LSI later. Truth: only when the table is created. Add a GSI at any time.",
+     "误区：以后可以再添加 LSI。事实：只能在建表时创建。GSI 可以随时添加。"
+    ],
+    [
+     "Belief: TTL deletes at the exact second. Truth: it can take a few days, so filter out expired items when you read.",
+     "误区：TTL 会准时删除。事实：可能需要几天，因此读取时要过滤已过期的项目。"
+    ]
+   ]
+  },
+  {
+   "id": "db-4",
+   "title": [
+    "Caching: ElastiCache, strategies and sessions",
+    "缓存：ElastiCache、策略与会话"
+   ],
+   "ask": [
+    "A product page runs the same slow query 5,000 times a minute, and prices change once an hour. What would you put between the application and the database, and what new problem would you create?",
+    "一个商品页面每分钟运行 5,000 次相同的慢查询，而价格每小时才变一次。你会在应用和数据库之间放什么？又会带来什么新问题？"
+   ],
+   "answer": [
+    "A copy of the result in memory, so the database runs the query only occasionally. The new problem is stale data: the copy can be out of date until it expires or is updated.",
+    "放一份内存中的结果副本，让数据库只偶尔执行该查询。新问题是数据过时：副本在过期或更新之前可能与数据库不一致。"
+   ],
+   "body": [
+    "A **cache** keeps recent answers in memory, which is much faster than a database and takes load off it. **ElastiCache** is the managed cache service. The application asks the cache first, so its code must be written to use it.\n\n### Engines\n\n| | Valkey or Redis OSS | Memcached |\n|---|---|---|\n| Data types | Lists, sets, sorted sets, more | Simple key and value |\n| Copies and automatic failover | Yes, across Availability Zones (AZs, separate data centre groups) | No replication or failover |\n| Backup | Yes | No for self-designed clusters |\n| Choose it for | Sessions, leaderboards, messages, anything that must stay available | A simple cache you can afford to lose |\n\nValkey is the open-source successor to Redis OSS, works with the same clients and costs less on AWS. ElastiCache comes as **node-based** clusters, or as **Serverless**, which scales without choosing node sizes.\n\n### Strategies\n\n1. **Lazy loading** (cache-aside): read the cache; on a miss, read the database and store the answer. Only requested data is cached, but it can be stale.\n2. **Write-through**: every database write also updates the cache. Data is fresh, but writes do more work and unused data fills memory.\n3. **TTL** (time to live): each entry expires after a set time, which limits staleness. Combine it with either strategy.\n\n### Sessions\n\nIf a web server keeps logins in its own memory, users are signed out when Auto Scaling, which adds and removes servers with load, removes that one. Keep sessions in a shared store, such as ElastiCache with replication or DynamoDB (the serverless NoSQL database). The servers are then **stateless** and can come and go.\n\n### ElastiCache or DAX?\n\n**DAX** (DynamoDB Accelerator) caches only DynamoDB and uses the same API, so little code changes. ElastiCache works with any source, but you write the caching logic.\n\nIf memory speed is needed and the data must also be the lasting main copy, look at **MemoryDB**, a durable in-memory database.",
+    "**缓存**把最近的结果保存在内存中，比数据库快得多，也减轻数据库负载。**ElastiCache** 是托管缓存服务。应用要先查询缓存，所以代码必须专门编写来使用它。\n\n### 引擎\n\n| | Valkey 或 Redis OSS | Memcached |\n|---|---|---|\n| 数据类型 | 列表、集合、有序集合等 | 简单的键和值 |\n| 副本与自动故障转移 | 有，跨可用区（Availability Zone，简称 AZ，独立的数据中心组） | 无复制或故障转移 |\n| 备份 | 有 | 自行设计的集群没有 |\n| 适用场景 | 会话、排行榜、消息、必须保持可用的数据 | 可以承受丢失的简单缓存 |\n\nValkey 是 Redis OSS 的开源继任者，可用相同的客户端，在 AWS 上更便宜。ElastiCache 有**基于节点**的集群，也有无需选择节点大小即可扩展的 **Serverless**。\n\n### 策略\n\n1. **延迟加载**（Lazy loading，也叫 cache-aside）：先读缓存；未命中时读数据库并保存结果。只缓存被请求的数据，但可能过时。\n2. **直写**（Write-through）：每次写数据库时也更新缓存。数据新鲜，但写入工作更多，没人用的数据也会占内存。\n3. **TTL**（生存时间）：每个条目到时过期，限制过时程度。可与以上任一策略结合。\n\n### 会话\n\n如果 Web 服务器把登录状态保存在自己的内存中，随负载增减服务器的 Auto Scaling 移除该服务器时，用户就会被登出。应把会话放在共享存储中，例如带复制的 ElastiCache 或 DynamoDB（无服务器 NoSQL 数据库）。这样服务器就是**无状态**的，可以随时增减。\n\n### 选 ElastiCache 还是 DAX？\n\n**DAX**（DynamoDB Accelerator）只缓存 DynamoDB，使用相同的 API，代码改动很小。ElastiCache 可用于任何数据源，但缓存逻辑要自己写。\n\n如果既需要内存速度，又要求它是长期保存的主数据，可考虑 **MemoryDB**，一种持久的内存数据库。"
+   ],
+   "cues": [
+    [
+     [
+      "Repeated identical queries overload a relational database",
+      "重复的相同查询压垮关系型数据库"
+     ],
+     [
+      "ElastiCache in front of the database",
+      "在数据库前面放 ElastiCache"
+     ]
+    ],
+    [
+     [
+      "Leaderboard, sorted sets, publish and subscribe",
+      "排行榜、有序集合、发布与订阅"
+     ],
+     [
+      "ElastiCache for Valkey or Redis OSS",
+      "ElastiCache for Valkey 或 Redis OSS"
+     ]
+    ],
+    [
+     [
+      "Users lose their login when instances scale in",
+      "实例缩减时用户丢失登录状态"
+     ],
+     [
+      "Session store in ElastiCache or DynamoDB",
+      "把会话存入 ElastiCache 或 DynamoDB"
+     ]
+    ],
+    [
+     [
+      "Cache for DynamoDB with minimal code change",
+      "为 DynamoDB 加缓存且代码改动最少"
+     ],
+     [
+      "DAX",
+      "DAX"
+     ]
+    ],
+    [
+     [
+      "Durable, in-memory primary database",
+      "持久的内存主数据库"
+     ],
+     [
+      "Amazon MemoryDB",
+      "Amazon MemoryDB"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "Belief: you can add ElastiCache without touching the application. Truth: the code must read and fill the cache. Only DAX is close to a drop-in, and only for DynamoDB.",
+     "误区：添加 ElastiCache 不用改应用。事实：代码必须读取并填充缓存。只有 DAX 接近即插即用，且仅限 DynamoDB。"
+    ],
+    [
+     "Belief: Memcached fails over like Valkey. Truth: it has no replicas, so losing a node loses that part of the cache.",
+     "误区：Memcached 能像 Valkey 一样故障转移。事实：它没有副本，失去一个节点就失去那部分缓存。"
+    ],
+    [
+     "Belief: a cache helps every slow database. Truth: it helps repeated reads. Write-heavy load or always-different queries gain little.",
+     "误区：缓存能帮助所有慢数据库。事实：它帮助重复读取。以写为主或每次都不同的查询收益很小。"
+    ]
+   ]
+  },
+  {
+   "id": "db-5",
+   "title": [
+    "Analytics: Redshift, Athena, Glue and friends",
+    "分析服务：Redshift、Athena、Glue 等"
+   ],
+   "ask": [
+    "An online shop's database handles thousands of small orders per minute. The finance team wants totals over five years of sales. Why is it a bad idea to run that query on the same database?",
+    "一家网店的数据库每分钟处理数千笔小订单。财务团队想统计五年的销售总额。为什么在同一个数据库上运行这种查询是个坏主意？"
+   ],
+   "answer": [
+    "The big query reads millions of rows and competes with customers for the same CPU and disk. Order databases are built to find a few rows fast; analytics systems are built to read a few columns of very many rows.",
+    "大查询要读取数百万行，与顾客争抢同样的 CPU 和磁盘。订单数据库擅长快速找到少量行；分析系统擅长读取海量行中的少数几列。"
+   ],
+   "body": [
+    "Order processing is called **OLTP** (online transaction processing). Analysis is **OLAP** (online analytical processing). A **data lake** is a large store of raw files, normally in **S3** (object storage).\n\n| Service | What it is | Choose it when |\n|---|---|---|\n| Athena | Serverless SQL directly on files in S3, billed by data scanned | Occasional or one-off queries |\n| Redshift | Data warehouse: stores data by column | Constant, complex SQL with joins on terabytes and more |\n| Glue | Serverless ETL (extract, transform, load) and a catalog of tables | You must find, clean or convert data |\n| Lake Formation | Permissions for a data lake | Access by table, column or row |\n| EMR | Managed Spark, Hadoop and similar tools | You have Spark jobs or need full control |\n| OpenSearch Service | Search and log analysis | Full-text search, fuzzy matching, live log dashboards |\n| QuickSight | Dashboards for business users | Charts without servers |\n\nQuickSight is now also written Quick Sight, as part of AWS Quick.\n\n### How the pieces fit\n\n1. Files arrive in S3, for example through Amazon Data Firehose, which delivers streams.\n2. A **Glue crawler** reads them and records their columns in the **Glue Data Catalog**.\n3. Athena, EMR and Redshift use that catalog to query them.\n4. QuickSight draws the charts.\n\n### Making Athena fast and cheap\n\nAthena charges for data read, so read less. Convert CSV or JSON to a **columnar** format such as Parquet, compress it, and **partition** the files by a field you filter on, such as date.\n\nExample: a query needs 3 of 30 columns for one day of a year. On daily partitions of Parquet it reads a small part of what it would read as plain CSV.\n\n### Redshift extras\n\n- **Redshift Spectrum** queries files in S3 without loading them.\n- **Concurrency scaling** adds capacity for bursts of users.\n- **Redshift Serverless** removes cluster management.\n- **Zero-ETL** integrations copy data from Aurora, RDS or DynamoDB without pipelines.",
+    "处理订单称为 **OLTP**（联机事务处理）。分析称为 **OLAP**（联机分析处理）。**数据湖**是大量原始文件的存储，通常位于 **S3**（对象存储）。\n\n| 服务 | 是什么 | 何时选择 |\n|---|---|---|\n| Athena | 直接对 S3 文件运行的无服务器 SQL，按扫描数据量计费 | 偶尔或一次性的查询 |\n| Redshift | 数据仓库：按列存储 | 对 TB 级以上数据持续运行带联接的复杂 SQL |\n| Glue | 无服务器 ETL（抽取、转换、加载）和表目录 | 需要发现、清洗或转换数据 |\n| Lake Formation | 数据湖的权限管理 | 按表、列或行控制访问 |\n| EMR | 托管的 Spark、Hadoop 等工具 | 已有 Spark 作业或需要完全控制 |\n| OpenSearch Service | 搜索与日志分析 | 全文搜索、模糊匹配、实时日志仪表板 |\n| QuickSight | 面向业务用户的仪表板 | 不用服务器做图表 |\n\nQuickSight 现在也写作 Quick Sight，是 AWS Quick 的一部分。\n\n### 各部分如何配合\n\n1. 文件进入 S3，例如通过负责投递流数据的 Amazon Data Firehose。\n2. **Glue crawler** 读取文件，把列信息记录到 **Glue Data Catalog**。\n3. Athena、EMR 和 Redshift 使用该目录进行查询。\n4. QuickSight 绘制图表。\n\n### 让 Athena 又快又省\n\nAthena 按读取的数据量收费，所以要少读。把 CSV 或 JSON 转换为 Parquet 等**列式**格式，加以压缩，并按常用过滤字段（如日期）对文件**分区**。\n\n示例：一个查询需要一年中某一天、30 列中的 3 列。对按天分区的 Parquet，它只需读取普通 CSV 的一小部分。\n\n### Redshift 的附加功能\n\n- **Redshift Spectrum** 无需加载即可查询 S3 中的文件。\n- **并发扩展**（Concurrency scaling）为突发的用户增加容量。\n- **Redshift Serverless** 免去集群管理。\n- **Zero-ETL** 集成无需管道即可从 Aurora、RDS 或 DynamoDB 复制数据。"
+   ],
+   "cues": [
+    [
+     [
+      "Ad hoc SQL on files in S3, no servers",
+      "对 S3 文件做临时 SQL 查询，无服务器"
+     ],
+     [
+      "Amazon Athena",
+      "Amazon Athena"
+     ]
+    ],
+    [
+     [
+      "Data warehouse, complex joins, petabytes, business reports all day",
+      "数据仓库、复杂联接、PB 级、全天业务报表"
+     ],
+     [
+      "Amazon Redshift",
+      "Amazon Redshift"
+     ]
+    ],
+    [
+     [
+      "Column-level or row-level permissions on a data lake",
+      "数据湖的列级或行级权限"
+     ],
+     [
+      "AWS Lake Formation",
+      "AWS Lake Formation"
+     ]
+    ],
+    [
+     [
+      "Existing Apache Spark or Hadoop jobs",
+      "已有 Apache Spark 或 Hadoop 作业"
+     ],
+     [
+      "Amazon EMR",
+      "Amazon EMR"
+     ]
+    ],
+    [
+     [
+      "Full-text search, typo tolerance",
+      "全文搜索、容忍拼写错误"
+     ],
+     [
+      "Amazon OpenSearch Service",
+      "Amazon OpenSearch Service"
+     ]
+    ],
+    [
+     [
+      "Convert files to Parquet with no servers; discover schemas",
+      "无服务器地把文件转为 Parquet；发现架构"
+     ],
+     [
+      "AWS Glue",
+      "AWS Glue"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "Belief: Athena stores data. Truth: it only queries files that stay in S3.",
+     "误区：Athena 会存储数据。事实：它只查询留在 S3 中的文件。"
+    ],
+    [
+     "Belief: Redshift suits an application's order table. Truth: it is for analysis. Many small writes and single-row lookups belong in RDS, Aurora or DynamoDB.",
+     "误区：Redshift 适合应用的订单表。事实：它用于分析。大量小写入和单行查询应放在 RDS、Aurora 或 DynamoDB。"
+    ],
+    [
+     "Belief: Glue and Athena do the same thing. Truth: Glue prepares and catalogs data; Athena queries it.",
+     "误区：Glue 和 Athena 功能相同。事实：Glue 准备数据并编目；Athena 查询数据。"
+    ]
+   ]
+  },
+  {
+   "id": "db-6",
+   "title": [
+    "Choosing a database, including the purpose-built ones",
+    "如何选择数据库（含专用数据库）"
+   ],
+   "ask": [
+    "You must answer: 'Which customers are linked, through shared cards, phones or addresses, within four steps?' In SQL tables that takes many joins. What shape is this data really, and what would a better database store?",
+    "你需要回答：“哪些客户通过共用的银行卡、电话或地址在四步之内相互关联？”用 SQL 表需要很多联接。这种数据真正的形状是什么？更合适的数据库应该存什么？"
+   ],
+   "answer": [
+    "It is a network. A database that stores connections directly can walk from one point to the next instead of joining whole tables. That is a graph database, Neptune on AWS.",
+    "它是一张网络。直接存储连接关系的数据库可以从一个点走到下一个点，而不必联接整张表。这就是图数据库，在 AWS 上是 Neptune。"
+   ],
+   "body": [
+    "Choose by the shape of the data and of the questions, not by habit. Ask in this order:\n\n1. Does it need joins, transactions over several tables, or an existing SQL application? Choose **relational**: RDS (Relational Database Service) or Aurora, its faster AWS-built engine.\n2. Are the lookups known in advance and by key, at large scale? Choose **DynamoDB**, the serverless key-value database.\n3. Is it large-scale analysis? Choose **Redshift** (a data warehouse) or **Athena** (SQL on files).\n4. Does the question name a special shape or product? Use the table.\n\n| Need | Service |\n|---|---|\n| SQL, joins, transactions | RDS or Aurora |\n| Key-value at any scale, serverless | DynamoDB |\n| Memory-speed cache | ElastiCache |\n| Durable in-memory database | MemoryDB |\n| MongoDB-compatible documents (JSON) | DocumentDB |\n| Graphs: social links, fraud rings, recommendations | Neptune |\n| Apache Cassandra compatible, with its query language CQL | Keyspaces |\n| Time series: sensor readings, metrics | Timestream for InfluxDB |\n| Text search | OpenSearch Service |\n| Analysis, reports | Redshift or Athena |\n| Images, video, files | S3 (object storage) |\n\n**Compatible** means your existing drivers and most code keep working, so migrations with \"minimal code changes\" point to the matching service.\n\nTimestream began with a serverless product called LiveAnalytics. It closed to new customers in 2025, so new designs use Timestream for InfluxDB.\n\n### Worked example\n\nAn online shop can use several at once: Aurora for orders and payments, DynamoDB for carts, ElastiCache for popular products, OpenSearch Service for the search box, S3 for pictures, and Redshift for sales analysis. Each part gets the database that fits it.\n\n### Managed or on EC2?\n\nRunning a database on **EC2** (virtual servers) means you do the patching, backups and failover. Choose it only when you need the operating system or an engine or feature that no managed service offers. \"Least operational overhead\" almost always rules it out.",
+    "要根据数据和问题的形状来选，而不是凭习惯。按以下顺序提问：\n\n1. 需要联接、跨多表的事务，或已有 SQL 应用吗？选**关系型**：RDS（Relational Database Service）或 Aurora（AWS 自研的更快引擎）。\n2. 查询方式事先已知、按键查找且规模很大吗？选 **DynamoDB**，无服务器键值数据库。\n3. 是大规模分析吗？选 **Redshift**（数据仓库）或 **Athena**（对文件运行 SQL）。\n4. 题目提到特殊的数据形状或产品吗？查下表。\n\n| 需求 | 服务 |\n|---|---|\n| SQL、联接、事务 | RDS 或 Aurora |\n| 任意规模的键值、无服务器 | DynamoDB |\n| 内存速度的缓存 | ElastiCache |\n| 持久的内存数据库 | MemoryDB |\n| 兼容 MongoDB 的文档（JSON） | DocumentDB |\n| 图：社交关系、欺诈团伙、推荐 | Neptune |\n| 兼容 Apache Cassandra 及其查询语言 CQL | Keyspaces |\n| 时间序列：传感器读数、指标 | Timestream for InfluxDB |\n| 文本搜索 | OpenSearch Service |\n| 分析、报表 | Redshift 或 Athena |\n| 图片、视频、文件 | S3（对象存储） |\n\n**兼容**意味着现有驱动和大部分代码可以继续使用，所以“代码改动最少”的迁移题指向对应的兼容服务。\n\nTimestream 最初的无服务器产品叫 LiveAnalytics，已于 2025 年停止接受新客户，新设计应使用 Timestream for InfluxDB。\n\n### 实例\n\n一家网店可以同时使用多种数据库：Aurora 存订单和支付，DynamoDB 存购物车，ElastiCache 缓存热门商品，OpenSearch Service 支持搜索框，S3 存图片，Redshift 做销售分析。每个部分用最适合它的数据库。\n\n### 托管还是自建在 EC2？\n\n在 **EC2**（虚拟服务器）上运行数据库，意味着补丁、备份和故障转移都由你负责。只有需要访问操作系统，或需要托管服务不提供的引擎或功能时才选它。“最少运维开销”几乎总会排除它。"
+   ],
+   "cues": [
+    [
+     [
+      "Move a MongoDB application with minimal code changes",
+      "以最少代码改动迁移 MongoDB 应用"
+     ],
+     [
+      "Amazon DocumentDB",
+      "Amazon DocumentDB"
+     ]
+    ],
+    [
+     [
+      "Highly connected data, relationships, fraud rings, social network",
+      "高度关联的数据、关系、欺诈团伙、社交网络"
+     ],
+     [
+      "Amazon Neptune",
+      "Amazon Neptune"
+     ]
+    ],
+    [
+     [
+      "Existing Cassandra tables and CQL queries, no servers",
+      "已有 Cassandra 表和 CQL 查询，不想管理服务器"
+     ],
+     [
+      "Amazon Keyspaces",
+      "Amazon Keyspaces"
+     ]
+    ],
+    [
+     [
+      "Sensor data with timestamps, queried by time window",
+      "带时间戳的传感器数据，按时间窗口查询"
+     ],
+     [
+      "Amazon Timestream",
+      "Amazon Timestream"
+     ]
+    ],
+    [
+     [
+      "Complex joins and ACID transactions (all changes succeed together or none do)",
+      "复杂联接与 ACID 事务（所有更改要么全部成功，要么全部不生效）"
+     ],
+     [
+      "Amazon RDS or Aurora",
+      "Amazon RDS 或 Aurora"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "Belief: NoSQL is always the modern, better choice. Truth: if you need joins or flexible queries, a relational database is simpler and often cheaper.",
+     "误区：NoSQL 总是更现代、更好的选择。事实：需要联接或灵活查询时，关系型数据库更简单，往往也更便宜。"
+    ],
+    [
+     "Belief: DynamoDB can't do transactions. Truth: it supports transactions on a limited number of items; what it lacks is joins and ad hoc SQL analysis.",
+     "误区：DynamoDB 不支持事务。事实：它支持对有限数量项目的事务；它缺少的是联接和临时 SQL 分析。"
+    ],
+    [
+     "Belief: one application should have one database. Truth: exam answers often combine several, each for the job it fits.",
+     "误区：一个应用应该只有一个数据库。事实：考试答案常组合多种数据库，各司其职。"
+    ]
+   ]
+  }
+ ],
+ "cards": [
+  {
+   "id": "db-c1",
+   "lesson": "db-1",
+   "q": [
+    "RDS Multi-AZ instance versus read replica: what is each for?",
+    "RDS Multi-AZ 实例与只读副本各为何用？"
+   ],
+   "a": [
+    "Multi-AZ is a synchronous standby for automatic failover and can't be read. A read replica is an asynchronous copy for read traffic.",
+    "Multi-AZ 是用于自动故障转移的同步备用库，不可读。只读副本是用于读流量的异步副本。"
+   ]
+  },
+  {
+   "id": "db-c2",
+   "lesson": "db-1",
+   "q": [
+    "What does RDS Proxy solve?",
+    "RDS Proxy 解决什么问题？"
+   ],
+   "a": [
+    "Too many or short-lived connections, typically from Lambda: it pools and reuses them, and it shortens failover for clients.",
+    "连接过多或过短（通常来自 Lambda）：它汇集并复用连接，也缩短客户端感受到的故障转移时间。"
+   ]
+  },
+  {
+   "id": "db-c3",
+   "lesson": "db-1",
+   "q": [
+    "How do you encrypt an existing unencrypted RDS database?",
+    "如何加密已有的未加密 RDS 数据库？"
+   ],
+   "a": [
+    "Take a snapshot, copy it with a KMS key, restore the copy as a new instance and point the application to it.",
+    "创建快照，用 KMS 密钥复制快照，把副本恢复为新实例，再让应用指向它。"
+   ]
+  },
+  {
+   "id": "db-c4",
+   "lesson": "db-2",
+   "q": [
+    "How many copies of the data does Aurora keep, and where?",
+    "Aurora 保存多少份数据副本？在哪里？"
+   ],
+   "a": [
+    "Six copies across three Availability Zones, in a storage volume shared by all instances of the cluster.",
+    "在三个 Availability Zone 中共六份，位于集群所有实例共享的存储卷。"
+   ]
+  },
+  {
+   "id": "db-c5",
+   "lesson": "db-2",
+   "q": [
+    "What do Aurora's cluster, reader and custom endpoints each point to?",
+    "Aurora 的集群、读取器、自定义端点分别指向什么？"
+   ],
+   "a": [
+    "The current writer; the replicas, with connections spread over them; and a group of instances you pick.",
+    "当前写入器；各副本（连接分散其上）；你选定的一组实例。"
+   ]
+  },
+  {
+   "id": "db-c6",
+   "lesson": "db-2",
+   "q": [
+    "What recovery figures are typical for Aurora Global Database when a Region is lost?",
+    "失去一个 Region 时，Aurora Global Database 的典型恢复指标是多少？"
+   ],
+   "a": [
+    "About 1 second of data loss (RPO) and about 1 minute to recover (RTO).",
+    "数据丢失约 1 秒（RPO），恢复约 1 分钟（RTO）。"
+   ]
+  },
+  {
+   "id": "db-c7",
+   "lesson": "db-3",
+   "q": [
+    "GSI versus LSI: name two differences.",
+    "GSI 与 LSI：说出两个区别。"
+   ],
+   "a": [
+    "A GSI can use any partition key and be added at any time; an LSI keeps the table's partition key and must be created with the table.",
+    "GSI 可用任意分区键并随时添加；LSI 沿用表的分区键，且必须随表创建。"
+   ]
+  },
+  {
+   "id": "db-c8",
+   "lesson": "db-3",
+   "q": [
+    "When is provisioned capacity cheaper than on-demand in DynamoDB?",
+    "DynamoDB 中预置容量何时比按需便宜？"
+   ],
+   "a": [
+    "When traffic is steady and predictable, especially with auto scaling and reserved capacity.",
+    "流量稳定且可预测时，配合自动扩展和预留容量更是如此。"
+   ]
+  },
+  {
+   "id": "db-c9",
+   "lesson": "db-3",
+   "q": [
+    "What is the difference between DynamoDB global tables and Aurora Global Database for writes?",
+    "在写入方面，DynamoDB global tables 与 Aurora Global Database 有何区别？"
+   ],
+   "a": [
+    "Every Region of a global table accepts writes; Aurora Global Database has one writing Region.",
+    "global tables 的每个 Region 都能写入；Aurora Global Database 只有一个写入 Region。"
+   ]
+  },
+  {
+   "id": "db-c10",
+   "lesson": "db-4",
+   "q": [
+    "Lazy loading versus write-through: what is the main weakness of each?",
+    "延迟加载与直写各自的主要弱点是什么？"
+   ],
+   "a": [
+    "Lazy loading can serve stale data and is slow on a miss; write-through adds work to each write and caches data nobody reads.",
+    "延迟加载可能返回过时数据，未命中时较慢；直写增加每次写入的工作，并缓存无人读取的数据。"
+   ]
+  },
+  {
+   "id": "db-c11",
+   "lesson": "db-4",
+   "q": [
+    "When do you pick Valkey over Memcached?",
+    "什么时候选 Valkey 而不是 Memcached？"
+   ],
+   "a": [
+    "When you need replication with automatic failover, backups, or richer data types such as sorted sets.",
+    "需要带自动故障转移的复制、备份，或有序集合等更丰富的数据类型时。"
+   ]
+  },
+  {
+   "id": "db-c12",
+   "lesson": "db-4",
+   "q": [
+    "DAX or ElastiCache: how do you decide?",
+    "DAX 与 ElastiCache 如何取舍？"
+   ],
+   "a": [
+    "DAX for DynamoDB reads with almost no code change; ElastiCache for any other source, or for computed results and shared data structures.",
+    "DynamoDB 读取且几乎不改代码用 DAX；其他数据源、计算结果或共享数据结构用 ElastiCache。"
+   ]
+  },
+  {
+   "id": "db-c13",
+   "lesson": "db-5",
+   "q": [
+    "Athena or Redshift: what decides?",
+    "Athena 还是 Redshift：取决于什么？"
+   ],
+   "a": [
+    "Occasional queries on files in S3 fit Athena, billed by data scanned; constant, complex queries on a large warehouse fit Redshift.",
+    "偶尔查询 S3 文件用 Athena，按扫描量计费；对大型仓库持续运行复杂查询用 Redshift。"
+   ]
+  },
+  {
+   "id": "db-c14",
+   "lesson": "db-5",
+   "q": [
+    "Name three ways to make Athena queries cheaper and faster.",
+    "说出让 Athena 查询更便宜更快的三种方法。"
+   ],
+   "a": [
+    "Use a columnar format such as Parquet, compress the files, and partition them by fields you filter on.",
+    "使用 Parquet 等列式格式、压缩文件，并按常用过滤字段分区。"
+   ]
+  },
+  {
+   "id": "db-c15",
+   "lesson": "db-5",
+   "q": [
+    "What do a Glue crawler and the Glue Data Catalog do?",
+    "Glue crawler 和 Glue Data Catalog 各做什么？"
+   ],
+   "a": [
+    "The crawler inspects files and works out their columns; the catalog stores those table definitions for Athena, EMR and Redshift.",
+    "crawler 检查文件并推断列；catalog 保存这些表定义，供 Athena、EMR 和 Redshift 使用。"
+   ]
+  },
+  {
+   "id": "db-c16",
+   "lesson": "db-6",
+   "q": [
+    "Which services match MongoDB, Cassandra and graph data?",
+    "MongoDB、Cassandra 和图数据分别对应哪些服务？"
+   ],
+   "a": [
+    "DocumentDB for MongoDB, Keyspaces for Cassandra, Neptune for graphs.",
+    "MongoDB 对应 DocumentDB，Cassandra 对应 Keyspaces，图数据对应 Neptune。"
+   ]
+  },
+  {
+   "id": "db-c17",
+   "lesson": "db-6",
+   "q": [
+    "Which two questions separate a relational choice from DynamoDB?",
+    "哪两个问题可以区分关系型数据库和 DynamoDB？"
+   ],
+   "a": [
+    "Do you need joins or ad hoc queries (relational)? Or are lookups known, by key and at very large scale (DynamoDB)?",
+    "需要联接或临时查询吗（关系型）？还是查询已知、按键查找且规模极大（DynamoDB）？"
+   ]
+  },
+  {
+   "id": "db-c18",
+   "lesson": "db-6",
+   "q": [
+    "When is a database on EC2 the right exam answer?",
+    "什么时候“在 EC2 上自建数据库”是正确答案？"
+   ],
+   "a": [
+    "Only when the scenario needs operating system access or an engine or feature that the managed services don't offer.",
+    "只有当场景需要访问操作系统，或需要托管服务不提供的引擎或功能时。"
+   ]
+  }
+ ],
+ "questions": [
+  {
+   "id": "db-q1",
+   "lesson": "db-1",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 1,
+   "q": [
+    "An Amazon RDS for PostgreSQL Multi-AZ instance fails over to its standby. What must the application change to reach the new primary?",
+    "一个 Amazon RDS for PostgreSQL Multi-AZ 实例故障转移到备用库。应用需要改什么才能连接到新的主库？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Nothing in its settings; it reconnects to the same endpoint name",
+      "设置无需改动；重新连接同一个端点名称即可"
+     ],
+     [
+      "RDS points the existing DNS name at the new primary, so a reconnect is enough.",
+      "RDS 会把原有 DNS 名称指向新的主库，重新连接即可。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The endpoint name, because the standby has its own public name",
+      "端点名称，因为备用库有自己的公开名称"
+     ],
+     [
+      "In a Multi-AZ instance deployment the standby has no endpoint you can use.",
+      "在 Multi-AZ 实例部署中，备用库没有可用的端点。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The password, because the standby is created with a new one",
+      "密码，因为备用库创建时使用新密码"
+     ],
+     [
+      "The standby is a synchronous copy and keeps the same users and passwords.",
+      "备用库是同步副本，用户和密码都相同。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The snapshot, which has to be restored before connecting again",
+      "快照，必须先恢复快照才能重新连接"
+     ],
+     [
+      "Failover uses the running standby; no snapshot restore takes place.",
+      "故障转移使用运行中的备用库，不涉及快照恢复。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "db-q2",
+   "lesson": "db-1",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A production Amazon RDS for MySQL database must recover automatically if its Availability Zone fails. Separately, heavy reports must stop slowing the primary. Which two additions meet these needs? (Choose two.)",
+    "生产环境的 Amazon RDS for MySQL 数据库必须在所在 Availability Zone 故障时自动恢复。另外，繁重的报表不能再拖慢主库。哪两项添加能满足需求？（选择两项。）"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Change the instance to a Multi-AZ deployment",
+      "把实例改为 Multi-AZ 部署"
+     ],
+     [
+      "It adds a synchronous standby in another zone with automatic failover.",
+      "它在另一个可用区添加同步备用库，并自动故障转移。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Create a read replica and send the reports to it",
+      "创建只读副本，并把报表查询发送给它"
+     ],
+     [
+      "The replica has its own endpoint and takes the report load off the primary.",
+      "只读副本有自己的端点，可以卸下主库的报表负载。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Send the reports to the Multi-AZ standby instance",
+      "把报表查询发送到 Multi-AZ 备用实例"
+     ],
+     [
+      "The standby of a Multi-AZ instance deployment doesn't accept connections.",
+      "Multi-AZ 实例部署的备用库不接受连接。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Extend the automated backup retention to 35 days",
+      "把自动备份保留期延长到 35 天"
+     ],
+     [
+      "Longer retention helps with old mistakes, not with automatic failover or report load.",
+      "更长的保留期有助于应对过去的错误，与自动故障转移或报表负载无关。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Turn on storage autoscaling for the instance",
+      "为实例开启存储自动扩展"
+     ],
+     [
+      "It prevents a full disk but gives neither failover nor extra read capacity.",
+      "它防止磁盘写满，但不提供故障转移，也不增加读容量。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "db-q3",
+   "lesson": "db-1",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A company discovers that its production Amazon RDS for MySQL database was created without encryption at rest. Policy now requires encryption. A short maintenance window is available. What should the company do?",
+    "一家公司发现生产环境的 Amazon RDS for MySQL 数据库创建时没有启用静态加密。现在政策要求加密，并有一个短暂的维护窗口。公司应该怎么做？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Take a snapshot, copy it with a KMS key and restore that copy",
+      "创建快照，用 KMS 密钥复制快照，再恢复该副本"
+     ],
+     [
+      "Encryption is set at creation, so the data moves to a new encrypted instance.",
+      "加密在创建时设定，因此数据要转移到新的加密实例。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Modify the instance, select a KMS key and apply the change in the window",
+      "修改现有实例，选择一个 KMS 密钥，并在维护窗口期内应用更改"
+     ],
+     [
+      "RDS doesn't let you turn on encryption for an existing instance.",
+      "RDS 不允许为已有实例开启加密。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add an unencrypted read replica and promote it after changing its key",
+      "添加未加密的只读副本，更改其密钥后提升为主库"
+     ],
+     [
+      "The key of an existing replica can't be changed either, so it stays unencrypted.",
+      "已有副本的密钥同样无法更改，它仍是未加密的。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Require TLS connections from every client by changing a parameter",
+      "更改参数，要求所有客户端使用 TLS 连接"
+     ],
+     [
+      "TLS protects data in transit; files on disk and backups stay unencrypted.",
+      "TLS 保护传输中的数据；磁盘文件和备份仍未加密。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "db-q4",
+   "lesson": "db-1",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "At 14:20 a developer deletes important rows from an Amazon RDS for PostgreSQL database. Automated backups are on, with 7 days of retention. How can the company recover the data as it was at 14:19?",
+    "14:20，一名开发人员从 Amazon RDS for PostgreSQL 数据库中删除了重要数据行。自动备份已开启，保留 7 天。公司如何恢复到 14:19 的数据状态？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Use point-in-time recovery to create a new instance from 14:19",
+      "使用时间点恢复，创建一个 14:19 状态的新实例"
+     ],
+     [
+      "Daily snapshots plus transaction logs allow a restore to a chosen second, into a new instance.",
+      "每日快照加事务日志可以恢复到指定的某一秒，并生成新实例。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Fail over to the Multi-AZ standby, which still has the rows",
+      "故障转移到仍保留这些行的 Multi-AZ 备用库"
+     ],
+     [
+      "The standby is synchronous, so the rows were deleted there at the same moment.",
+      "备用库是同步的，那里的数据行也在同一时刻被删除。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Restore last night's snapshot over the existing instance",
+      "用昨晚的快照覆盖现有实例"
+     ],
+     [
+      "A restore never overwrites an instance, and it would lose today's changes.",
+      "恢复不会覆盖现有实例，而且会丢失当天的变更。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Promote a read replica, which keeps rows for 7 days",
+      "提升只读副本，它会把数据行保留 7 天"
+     ],
+     [
+      "A replica repeats deletes within seconds and keeps no history.",
+      "只读副本几秒内就会重放删除操作，不保留历史。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "db-q5",
+   "lesson": "db-2",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 1,
+   "q": [
+    "How does Amazon Aurora store the data of a database cluster?",
+    "Amazon Aurora 如何存储数据库集群的数据？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "As six copies in three Availability Zones",
+      "六份副本，位于三个 Availability Zone"
+     ],
+     [
+      "All instances in the cluster share this self-repairing storage volume.",
+      "集群中的所有实例共享这个能自我修复的存储卷。"
+     ]
+    ],
+    [
+     0,
+     [
+      "As one copy on the EBS volume of each instance",
+      "在集群中每个实例各自的 EBS 卷上分别保存一份"
+     ],
+     [
+      "That resembles ordinary replication; Aurora instances share one storage volume.",
+      "这类似普通复制；Aurora 实例共享一个存储卷。"
+     ]
+    ],
+    [
+     0,
+     [
+      "As two copies, one of them on a hidden standby",
+      "共两份，其中一份在隐藏的备用库上"
+     ],
+     [
+      "That describes an RDS Multi-AZ instance deployment, not Aurora.",
+      "这描述的是 RDS Multi-AZ 实例部署，而不是 Aurora。"
+     ]
+    ],
+    [
+     0,
+     [
+      "As three copies in three separate AWS Regions",
+      "三份副本分布在三个不同的 AWS Region"
+     ],
+     [
+      "A cluster stays in one Region unless you add Global Database.",
+      "除非添加 Global Database，否则集群只在一个 Region。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "db-q6",
+   "lesson": "db-2",
+   "domain": "cost",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A training portal uses a MySQL-compatible database. It is busy for a few unpredictable hours a week and almost idle the rest of the time. The company wants to pay little during idle hours without managing instance sizes. Which option fits best?",
+    "一个培训门户使用兼容 MySQL 的数据库。它每周只有几个不可预测的小时很忙，其余时间几乎空闲。公司希望空闲时少付费，且不想管理实例大小。哪个选项最合适？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Aurora Serverless v2 with a low minimum capacity",
+      "设置较低最小容量的 Aurora Serverless v2"
+     ],
+     [
+      "Capacity follows the load in small steps, so idle hours cost little.",
+      "容量以小步幅跟随负载，空闲时费用很低。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Aurora provisioned instances with a 3-year reservation",
+      "购买 3 年预留的 Aurora 预置实例"
+     ],
+     [
+      "A reservation is cheapest for steady load, but here most paid hours would be idle.",
+      "预留对稳定负载最便宜，但这里大部分付费时间都在空闲。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Aurora Global Database with one secondary Region",
+      "带一个辅助 Region 的 Aurora Global Database"
+     ],
+     [
+      "It adds a second Region and its cost, which nobody asked for.",
+      "它增加了第二个 Region 及其费用，而没有人提出这一需求。"
+     ]
+    ],
+    [
+     0,
+     [
+      "RDS for MySQL with several read replicas",
+      "带多个只读副本的 RDS for MySQL"
+     ],
+     [
+      "Replicas run and are billed all week, even while nobody uses them.",
+      "只读副本整周运行并计费，即使没人使用。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "db-q7",
+   "lesson": "db-2",
+   "domain": "performance",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "An Aurora cluster has one writer, three small replicas for the website and two large replicas for analysts. Analysts' queries must reach only the large replicas. What should the analysts' tool connect to?",
+    "一个 Aurora 集群有一个写入器、三个供网站使用的小副本和两个供分析人员使用的大副本。分析查询只能到达大副本。分析工具应连接到什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "A custom endpoint that contains the two large replicas",
+      "包含两个大副本的自定义端点"
+     ],
+     [
+      "It spreads connections over exactly the instances you choose.",
+      "它只把连接分散到你选定的实例。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The reader endpoint of the whole Aurora cluster",
+      "整个 Aurora 集群的读取器端点"
+     ],
+     [
+      "It spreads connections over all replicas, including the small ones.",
+      "它把连接分散到所有副本，包括小副本。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The cluster endpoint of the whole Aurora cluster",
+      "整个 Aurora 集群的集群端点"
+     ],
+     [
+      "It always points to the writer, which should not run heavy analysis.",
+      "它始终指向写入器，而写入器不应运行繁重分析。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The instance endpoint of one of the large replicas",
+      "其中一个大副本的实例端点"
+     ],
+     [
+      "It uses only one of the two replicas and fails if that one stops.",
+      "它只用到两个副本之一，该副本停止时就会失败。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "db-q8",
+   "lesson": "db-3",
+   "domain": "cost",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A web app stores login sessions in DynamoDB. Sessions are useless after 24 hours, and the table keeps growing. What is the simplest way to remove old sessions without extra cost?",
+    "一个 Web 应用把登录会话存储在 DynamoDB。会话 24 小时后即无用，而表不断增大。不产生额外费用、最简单的清理旧会话方法是什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Store an expiry time in each item and turn on TTL",
+      "在每个项目中存储过期时间并开启 TTL"
+     ],
+     [
+      "DynamoDB deletes expired items in the background without using write capacity.",
+      "DynamoDB 在后台删除过期项目，不消耗写容量。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Run a scheduled Lambda function that scans and deletes",
+      "运行定时 Lambda 函数进行扫描和删除"
+     ],
+     [
+      "Scans and deletes use paid capacity, and there is code to maintain.",
+      "扫描和删除会消耗付费容量，还要维护代码。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Set a point-in-time recovery period of one day",
+      "把时间点恢复期限设为一天"
+     ],
+     [
+      "That sets how far back you can restore; it deletes no items.",
+      "这设定的是可以恢复多久以前的数据，不会删除项目。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add a global secondary index on the login time",
+      "在登录时间上添加全局二级索引"
+     ],
+     [
+      "An index helps you find items but adds storage cost and removes nothing.",
+      "索引有助于查找项目，但增加存储费用，且不会删除任何内容。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "db-q9",
+   "lesson": "db-3",
+   "domain": "performance",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A DynamoDB table stores orders with orderId as its partition key. The support team now needs to find all orders for a customerId quickly. The table is already in production. What should the team do?",
+    "一个 DynamoDB 表以 orderId 为分区键存储订单。客服团队现在需要快速查找某个 customerId 的所有订单。该表已投入生产。团队应该怎么做？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Add a global secondary index with customerId as partition key",
+      "添加以 customerId 为分区键的全局二级索引"
+     ],
+     [
+      "A GSI can be added at any time and allows a Query by another attribute.",
+      "GSI 可以随时添加，并允许按其他属性执行 Query。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add a local secondary index with customerId as sort key",
+      "添加以 customerId 为排序键的本地二级索引"
+     ],
+     [
+      "An LSI can only be created with the table and still needs the orderId.",
+      "LSI 只能随表创建，而且查询时仍需要 orderId。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Run a Scan with a filter on customerId for each request",
+      "每次请求都执行带 customerId 过滤条件的 Scan"
+     ],
+     [
+      "A Scan reads the whole table, which gets slower and dearer as it grows.",
+      "Scan 会读取整张表，表越大越慢越贵。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Turn on DynamoDB Streams and query the stream by customer",
+      "开启 DynamoDB Streams 并按客户查询流"
+     ],
+     [
+      "A stream lists changes from the last 24 hours and can't be queried like a table.",
+      "流只列出最近 24 小时的变更，不能像表一样查询。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "db-q10",
+   "lesson": "db-3",
+   "domain": "performance",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "When a new user item is written to a DynamoDB table, a welcome email must be sent within seconds. The solution should be event-driven with no polling code. What should the team use?",
+    "当新的用户项目写入 DynamoDB 表时，必须在几秒内发送欢迎邮件。方案应为事件驱动，且没有轮询代码。团队应使用什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "DynamoDB Streams that invoke a Lambda function",
+      "由 DynamoDB Streams 调用 Lambda 函数"
+     ],
+     [
+      "The stream records each change and Lambda runs for new records automatically.",
+      "流记录每次变更，Lambda 会为新记录自动运行。"
+     ]
+    ],
+    [
+     0,
+     [
+      "DynamoDB Accelerator that invokes a Lambda function",
+      "由 DynamoDB Accelerator 调用 Lambda 函数"
+     ],
+     [
+      "DAX is a read cache and doesn't start functions.",
+      "DAX 是读缓存，不会启动函数。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A Lambda function that scans the table every minute",
+      "每分钟扫描整张表的 Lambda 函数"
+     ],
+     [
+      "That is polling, it can take a minute, and scans cost more as the table grows.",
+      "这就是轮询，可能要等一分钟，且表越大扫描越贵。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A global secondary index that sends email on each write",
+      "每次写入时发送邮件的全局二级索引"
+     ],
+     [
+      "An index only offers another way to query; it runs no actions.",
+      "索引只提供另一种查询方式，不会执行动作。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "db-q11",
+   "lesson": "db-3",
+   "domain": "cost",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A startup launches a mobile game on DynamoDB. Traffic could be almost zero or very high, and nobody can predict it. The team wants to avoid throttling and pay nothing for unused capacity. Which setting should it choose at launch?",
+    "一家初创公司在 DynamoDB 上推出一款手机游戏。流量可能接近零，也可能非常高，无人能预测。团队希望避免限流，也不为未使用的容量付费。上线时应选择哪种设置？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "On-demand capacity mode",
+      "按需容量模式"
+     ],
+     [
+      "It charges per request and adapts to traffic without planning.",
+      "它按请求收费，无需规划即可适应流量。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Provisioned capacity set to the expected peak",
+      "按预期峰值设定的预置容量"
+     ],
+     [
+      "The team would pay for the peak all day, and the peak is unknown.",
+      "团队要全天为峰值付费，而峰值是未知的。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Provisioned capacity with a 1-year reservation",
+      "带 1 年预留的预置容量"
+     ],
+     [
+      "Reservations suit steady, known use and commit the startup to paying regardless.",
+      "预留适合稳定、已知的用量，会让公司无论如何都要付费。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Provisioned capacity set to the lowest value",
+      "设为最低值的预置容量"
+     ],
+     [
+      "It is cheap when idle but throttles requests as soon as players arrive.",
+      "空闲时便宜，但玩家一来就会限流。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "db-q12",
+   "lesson": "db-4",
+   "domain": "performance",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A news site caches articles in ElastiCache with lazy loading. Editors complain that corrections sometimes don't appear for hours. The site should show changes quickly without losing the benefit of the cache. What should the developers add?",
+    "一个新闻网站使用延迟加载把文章缓存在 ElastiCache 中。编辑抱怨更正有时几小时都不显示。网站应能快速显示更改，又不失去缓存的好处。开发人员应添加什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Write-through updates on save, plus a TTL on each entry",
+      "保存时直写更新缓存，并为每个条目设置 TTL"
+     ],
+     [
+      "Saving refreshes the cached copy at once, and the TTL limits any staleness left over.",
+      "保存时立即刷新缓存副本，TTL 限制剩余的过时情况。"
+     ]
+    ],
+    [
+     0,
+     [
+      "More cache nodes, so that each article is stored more often",
+      "增加更多缓存节点，让每篇文章在缓存中存储更多份"
+     ],
+     [
+      "More nodes hold more data, but they still serve the old copy.",
+      "更多节点能存更多数据，但提供的仍是旧副本。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A larger database instance, so that misses are answered faster",
+      "更大的数据库实例，让未命中时响应更快"
+     ],
+     [
+      "The problem is a stale hit, so the database isn't even asked.",
+      "问题在于命中了过时数据，根本不会查询数据库。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Read replicas, so that corrections reach the cache sooner",
+      "只读副本，让更正更快到达缓存"
+     ],
+     [
+      "Replicas don't push data to the cache; the application must update it.",
+      "只读副本不会把数据推送到缓存；必须由应用更新。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "db-q13",
+   "lesson": "db-4",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 1,
+   "q": [
+    "A team needs a managed in-memory cache that keeps a copy of its data in another Availability Zone and fails over automatically. Which choice fits?",
+    "一个团队需要一个托管的内存缓存，能在另一个 Availability Zone 保留数据副本并自动故障转移。哪个选择合适？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "ElastiCache for Valkey with Multi-AZ replicas",
+      "带 Multi-AZ 副本的 ElastiCache for Valkey"
+     ],
+     [
+      "Valkey supports replication, and ElastiCache promotes a replica on failure.",
+      "Valkey 支持复制，故障时 ElastiCache 会提升副本。"
+     ]
+    ],
+    [
+     0,
+     [
+      "ElastiCache for Memcached with nodes in two zones",
+      "节点位于两个可用区的 ElastiCache for Memcached"
+     ],
+     [
+      "Memcached splits data over nodes without copies, so a lost node loses its data.",
+      "Memcached 把数据分散到各节点但没有副本，失去节点就失去数据。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A Redis server on one EC2 instance with an EBS volume",
+      "在一台带 EBS 卷的 EC2 实例上运行 Redis 服务器"
+     ],
+     [
+      "It isn't managed, and one instance has nothing to fail over to.",
+      "这不是托管服务，单个实例也没有可转移的目标。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The buffer cache of an RDS Multi-AZ standby instance",
+      "RDS Multi-AZ 备用实例的缓冲缓存"
+     ],
+     [
+      "A standby can't be queried and isn't a cache service.",
+      "备用库不可查询，也不是缓存服务。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "db-q14",
+   "lesson": "db-4",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A web application runs behind an Application Load Balancer in an Auto Scaling group. It keeps login sessions in each server's memory, so users are signed out whenever a server is removed. What is the best fix?",
+    "一个 Web 应用在 Application Load Balancer 后面的 Auto Scaling 组中运行。登录会话保存在每台服务器的内存中，因此每当服务器被移除，用户就会被登出。最佳解决办法是什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Keep the sessions in a replicated ElastiCache for Valkey store",
+      "把会话保存在带复制的 ElastiCache for Valkey 中"
+     ],
+     [
+      "Every server can read any session, so removing a server affects nobody.",
+      "每台服务器都能读取任何会话，移除服务器不影响任何人。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Turn on sticky sessions on the load balancer's target group",
+      "在 Application Load Balancer 的目标组上开启粘性会话"
+     ],
+     [
+      "Stickiness sends users back to the same server, but the session still dies with it.",
+      "粘性会话让用户回到同一台服务器，但会话仍会随服务器消失。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Keep the sessions on the instance store of each web server",
+      "把会话保存在每台 Web 服务器的实例存储上"
+     ],
+     [
+      "That storage disappears together with the terminated server.",
+      "该存储会随被终止的服务器一起消失。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Set the group's minimum size equal to its maximum size",
+      "把组的最小容量设为与最大容量相同"
+     ],
+     [
+      "It stops scaling and raises cost, and a failed server still loses its sessions.",
+      "这会停止扩缩并增加费用，故障服务器仍会丢失会话。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "db-q15",
+   "lesson": "db-5",
+   "domain": "performance",
+   "exam": 0,
+   "level": 1,
+   "q": [
+    "CSV files with many different layouts arrive in Amazon S3. Before analysts can query them with SQL, their columns must be discovered and recorded automatically. What does this?",
+    "具有多种不同布局的 CSV 文件进入 Amazon S3。分析人员用 SQL 查询之前，必须自动发现并记录这些文件的列。用什么来完成？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "An AWS Glue crawler",
+      "AWS Glue crawler"
+     ],
+     [
+      "It inspects the files and writes table definitions to the Glue Data Catalog.",
+      "它检查文件，并把表定义写入 Glue Data Catalog。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An Amazon QuickSight dataset",
+      "Amazon QuickSight 数据集"
+     ],
+     [
+      "It feeds dashboards from known tables and is no shared schema catalog.",
+      "它基于已知的表为仪表板供数，不是共享的架构目录。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An Amazon EMR task node",
+      "Amazon EMR 任务节点"
+     ],
+     [
+      "It only adds computing power to a Spark or Hadoop cluster.",
+      "它只是为 Spark 或 Hadoop 集群增加计算能力。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An S3 Inventory report",
+      "S3 Inventory 报告"
+     ],
+     [
+      "It lists objects and their properties, not the columns inside them.",
+      "它列出对象及其属性，而不是文件内部的列。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "db-q16",
+   "lesson": "db-5",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "Several teams query one data lake in Amazon S3 with Athena. The marketing team may see the customer table but not its salary and phone columns. The company wants one central place for such rules. What should it use?",
+    "多个团队用 Athena 查询 Amazon S3 中的同一个数据湖。市场团队可以查看客户表，但不能查看薪资和电话列。公司希望集中管理此类规则。应使用什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "AWS Lake Formation column-level permissions",
+      "AWS Lake Formation 列级权限"
+     ],
+     [
+      "It grants access by table, column and row, and Athena respects those grants.",
+      "它按表、列、行授予访问权限，Athena 会遵守这些授权。"
+     ]
+    ],
+    [
+     0,
+     [
+      "S3 bucket policies on the customer table's files",
+      "针对客户表文件的 S3 存储桶策略"
+     ],
+     [
+      "S3 allows or denies whole objects and knows nothing about columns.",
+      "S3 只能允许或拒绝整个对象，不了解列。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A separate copy of the table for the marketing team",
+      "为市场团队另存一份该表的副本"
+     ],
+     [
+      "Copies must be kept in step and spread the rules over many places.",
+      "副本需要保持同步，规则也会分散到多处。"
+     ]
+    ],
+    [
+     0,
+     [
+      "SSE-KMS encryption with a key for the marketing team",
+      "使用市场团队专用密钥的 SSE-KMS 加密"
+     ],
+     [
+      "A key opens or closes whole files, never single columns.",
+      "密钥控制的是整个文件，而不是单个列。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "db-q17",
+   "lesson": "db-5",
+   "domain": "cost",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A small company keeps sales files in Parquet format in Amazon S3. Managers want a dashboard, and analysts run a few SQL queries a week. The company wants no servers and wants to pay only for use. Which two services should it combine? (Choose two.)",
+    "一家小公司以 Parquet 格式把销售文件存放在 Amazon S3。管理者需要仪表板，分析人员每周运行几次 SQL 查询。公司不想要服务器，只想按用量付费。应组合哪两项服务？（选择两项。）"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Amazon Athena to run SQL directly on the files",
+      "用 Amazon Athena 直接对文件运行 SQL"
+     ],
+     [
+      "It is serverless and bills for the data each query scans.",
+      "它是无服务器的，按每次查询扫描的数据量计费。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Amazon QuickSight to build the managers' dashboard",
+      "用 Amazon QuickSight 制作管理者的仪表板"
+     ],
+     [
+      "It is a serverless dashboard service that can use Athena as its source.",
+      "它是无服务器的仪表板服务，可以把 Athena 作为数据源。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An Amazon Redshift provisioned cluster to hold the files",
+      "用 Amazon Redshift 预置集群存放这些文件"
+     ],
+     [
+      "The cluster is billed around the clock for only a few queries a week.",
+      "为每周几次查询，集群却要全天候计费。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An Amazon EMR cluster to run the weekly SQL queries",
+      "用 Amazon EMR 集群运行每周的 SQL 查询"
+     ],
+     [
+      "It means running a cluster for work that Athena does without one.",
+      "为 Athena 无需集群就能完成的工作去运行集群。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An Amazon RDS instance to load and chart the files",
+      "用 Amazon RDS 实例加载文件并绘图"
+     ],
+     [
+      "It runs all the time, needs loading jobs and draws no charts.",
+      "它一直运行，需要加载作业，也不能绘图。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "db-q18",
+   "lesson": "db-6",
+   "domain": "performance",
+   "exam": 0,
+   "level": 1,
+   "q": [
+    "A company runs MongoDB on its own servers and wants a managed AWS database that works with its existing drivers and queries. Which service fits?",
+    "一家公司在自己的服务器上运行 MongoDB，希望使用能配合现有驱动和查询的 AWS 托管数据库。哪项服务合适？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Amazon DocumentDB",
+      "Amazon DocumentDB"
+     ],
+     [
+      "It is a managed document database that is compatible with MongoDB.",
+      "它是与 MongoDB 兼容的托管文档数据库。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon DynamoDB",
+      "Amazon DynamoDB"
+     ],
+     [
+      "It can store JSON-like items, but its own API means rewriting the code.",
+      "它能存储类似 JSON 的项目，但使用自己的 API，需要重写代码。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon Keyspaces",
+      "Amazon Keyspaces"
+     ],
+     [
+      "It is compatible with Apache Cassandra, not with MongoDB.",
+      "它兼容 Apache Cassandra，而不是 MongoDB。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon Neptune",
+      "Amazon Neptune"
+     ],
+     [
+      "It is a graph database with its own query languages.",
+      "它是使用自有查询语言的图数据库。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "db-q19",
+   "lesson": "db-6",
+   "domain": "performance",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A telecom company runs a large Apache Cassandra cluster and is tired of managing nodes. It wants to keep its CQL queries and tables while moving to a serverless service. What should it choose?",
+    "一家电信公司运行大型 Apache Cassandra 集群，厌倦了管理节点。它希望在迁移到无服务器服务的同时保留 CQL 查询和表。应选择什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Amazon Keyspaces",
+      "Amazon Keyspaces"
+     ],
+     [
+      "It is a serverless, Cassandra-compatible service that accepts CQL.",
+      "它是无服务器、兼容 Cassandra 的服务，支持 CQL。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon DynamoDB",
+      "Amazon DynamoDB"
+     ],
+     [
+      "It is serverless, but the tables and CQL queries would have to be redesigned.",
+      "它是无服务器的，但表和 CQL 查询必须重新设计。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Cassandra on Amazon EC2",
+      "在 Amazon EC2 上运行 Cassandra"
+     ],
+     [
+      "The queries stay, but so does all the node management.",
+      "查询可以保留，但节点管理工作也全都保留。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon DocumentDB",
+      "Amazon DocumentDB"
+     ],
+     [
+      "It is compatible with MongoDB and doesn't accept CQL.",
+      "它兼容 MongoDB，不接受 CQL。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "db-q20",
+   "lesson": "db-6",
+   "domain": "performance",
+   "exam": 0,
+   "level": 3,
+   "q": [
+    "An airline builds a booking system. Each booking changes seats, payments and loyalty points together or not at all, and staff run varied SQL queries that join many tables. Load is moderate. Which database is the best fit?",
+    "一家航空公司构建订票系统。每次订票要么同时更改座位、支付和积分，要么全部不改；员工会运行联接多张表的各种 SQL 查询。负载适中。哪种数据库最合适？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Amazon Aurora PostgreSQL",
+      "Amazon Aurora PostgreSQL"
+     ],
+     [
+      "It offers multi-table transactions, joins and flexible SQL for changing questions.",
+      "它提供跨表事务、联接，以及应对多变问题的灵活 SQL。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon DynamoDB with transactions",
+      "使用事务功能的 Amazon DynamoDB"
+     ],
+     [
+      "It can change several items together, but it has no joins or varied ad hoc SQL.",
+      "它能同时更改多个项目，但不支持联接和多样的临时 SQL。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon Redshift Serverless",
+      "Amazon Redshift Serverless"
+     ],
+     [
+      "It joins well for analysis but isn't built for many small booking transactions.",
+      "它擅长分析型联接，但不适合大量小型订票事务。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon Athena on Amazon S3",
+      "基于 Amazon S3 的 Amazon Athena"
+     ],
+     [
+      "It queries files and isn't meant to process live transactions.",
+      "它查询文件，不用于处理实时事务。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "db-q21",
+   "lesson": "db-3",
+   "domain": "performance",
+   "exam": 1,
+   "level": 2,
+   "q": [
+    "An auction site stores item pages in Amazon DynamoDB. During popular auctions a few items are read hundreds of thousands of times per second. Reads take several milliseconds, and the business wants microseconds. Slightly old data is acceptable, and developers want to change as little code as possible. Which solution meets the requirements?",
+    "一个拍卖网站把商品页面存储在 Amazon DynamoDB。热门拍卖期间，少数商品每秒被读取数十万次。读取需要数毫秒，而业务方要求微秒级。可以接受略微过时的数据，开发人员希望尽量少改代码。哪个方案满足要求？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Put a DynamoDB Accelerator (DAX) cluster in front of the table",
+      "在表前面放置 DynamoDB Accelerator（DAX）集群"
+     ],
+     [
+      "DAX serves repeated reads from memory in microseconds and keeps the DynamoDB API.",
+      "DAX 从内存以微秒级提供重复读取，并保留 DynamoDB API。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Put an ElastiCache for Valkey cluster in front of the table",
+      "在表前面放置 ElastiCache for Valkey 集群"
+     ],
+     [
+      "It is fast too, but developers must write the code that reads and fills the cache.",
+      "它也很快，但开发人员必须编写读取和填充缓存的代码。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Change the table to on-demand mode and use strongly consistent reads",
+      "把表改为按需模式并使用强一致读取"
+     ],
+     [
+      "On-demand adds capacity, but every read still takes milliseconds, and strong reads cost more.",
+      "按需模式增加容量，但每次读取仍需毫秒级，强一致读取还更贵。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add a global secondary index that holds only the popular items",
+      "添加只包含热门商品的全局二级索引"
+     ],
+     [
+      "An index is stored like a table, so its reads are not faster.",
+      "索引的存储方式与表相同，读取不会更快。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "db-q22",
+   "lesson": "db-1",
+   "domain": "performance",
+   "exam": 1,
+   "level": 2,
+   "q": [
+    "A retailer runs its store on an Amazon RDS for PostgreSQL Multi-AZ DB instance. Every morning analysts run long read-only queries, and checkout becomes slow. The analysts accept data that is up to a minute old. The company wants to fix this with the least change to the store application. What should it do?",
+    "一家零售商的网店运行在 Amazon RDS for PostgreSQL Multi-AZ DB 实例上。每天早上分析人员运行耗时的只读查询，结账就会变慢。分析人员可接受最多一分钟前的数据。公司希望以对网店应用最小的改动来解决。应该怎么做？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Create a read replica and point the analysts' tools at its endpoint",
+      "创建只读副本，并让分析工具指向其端点"
+     ],
+     [
+      "The replica absorbs the queries, its small lag is acceptable, and the store is untouched.",
+      "只读副本承担这些查询，少量延迟可以接受，网店无需改动。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Point the analysts' tools at the Multi-AZ standby in the other zone",
+      "让分析工具指向另一可用区的 Multi-AZ 备用库"
+     ],
+     [
+      "The standby of a Multi-AZ DB instance can't be read.",
+      "Multi-AZ DB 实例的备用库不可读取。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Put RDS Proxy between the analysts' tools and the primary database",
+      "在分析工具与主库之间放置 RDS Proxy"
+     ],
+     [
+      "The proxy pools connections, but the heavy queries still run on the primary.",
+      "代理会汇集连接，但繁重查询仍在主库上运行。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Cache the store's checkout queries in ElastiCache for Memcached",
+      "用 ElastiCache for Memcached 缓存网店的结账查询"
+     ],
+     [
+      "It means changing the store application, and the analysts still load the primary.",
+      "这需要修改网店应用，而分析人员仍会给主库加压。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "db-q23",
+   "lesson": "db-5",
+   "domain": "performance",
+   "exam": 1,
+   "level": 3,
+   "q": [
+    "A company stores three years of web logs as uncompressed CSV in one Amazon S3 folder. Analysts use Amazon Athena, and almost every query filters on one day and reads 4 of 60 columns. Queries take minutes and scan everything. Which two changes will speed up the queries most? (Choose two.)",
+    "一家公司把三年的网站日志以未压缩的 CSV 存放在一个 Amazon S3 文件夹。分析人员使用 Amazon Athena，几乎每个查询都按某一天过滤，并只读取 60 列中的 4 列。查询需要数分钟，并扫描全部数据。哪两项改动最能加快查询？（选择两项。）"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Convert the files to compressed Apache Parquet",
+      "把文件转换为压缩的 Apache Parquet"
+     ],
+     [
+      "A columnar format lets Athena read only the 4 columns it needs.",
+      "列式格式让 Athena 只读取所需的 4 列。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Partition the data by date in separate folders",
+      "按日期把数据分区到不同文件夹"
+     ],
+     [
+      "A filter on one day then skips the files of every other day.",
+      "按某一天过滤时就会跳过其他日期的文件。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move the files to the S3 Standard-IA class",
+      "把文件移到 S3 Standard-IA 类别"
+     ],
+     [
+      "It lowers the storage price, adds retrieval fees and leaves the scan the same size.",
+      "它降低存储单价，增加取回费，扫描量不变。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Turn on S3 Transfer Acceleration for the bucket",
+      "为存储桶开启 S3 Transfer Acceleration"
+     ],
+     [
+      "It helps distant clients upload and download, not Athena inside the Region.",
+      "它帮助远距离客户端上传下载，而不是 Region 内的 Athena。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Split the CSV files into many files of a few KB",
+      "把 CSV 文件拆分为许多几 KB 的小文件"
+     ],
+     [
+      "Huge numbers of tiny files slow Athena down, and all columns are still read.",
+      "大量小文件会拖慢 Athena，而且仍要读取所有列。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "db-q24",
+   "lesson": "db-2",
+   "domain": "cost",
+   "exam": 1,
+   "level": 2,
+   "q": [
+    "A software company has 40 development databases on Aurora MySQL provisioned instances that run all the time. Developers use each one for a few hours at irregular times, and nights and weekends are idle. A pause of some seconds on the first connection is acceptable. What is the most cost-effective change with the least operational overhead?",
+    "一家软件公司有 40 个开发用数据库，运行在一直开启的 Aurora MySQL 预置实例上。开发人员在不固定的时间使用每个数据库几小时，夜间和周末闲置。首次连接时等待数秒可以接受。最具成本效益且运维工作最少的改动是什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Convert the instances to Aurora Serverless v2 with a minimum of 0 ACUs",
+      "把实例转换为最小容量 0 ACU 的 Aurora Serverless v2"
+     ],
+     [
+      "Idle databases pause by themselves and stop costing compute, then resume on connection.",
+      "空闲数据库自动暂停，不再产生计算费用，连接时恢复。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Buy 1-year reserved instances for the 40 provisioned Aurora instances",
+      "为 40 个 Aurora 预置实例购买 1 年预留实例"
+     ],
+     [
+      "The discount is smaller than the waste of paying for idle nights and weekends.",
+      "折扣抵不上为闲置的夜间和周末付费的浪费。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Write a schedule that stops all the clusters every evening and starts them each morning",
+      "编写计划任务，每晚停止所有集群，每天早上启动"
+     ],
+     [
+      "It misses idle hours in the day, blocks irregular work and has to be maintained.",
+      "它覆盖不到白天的空闲时间，妨碍不定时的工作，还需要维护。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move the databases to a self-managed MySQL server on one large EC2 instance",
+      "把数据库迁移到一台大型 EC2 实例上自行管理的 MySQL 服务器"
+     ],
+     [
+      "The server still runs around the clock and adds patching and backup work.",
+      "服务器仍全天候运行，还增加了补丁和备份工作。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "db-q25",
+   "lesson": "db-1",
+   "domain": "resilient",
+   "exam": 1,
+   "level": 3,
+   "q": [
+    "A ticketing API runs on AWS Lambda and connects to an Amazon RDS for MySQL Multi-AZ database. When sales open, thousands of functions start and the database rejects connections. During a recent failover, clients also saw errors for over a minute. The company wants to fix both problems without rewriting the data layer. What should it do?",
+    "一个售票 API 运行在 AWS Lambda 上，连接到 Amazon RDS for MySQL Multi-AZ 数据库。开售时数千个函数同时启动，数据库拒绝连接。最近一次故障转移期间，客户端也有一分多钟报错。公司希望在不重写数据层的情况下解决这两个问题。应该怎么做？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Connect the functions through Amazon RDS Proxy",
+      "让函数通过 Amazon RDS Proxy 连接"
+     ],
+     [
+      "The proxy shares a pool of connections and moves to the new primary faster during failover.",
+      "代理共享连接池，并在故障转移时更快切换到新的主库。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Connect the functions to a new RDS read replica",
+      "让函数连接到新的 RDS 只读副本"
+     ],
+     [
+      "A replica can't take the ticket writes and would run out of connections as well.",
+      "只读副本无法处理售票写入，也同样会耗尽连接。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Raise the max_connections parameter of the database",
+      "调高数据库的 max_connections 参数"
+     ],
+     [
+      "Each connection uses memory, so this moves the limit without helping failover.",
+      "每个连接都占用内存，这只是推迟瓶颈，对故障转移毫无帮助。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Limit the functions with a low reserved concurrency",
+      "用较低的预留并发限制函数"
+     ],
+     [
+      "The database is protected, but buyers are turned away and failover is no faster.",
+      "数据库受到保护，但买家会被拒绝，故障转移也不会更快。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "db-q26",
+   "lesson": "db-3",
+   "domain": "resilient",
+   "exam": 1,
+   "level": 2,
+   "q": [
+    "A bug in a new release wrote wrong prices to thousands of items in a large Amazon DynamoDB table. The team noticed three hours later. It wants to be ready for the next such mistake and be able to return to any second of the past four weeks, with the least operational overhead. What should it set up?",
+    "新版本中的一个 bug 把错误价格写入了大型 Amazon DynamoDB 表的数千个项目，团队三小时后才发现。团队希望为下一次此类错误做好准备，能够回到过去四周内的任意一秒，且运维工作最少。应该设置什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "DynamoDB point-in-time recovery on the table",
+      "在表上开启 DynamoDB 时间点恢复"
+     ],
+     [
+      "It keeps continuous backups for up to 35 days and restores any second to a new table.",
+      "它保留最长 35 天的连续备份，可把任意一秒恢复到新表。"
+     ]
+    ],
+    [
+     0,
+     [
+      "DynamoDB on-demand backups taken every night",
+      "每晚创建 DynamoDB 按需备份"
+     ],
+     [
+      "They restore only the moment they were taken, so up to a day of changes is lost.",
+      "只能恢复到备份的那一刻，最多会丢失一天的变更。"
+     ]
+    ],
+    [
+     0,
+     [
+      "DynamoDB global tables with a second Region",
+      "带第二个 Region 的 DynamoDB global tables"
+     ],
+     [
+      "Wrong writes are copied to the other Region within about a second.",
+      "错误的写入约一秒内就会复制到另一个 Region。"
+     ]
+    ],
+    [
+     0,
+     [
+      "DynamoDB Streams read by a Lambda function",
+      "由 Lambda 函数读取的 DynamoDB Streams"
+     ],
+     [
+      "It would need custom code to store and replay changes, since a stream lasts 24 hours.",
+      "流只保留 24 小时，需要自定义代码来存储和重放变更。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "db-q27",
+   "lesson": "db-4",
+   "domain": "performance",
+   "exam": 2,
+   "level": 2,
+   "q": [
+    "A gaming company shows a live leaderboard of the top 100 among 5 million players. Scores change thousands of times per second. The SQL query that sorts all players overloads its Amazon RDS database. Which solution gives the fastest leaderboard with the least load on the database?",
+    "一家游戏公司要在 500 万玩家中实时显示前 100 名排行榜。分数每秒变化数千次。对所有玩家排序的 SQL 查询压垮了 Amazon RDS 数据库。哪个方案能提供最快的排行榜，且对数据库的负载最小？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Keep the scores in a sorted set in Amazon ElastiCache for Valkey",
+      "把分数保存在 Amazon ElastiCache for Valkey 的有序集合中"
+     ],
+     [
+      "A sorted set stays ordered in memory with each update, so the top 100 is read at once.",
+      "有序集合每次更新都在内存中保持有序，前 100 名可立即读取。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Keep the scores as key-value pairs in Amazon ElastiCache for Memcached",
+      "把分数以键值对保存在 Amazon ElastiCache for Memcached 中"
+     ],
+     [
+      "Memcached has no sorted sets, so the application would have to sort all players itself.",
+      "Memcached 没有有序集合，应用必须自己对所有玩家排序。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add RDS read replicas and send the leaderboard query to them",
+      "添加 RDS 只读副本，并把排行榜查询发给它们"
+     ],
+     [
+      "Each replica still sorts millions of rows for every request.",
+      "每个副本仍要为每次请求对数百万行排序。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Export the scores to Amazon S3 and rank them with Amazon Athena",
+      "把分数导出到 Amazon S3，再用 Amazon Athena 排名"
+     ],
+     [
+      "Athena takes seconds per query and works on exported, old data.",
+      "Athena 每次查询需要数秒，而且使用的是导出的旧数据。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "db-q28",
+   "lesson": "db-3",
+   "domain": "performance",
+   "exam": 2,
+   "level": 3,
+   "q": [
+    "A voting application writes to an Amazon DynamoDB table whose partition key is the name of the election. During an election, writes are throttled although the table uses far less than its total provisioned capacity. All votes belong to the same election. Which change solves the problem?",
+    "一个投票应用写入 Amazon DynamoDB 表，分区键是选举名称。选举期间写入被限流，但表的用量远低于总预置容量。所有选票都属于同一次选举。哪项改动能解决问题？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Use a partition key with many values, such as election plus voter ID",
+      "使用取值众多的分区键，例如选举名称加选民 ID"
+     ],
+     [
+      "Writes then spread over many partitions instead of hitting the limit of one.",
+      "写入会分散到许多分区，而不会触及单个分区的上限。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Double the table's provisioned write capacity and turn on auto scaling",
+      "把表的预置写容量加倍并开启自动扩展"
+     ],
+     [
+      "The limit reached is that of one partition, which more table capacity doesn't lift.",
+      "达到的是单个分区的上限，增加表容量无法提高它。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Put a DynamoDB Accelerator (DAX) cluster in front of the table",
+      "在表前面放置 DynamoDB Accelerator（DAX）集群"
+     ],
+     [
+      "DAX speeds up reads; each write still goes to the same partition.",
+      "DAX 加速读取；每次写入仍会进入同一个分区。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add a global secondary index whose partition key is the voter ID",
+      "添加以选民 ID 为分区键的全局二级索引"
+     ],
+     [
+      "The base table still takes every write on one key, and the index adds more writes.",
+      "基表仍在同一个键上承受所有写入，索引还会增加写入。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "db-q29",
+   "lesson": "db-2",
+   "domain": "performance",
+   "exam": 2,
+   "level": 3,
+   "q": [
+    "A streaming service uses an Aurora PostgreSQL cluster with one writer and one Aurora Replica. Read traffic grows up to six times during live events at irregular times. Writes stay low. The company wants read capacity to follow demand without application changes when instances are added. Which two steps should it take? (Choose two.)",
+    "一家流媒体服务使用 Aurora PostgreSQL 集群，包含一个写入器和一个 Aurora Replica。在时间不固定的直播活动期间，读流量最多增长六倍，写入一直很少。公司希望读容量随需求变化，且添加实例时无需修改应用。应采取哪两个步骤？（选择两项。）"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Set up Aurora Auto Scaling to add and remove Aurora Replicas",
+      "设置 Aurora Auto Scaling 来增减 Aurora Replica"
+     ],
+     [
+      "Replicas share the storage volume, so they can be added quickly as load rises.",
+      "副本共享存储卷，因此可随负载上升快速添加。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Send the application's read queries to the reader endpoint",
+      "把应用的读查询发送到读取器端点"
+     ],
+     [
+      "New connections spread over whatever replicas exist, with one fixed name.",
+      "新连接会分散到现有的所有副本，名称固定不变。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Send the application's read queries to the cluster endpoint",
+      "把应用的读查询发送到集群端点"
+     ],
+     [
+      "The cluster endpoint always leads to the writer, so replicas would stay idle.",
+      "集群端点始终指向写入器，副本会闲置。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move the writer to an instance six times larger",
+      "把写入器换成大六倍的实例"
+     ],
+     [
+      "Writes are low, and a bigger writer is paid for all the time.",
+      "写入很少，更大的写入器却要一直付费。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add an Aurora Global Database secondary Region",
+      "添加 Aurora Global Database 辅助 Region"
+     ],
+     [
+      "It serves users in another Region and doesn't scale reads with demand here.",
+      "它服务于另一个 Region 的用户，不会在本地随需求扩展读取。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "db-q30",
+   "lesson": "db-3",
+   "domain": "cost",
+   "exam": 2,
+   "level": 2,
+   "q": [
+    "A logistics company runs a DynamoDB table in on-demand mode. After two years its traffic is well known: steady around the clock, with a gentle, predictable rise every afternoon. The table will be needed for at least three more years. Which change is the most cost-effective while keeping performance?",
+    "一家物流公司的 DynamoDB 表运行在按需模式。两年后流量规律已十分清楚：全天稳定，每天下午有平缓且可预测的上升。该表至少还要使用三年。在保持性能的前提下，哪项改动最具成本效益？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Provisioned mode with auto scaling, and reserved capacity for the steady part",
+      "使用带自动扩展的预置模式，并为稳定部分购买预留容量"
+     ],
+     [
+      "Known, steady traffic costs less when provisioned, and a reservation discounts the base load.",
+      "已知的稳定流量使用预置更便宜，预留又为基础负载提供折扣。"
+     ]
+    ],
+    [
+     0,
+     [
+      "On-demand mode, with reserved capacity bought for the whole expected traffic",
+      "使用按需模式，并为全部预期流量购买预留容量"
+     ],
+     [
+      "Reserved capacity applies only to provisioned mode, so on-demand requests get no discount.",
+      "预留容量只适用于预置模式，按需请求没有折扣。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Provisioned mode fixed at the daily average, without auto scaling or reservations",
+      "使用固定为日均值的预置模式，不设自动扩展或预留"
+     ],
+     [
+      "Requests would be throttled every afternoon, which breaks the performance requirement.",
+      "每天下午请求都会被限流，违反性能要求。"
+     ]
+    ],
+    [
+     0,
+     [
+      "On-demand mode, with a DAX cluster that takes over most of the read traffic",
+      "使用按需模式，并用 DAX 集群承担大部分读流量"
+     ],
+     [
+      "DAX nodes are billed by the hour, and all writes keep the higher on-demand price.",
+      "DAX 节点按小时计费，所有写入仍按较高的按需价格收费。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "db-q31",
+   "lesson": "db-2",
+   "domain": "resilient",
+   "exam": 2,
+   "level": 3,
+   "q": [
+    "A bank runs a PostgreSQL-compatible core database in eu-west-1. Regulators require that it can be running in eu-central-1 within a few minutes of losing the Region, with no more than a few seconds of data lost. Staff in Frankfurt also need fast local reads. Which solution meets the requirements?",
+    "一家银行在 eu-west-1 运行兼容 PostgreSQL 的核心数据库。监管要求在失去该 Region 后几分钟内能在 eu-central-1 恢复运行，数据丢失不超过几秒。法兰克福的员工还需要快速的本地读取。哪个方案满足要求？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "An Aurora Global Database with a secondary cluster in eu-central-1",
+      "在 eu-central-1 设有辅助集群的 Aurora Global Database"
+     ],
+     [
+      "Replication lags about a second, failover takes about a minute, and the secondary serves local reads.",
+      "复制延迟约一秒，故障转移约一分钟，辅助集群提供本地读取。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An Aurora cluster with Aurora Replicas in three Availability Zones",
+      "在三个 Availability Zone 设有 Aurora Replica 的 Aurora 集群"
+     ],
+     [
+      "All replicas sit in eu-west-1 and are lost together with that Region.",
+      "所有副本都在 eu-west-1，会随该 Region 一起丢失。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Automated snapshots of the Aurora cluster copied to eu-central-1 every hour",
+      "把 Aurora 集群的自动快照每小时复制到 eu-central-1"
+     ],
+     [
+      "Up to an hour of data could be lost, and restoring takes longer than minutes.",
+      "可能丢失长达一小时的数据，恢复时间也不止几分钟。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An RDS for PostgreSQL Multi-AZ DB cluster with a standby in eu-central-1",
+      "在 eu-central-1 设有备用库的 RDS for PostgreSQL Multi-AZ DB cluster"
+     ],
+     [
+      "Multi-AZ works inside one Region; its standbys can't be placed in another.",
+      "Multi-AZ 只在一个 Region 内工作，备用库不能放在另一个 Region。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "db-q32",
+   "lesson": "db-1",
+   "domain": "resilient",
+   "exam": 2,
+   "level": 2,
+   "q": [
+    "A manufacturer moves an Oracle database to AWS. The application must stay on Oracle. The database must survive the failure of an Availability Zone automatically, without data loss, and the application's connection string must not change. The team is small and wants the least operational overhead. What should it use?",
+    "一家制造商把 Oracle 数据库迁移到 AWS。应用必须继续使用 Oracle。数据库必须能在 Availability Zone 故障时自动恢复且不丢数据，应用的连接字符串不能改变。团队很小，希望运维工作最少。应使用什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Amazon RDS for Oracle with a Multi-AZ deployment",
+      "采用 Multi-AZ 部署的 Amazon RDS for Oracle"
+     ],
+     [
+      "A synchronous standby takes over by itself behind the same endpoint name.",
+      "同步备用库在同一端点名称后面自动接管。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon RDS for Oracle with a read replica in another zone",
+      "在另一可用区带只读副本的 Amazon RDS for Oracle"
+     ],
+     [
+      "A replica can lag, must be promoted by hand and has a different endpoint.",
+      "只读副本可能延迟，需要手动提升，端点也不同。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Oracle on two Amazon EC2 instances with Data Guard",
+      "在两台 Amazon EC2 实例上运行 Oracle 并使用 Data Guard"
+     ],
+     [
+      "It can work, but the small team would run, patch and fail over everything itself.",
+      "可行，但小团队要自己运行、修补并切换一切。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon Aurora PostgreSQL with replicas in three zones",
+      "在三个可用区设有副本的 Amazon Aurora PostgreSQL"
+     ],
+     [
+      "It is highly available, but the application must stay on Oracle.",
+      "它高度可用，但应用必须继续使用 Oracle。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "db-q33",
+   "lesson": "db-5",
+   "domain": "performance",
+   "exam": 3,
+   "level": 2,
+   "q": [
+    "A supermarket chain has 400 TB of structured sales history. Two hundred analysts run complex SQL all day that joins several very large tables, and dashboards must answer within seconds. The current row-based MySQL database can't keep up. Which service is the best fit?",
+    "一家连锁超市有 400 TB 结构化销售历史数据。两百名分析人员整天运行联接多张超大表的复杂 SQL，仪表板必须在几秒内响应。现有的行式 MySQL 数据库已无法应付。哪项服务最合适？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Amazon Redshift",
+      "Amazon Redshift"
+     ],
+     [
+      "It stores data by column and works on it in parallel, which suits constant, complex analysis.",
+      "它按列存储并并行处理，适合持续的复杂分析。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon Aurora MySQL",
+      "Amazon Aurora MySQL"
+     ],
+     [
+      "It is a faster row-based engine for transactions, not a warehouse for hundreds of terabytes.",
+      "它是更快的行式事务引擎，不是用于数百 TB 的数据仓库。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon Athena",
+      "Amazon Athena"
+     ],
+     [
+      "It suits occasional queries; constant heavy joins are slower and billed for every scan.",
+      "它适合偶尔查询；持续的繁重联接较慢，且每次扫描都计费。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon DynamoDB",
+      "Amazon DynamoDB"
+     ],
+     [
+      "It answers key lookups quickly but has no joins across tables.",
+      "它能快速响应键查询，但不支持跨表联接。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "db-q34",
+   "lesson": "db-5",
+   "domain": "performance",
+   "exam": 3,
+   "level": 3,
+   "q": [
+    "A shop keeps its product catalogue in Amazon DynamoDB. Customers want a search box that finds words anywhere in long descriptions, accepts spelling mistakes and ranks results by relevance. DynamoDB must stay the main store, and the company wants little custom code. Which solution should it use?",
+    "一家商店把商品目录保存在 Amazon DynamoDB。顾客希望有一个搜索框，能在长描述的任何位置找到词语、容忍拼写错误，并按相关性排序。DynamoDB 必须仍是主存储，公司希望自定义代码很少。应使用哪个方案？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "A zero-ETL integration from DynamoDB to Amazon OpenSearch Service, which answers the searches",
+      "建立 DynamoDB 到 Amazon OpenSearch Service 的 zero-ETL 集成，由后者响应搜索"
+     ],
+     [
+      "OpenSearch offers fuzzy, ranked full-text search, and the integration keeps it in step without pipelines.",
+      "OpenSearch 提供模糊、排序的全文搜索，该集成无需管道即可保持同步。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A global secondary index on the description, which is queried with the words that customers type",
+      "在描述字段上建立全局二级索引，用顾客输入的词语查询"
+     ],
+     [
+      "An index matches key values; it can't find words inside text or forgive typing errors.",
+      "索引匹配键值，无法在文本中查找词语，也不能容忍拼写错误。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A nightly DynamoDB export to Amazon S3, which Amazon Athena searches with LIKE patterns",
+      "每晚把 DynamoDB 导出到 Amazon S3，由 Amazon Athena 用 LIKE 模式搜索"
+     ],
+     [
+      "It is a day old, takes seconds per search and neither ranks results nor forgives typing errors.",
+      "数据滞后一天，每次搜索需数秒，既不排序也不容忍拼写错误。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A DynamoDB Accelerator cluster, which scans the cached descriptions for each search",
+      "使用 DynamoDB Accelerator 集群，每次搜索时扫描缓存的描述"
+     ],
+     [
+      "DAX caches DynamoDB results and adds no text search features at all.",
+      "DAX 只缓存 DynamoDB 的结果，不增加任何文本搜索功能。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "db-q35",
+   "lesson": "db-6",
+   "domain": "performance",
+   "exam": 3,
+   "level": 2,
+   "q": [
+    "An insurance company wants to detect organised fraud. For each new claim it must find, in well under a second, people linked by shared phone numbers, bank accounts, addresses or garages up to five steps away. The same question in its SQL database needs many joins and takes minutes. Which database fits best?",
+    "一家保险公司想检测有组织的欺诈。对每个新理赔，它必须在远低于一秒的时间内，找出通过共用电话号码、银行账户、地址或修理厂在五步之内相互关联的人。在现有 SQL 数据库中，同样的问题需要大量联接，耗时数分钟。哪种数据库最合适？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Amazon Neptune",
+      "Amazon Neptune"
+     ],
+     [
+      "A graph database stores the links themselves, so it follows several steps quickly.",
+      "图数据库直接存储关联本身，可以快速沿多步查找。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon Redshift",
+      "Amazon Redshift"
+     ],
+     [
+      "It is strong at large analytical joins, not at sub-second walks along relationships.",
+      "它擅长大型分析联接，不擅长亚秒级的关系遍历。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon DocumentDB",
+      "Amazon DocumentDB"
+     ],
+     [
+      "It stores JSON documents; links between documents need repeated lookups.",
+      "它存储 JSON 文档；文档间的关联需要反复查找。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon Aurora PostgreSQL",
+      "Amazon Aurora PostgreSQL"
+     ],
+     [
+      "It is still a relational engine, so five steps still mean many joins.",
+      "它仍是关系型引擎，五步关联仍需大量联接。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "db-q36",
+   "lesson": "db-5",
+   "domain": "cost",
+   "exam": 3,
+   "level": 2,
+   "q": [
+    "A city stores parking records as partitioned Parquet files in Amazon S3, about 2 TB in total. An auditor needs to run around ten SQL queries at the end of each quarter and nothing in between. The city has no data engineers. What is the most cost-effective way to provide this?",
+    "一座城市把停车记录以分区的 Parquet 文件存放在 Amazon S3，总计约 2 TB。审计员每季度末需要运行约十次 SQL 查询，其余时间不使用。该市没有数据工程师。提供此能力最具成本效益的方式是什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Define the table in the AWS Glue Data Catalog and query the files with Amazon Athena",
+      "在 AWS Glue Data Catalog 中定义表，用 Amazon Athena 查询文件"
+     ],
+     [
+      "There is nothing to run between audits, and each query pays only for the data it scans.",
+      "两次审计之间无需运行任何资源，每次查询只为扫描的数据付费。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Load the files into an Amazon Redshift provisioned cluster and pause it between audits",
+      "把文件加载到 Amazon Redshift 预置集群，并在两次审计之间暂停"
+     ],
+     [
+      "A paused cluster still bills for stored data, and someone must load, pause and resume it.",
+      "暂停的集群仍收取存储费，还要有人负责加载、暂停和恢复。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Start an Amazon EMR cluster each quarter and query the files with Spark SQL",
+      "每季度启动一个 Amazon EMR 集群，用 Spark SQL 查询文件"
+     ],
+     [
+      "It works, but the city must set up and run a cluster without data engineers.",
+      "可行，但该市没有数据工程师，却要搭建并运行集群。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Load the files into an Amazon RDS for PostgreSQL instance and stop it between audits",
+      "把文件加载到 Amazon RDS for PostgreSQL 实例，并在两次审计之间停止"
+     ],
+     [
+      "RDS restarts a stopped instance after 7 days, and 2 TB of storage is billed all the time.",
+      "RDS 会在 7 天后自动重启已停止的实例，且 2 TB 存储一直计费。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "db-q37",
+   "lesson": "db-3",
+   "domain": "resilient",
+   "exam": 3,
+   "level": 3,
+   "q": [
+    "A travel app has users in North America, Europe and Asia. Each user's profile must be readable and writable in the nearest Region with single-digit millisecond latency. If one Region fails, the other Regions must keep accepting writes with no database failover step. Profiles are simple key-value records. Which solution meets the requirements?",
+    "一个旅行应用的用户分布在北美、欧洲和亚洲。每个用户的资料必须能在最近的 Region 以个位数毫秒延迟读写。如果一个 Region 故障，其他 Region 必须继续接受写入，且没有数据库故障转移步骤。资料是简单的键值记录。哪个方案满足要求？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Amazon DynamoDB global tables with a replica in each of the three Regions",
+      "在三个 Region 各有一个副本的 Amazon DynamoDB global tables"
+     ],
+     [
+      "Every replica accepts reads and writes, so losing one Region stops nobody else.",
+      "每个副本都接受读写，失去一个 Region 不影响其他 Region。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon Aurora Global Database with a secondary cluster in two of the Regions",
+      "在其中两个 Region 设辅助集群的 Amazon Aurora Global Database"
+     ],
+     [
+      "Only the primary Region writes, so distant writes are slow and its loss needs a failover.",
+      "只有主 Region 能写入，远距离写入慢，失去它还需要故障转移。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A DynamoDB table in one Region with DynamoDB Accelerator clusters in the others",
+      "在一个 Region 使用 DynamoDB 表，在其他 Region 使用 DynamoDB Accelerator 集群"
+     ],
+     [
+      "DAX works in the table's own Region, and all writes would still depend on that Region.",
+      "DAX 只在表所在的 Region 工作，所有写入仍依赖该 Region。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An Amazon RDS for MySQL database with cross-Region read replicas in the other two Regions",
+      "在另外两个 Region 设跨 Region 只读副本的 Amazon RDS for MySQL 数据库"
+     ],
+     [
+      "Replicas are read-only, so distant users write slowly and a failure needs a promotion.",
+      "副本是只读的，远处用户写入慢，故障时还需提升副本。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "db-q38",
+   "lesson": "db-1",
+   "domain": "resilient",
+   "exam": 3,
+   "level": 2,
+   "q": [
+    "A company runs a 3 TB Amazon RDS for MariaDB database in us-east-1. Its disaster recovery plan needs the database in us-west-2 within 30 minutes of losing the Region, with at most 5 minutes of data lost. The company must stay on MariaDB. Replication lag is normally a few seconds. What is the simplest solution that meets the plan?",
+    "一家公司在 us-east-1 运行 3 TB 的 Amazon RDS for MariaDB 数据库。其灾难恢复计划要求在失去该 Region 后 30 分钟内在 us-west-2 恢复数据库，数据最多丢失 5 分钟。公司必须继续使用 MariaDB。复制延迟通常为几秒。满足该计划的最简单方案是什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Create a cross-Region read replica in us-west-2 and promote it in a disaster",
+      "在 us-west-2 创建跨 Region 只读副本，灾难时将其提升"
+     ],
+     [
+      "The replica is already running with recent data, and promotion takes minutes.",
+      "副本已在运行且数据较新，提升只需几分钟。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Copy a daily snapshot to us-west-2 and restore the latest one in a disaster",
+      "每日把快照复制到 us-west-2，灾难时恢复最新的一份"
+     ],
+     [
+      "Up to a day of data could be lost, far beyond the 5 minutes allowed.",
+      "最多可能丢失一天的数据，远超允许的 5 分钟。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Convert the database to Multi-AZ with the standby placed in us-west-2",
+      "把数据库改为 Multi-AZ，并将备用库放在 us-west-2"
+     ],
+     [
+      "A Multi-AZ standby is always in the same Region as the primary.",
+      "Multi-AZ 备用库始终与主库在同一 Region。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move the database to an Aurora Global Database with a cluster in us-west-2",
+      "把数据库迁移到在 us-west-2 设有集群的 Aurora Global Database"
+     ],
+     [
+      "Aurora is compatible with MySQL and PostgreSQL, but the company must stay on MariaDB.",
+      "Aurora 兼容 MySQL 和 PostgreSQL，而公司必须继续使用 MariaDB。"
+     ]
+    ]
+   ]
+  }
+ ]
+}
