@@ -407,6 +407,7 @@ export const posts: Post[] = [
     "excerpt": {
       "en": "The New Site Is Finally Here! The new website went live on July 1 — finally! (Applause.) If you've been following along, you know I've wanted this redesign for…",
       "zh": "新界面终于来啦！ 终于是赶在了 7 月 1 号上线了这个新网站！（拍手庆祝） 一直关注网站的人可能知道，这个新界面我真的盼了很久了。翻看网上千篇一律的个人 Blog 和技术 Blog，在不断提升自己网站设计审美的同时，也在打磨自己的技术。但最重要的部分其实是——「我到底需要一个什么样的网站」，以及「创作工作流如何打通」…",
+      "ja": "ついに新しいサイトが公開されました！ 7 月 1 日、待ちに待った新しいウェブサイトがついに公開されました！（拍手） ずっとサイトを見てくれている方ならお分かりのとおり、この新しいデザインは本当に長い間楽しみにしていたものです。どこもかしこも似たような個人ブログや技術ブログを眺めながら、デザインのセンスと技術の両方を磨…",
     },
     "category": "Announcement",
     "thumbnailUrl": "",
