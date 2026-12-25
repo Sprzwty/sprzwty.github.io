@@ -56,6 +56,10 @@ export const posts: Post[] = [
     "publishedAt": "2026-12-24",
     "readTimeMin": 6,
     "featured": false,
+    "languages": [
+      "en",
+      "zh",
+    ],
     "updatedAt": "2026-12-24",
   },
   {
