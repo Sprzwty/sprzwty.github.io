@@ -25,7 +25,7 @@ export function LifePage() {
     [],
   );
 
-  useDocumentTitle(t.life.title);
+  useDocumentTitle(t.life.title, t.life.subtitle);
 
   const setView = (v: ViewMode) => {
     setViewState(v);

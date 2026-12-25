@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router';
 import { ArrowLeft, ArrowRight, Languages } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Separator } from '../components/ui/separator';
+import { cn } from '../components/ui/utils';
 import { CategoryBadge } from '../components/blog/CategoryBadge';
 import { PostCover } from '../components/blog/PostCover';
 import { ReadingProgress } from '../components/blog/ReadingChrome';
@@ -16,7 +17,8 @@ import { siteConfig } from '../config/site';
 import { posts } from '../data/posts';
 import { postBodies, postUpdates } from '../data/post-bodies';
 import { useI18n } from '../context/i18n';
-import { displayTitle, isChineseOnlyFallback, pick } from '../lib/localized';
+import { isStockCover } from '../lib/categoryColor';
+import { contentLanguage, displayTitle, foreignLanguage, pick } from '../lib/localized';
 import { extractHeadings } from '../lib/headings';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 
@@ -36,7 +38,7 @@ export function PostDetailPage() {
   useDocumentTitle(title, excerpt);
 
   const headings = useMemo(() => extractHeadings(body), [body]);
-  const showChineseNotice = post ? isChineseOnlyFallback(localizedBody, locale) : false;
+  const showChineseNotice = post ? foreignLanguage(post.languages, locale) === 'zh' : false;
 
   if (!post) {
     return (
@@ -58,6 +60,7 @@ export function PostDetailPage() {
       <header className="flex flex-col gap-4 mb-8 lg:mb-10">
         <CategoryBadge category={post.category} />
         <h1
+          lang={contentLanguage(title)}
           className="text-3xl sm:text-4xl lg:text-5xl tracking-tight"
           style={{ color: 'var(--foreground)', lineHeight: '1.18' }}
         >
@@ -90,17 +93,17 @@ export function PostDetailPage() {
         </div>
       )}
 
-      <div className="rounded-xl lg:rounded-2xl overflow-hidden mb-10 lg:mb-14">
-        <PostCover post={post} title={title} priority className="w-full h-auto max-h-[50vh] object-cover block" />
-      </div>
+      {/* The fixed shape keeps the text in place while the photo loads. */}
+      {!isStockCover(post.thumbnailUrl) && (
+        <div className="aspect-[5/2] rounded-xl lg:rounded-2xl overflow-hidden mb-10 lg:mb-14">
+          <PostCover post={post} title={title} priority className="size-full object-cover block" />
+        </div>
+      )}
 
-      <div className="lg:flex lg:items-start lg:gap-12">
-        <div className="min-w-0 flex-1">
-          {headings.length >= 2 && (
-            <div className="lg:hidden">
-              <TableOfContents headings={headings} />
-            </div>
-          )}
+      {/* The column for the contents has its place from the start: the list itself arrives after the text. */}
+      <div className={cn(headings.length > 1 && 'lg:grid lg:grid-cols-[minmax(0,1fr)_14rem] lg:gap-12')}>
+        <div className="min-w-0">
+          <TableOfContents headings={headings} variant="inline" />
 
           <SelectionQuoteBar
             title={title}
@@ -128,6 +131,7 @@ export function PostDetailPage() {
                     {t.postDetail.prev}
                   </span>
                   <span
+                    lang={contentLanguage(displayTitle(prevPost.title, locale))}
                     className="text-sm line-clamp-2"
                     style={{ color: 'var(--foreground)', fontWeight: 'var(--font-weight-medium)' }}
                   >
@@ -149,6 +153,7 @@ export function PostDetailPage() {
                     <ArrowRight className="size-3.5" />
                   </span>
                   <span
+                    lang={contentLanguage(displayTitle(nextPost.title, locale))}
                     className="text-sm line-clamp-2"
                     style={{ color: 'var(--foreground)', fontWeight: 'var(--font-weight-medium)' }}
                   >
@@ -166,11 +171,7 @@ export function PostDetailPage() {
           <Comments term={post.slug} />
         </div>
 
-        {headings.length >= 2 && (
-          <div className="hidden lg:block shrink-0 self-stretch">
-            <TableOfContents headings={headings} />
-          </div>
-        )}
+        <TableOfContents headings={headings} variant="sidebar" />
       </div>
     </article>
   );

@@ -30,7 +30,7 @@
 
 **自动生成，无需手填：**
 
-- **Slug**：由 `Title (EN)`（或 `Title`）自动 slugify。
+- **Slug**：首次发布时由 `Title (EN)`（或 `Title`）自动 slugify，之后改标题也不会变，链接和评论不会失效。确实要改时，手动修改 `posts.ts` 里的 `slug`，并在 `scripts/lib/addresses.mjs` 的 `movedArticles` 里加一行「旧 → 新」，旧地址会自动跳转。
 - **摘要（excerpt）**：`Subtitle` 留空时，自动取正文前 ~160 字（去除 Markdown 语法）。
 - **封面图**：直接用 Notion 页面自带的 Cover（页面左上角「添加封面」），不需要额外的图片属性。
 - **阅读时长**：按正文字数估算（中日文按字符、英文按单词）。

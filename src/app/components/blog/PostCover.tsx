@@ -1,5 +1,6 @@
 import { ImageWithFallback } from '../figma/ImageWithFallback';
 import { colorForCategory, isStockCover } from '../../lib/categoryColor';
+import { contentLanguage } from '../../lib/localized';
 import type { Post } from '../../data/posts';
 
 interface PostCoverProps {
@@ -17,7 +18,7 @@ export function PostCover({ post, title, className, priority = false }: PostCove
         className={`flex items-end p-5 sm:p-6 ${className ?? ''}`}
         style={{ backgroundColor: colorForCategory(post.category) }}
       >
-        <p className="text-lg sm:text-xl font-medium text-white line-clamp-4 leading-snug">{title}</p>
+        <p lang={contentLanguage(title)} className="text-lg sm:text-xl font-medium text-white line-clamp-4 leading-snug">{title}</p>
       </div>
     );
   }

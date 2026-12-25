@@ -21,7 +21,8 @@ export function Collapse({ open, instant = false, children }: CollapseProps) {
           animate={{ height: 'auto', opacity: 1 }}
           exit={{ height: 0, opacity: 0 }}
           transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-          style={{ overflow: 'hidden' }}
+          // Like overflow: hidden, but with room for the outline of focused content at the edges.
+          style={{ overflow: 'clip', overflowClipMargin: 4, display: 'flow-root' }}
         >
           {children}
         </motion.div>

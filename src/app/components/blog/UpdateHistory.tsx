@@ -1,22 +1,10 @@
 import { useId, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { ChevronDown, History } from 'lucide-react';
-import type { Post } from '../../data/posts';
 import type { PostUpdate } from '../../data/post-bodies';
 import { useI18n } from '../../context/i18n';
 import { formatDate } from '../../lib/formatDate';
-
-/** "Updated …" line for article lists. Renders nothing unless the article changed after publication. */
-export function UpdatedLabel({ post, className }: { post: Post; className?: string }) {
-  const { locale, t } = useI18n();
-  if (!post.updatedAt || post.updatedAt <= post.publishedAt) return null;
-  return (
-    <span className={`flex items-center gap-1.5 text-sm ${className ?? ''}`} style={{ color: 'var(--brand)' }}>
-      <History className="size-3.5 shrink-0" aria-hidden="true" />
-      {t.updates.updated(formatDate(post.updatedAt, locale))}
-    </span>
-  );
-}
+import { contentLanguage } from '../../lib/localized';
 
 /** Toggle plus timeline. Meant for a wrapping flex row: the timeline takes a full row of its own. */
 export function UpdateHistory({ updates, updatedAt }: { updates: PostUpdate[]; updatedAt: string }) {
@@ -66,7 +54,7 @@ export function UpdateHistory({ updates, updatedAt }: { updates: PostUpdate[]; u
                 <span className="block">{formatDate(update.date, locale, update.endDate)}</span>
                 {update.meta && <span className="block text-xs mt-0.5">{update.meta}</span>}
               </span>
-              <div className="min-w-0 text-sm leading-relaxed" style={{ color: 'var(--foreground)' }}>
+              <div lang={contentLanguage(update.note)} className="min-w-0 text-sm leading-relaxed" style={{ color: 'var(--foreground)' }}>
                 <ReactMarkdown>{update.note}</ReactMarkdown>
               </div>
             </li>

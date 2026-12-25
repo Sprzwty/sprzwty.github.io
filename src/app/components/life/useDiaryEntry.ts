@@ -1,23 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
 import { useLocation } from 'react-router';
+import { useLinkedOpen } from './useLinkedOpen';
 
-/**
- * Open state of one diary entry. A link to the entry (`/life#<id>`, from search or
- * the home page) opens it and scrolls to it. The entry does this itself once it is
- * on the page, because the year around it may have been folded until then.
- */
+/** Open state of one diary entry. A link to it (`/life#<id>`, from search or the home page) opens it. */
 export function useDiaryEntry(id: string) {
-  const { hash, key } = useLocation();
-  const linked = hash === `#${id}`;
-  const [open, setOpen] = useState(linked);
+  const linked = useLocation().hash === `#${id}`;
+  const [open, setOpen] = useLinkedOpen(linked);
   const toggleRef = useRef<HTMLButtonElement>(null);
-
-  // `key` is new for every navigation, so following the same link twice works too.
-  useEffect(() => {
-    if (!linked) return;
-    setOpen(true);
-    document.getElementById(id)?.scrollIntoView();
-  }, [linked, id, key]);
 
   return {
     linked,

@@ -1,6 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { useLocation } from 'react-router';
+import type { ReactNode } from 'react';
 import { Collapse } from './Collapse';
+import { useLinkedOpen } from './useLinkedOpen';
 
 interface CollapsibleSectionProps {
   defaultOpen: boolean;
@@ -17,12 +17,7 @@ interface CollapsibleSectionProps {
  * year label + chevron inside `header`, this just owns the open state.
  */
 export function CollapsibleSection({ defaultOpen, forceOpen, header, children }: CollapsibleSectionProps) {
-  const { key } = useLocation();
-  const [open, setOpen] = useState(defaultOpen || forceOpen);
-
-  useEffect(() => {
-    if (forceOpen) setOpen(true);
-  }, [forceOpen, key]);
+  const [open, setOpen] = useLinkedOpen(forceOpen, defaultOpen);
 
   return (
     <section>

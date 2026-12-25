@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link } from 'react-router';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
@@ -7,7 +8,7 @@ import rehypeHighlight from 'rehype-highlight';
 import { Check, Copy, ExternalLink } from 'lucide-react';
 import { ImageWithFallback } from '../figma/ImageWithFallback';
 import { useI18n, localeSerifFontFamily, localeReadingLetterSpacing, ensureCjkFont } from '../../context/i18n';
-import { contentLanguage } from '../../lib/localized';
+import { contentLocale, LOCALE_HTML_LANG } from '../../lib/localized';
 import { normalizeNotionMarkdown, remarkNotionCallout, remarkNotionHtml } from '../../lib/remarkNotion';
 import { slugifyHeading } from '../../lib/headings';
 import 'katex/dist/katex.min.css';
@@ -217,16 +218,15 @@ function textFromChildren(children: ReactNode): string {
   return '';
 }
 
-export function MarkdownContent({ content, className }: MarkdownContentProps) {
+/** Memoized: rendering a long article takes a while, and most changes on a page don't touch its text. */
+export const MarkdownContent = memo(function MarkdownContent({ content, className }: MarkdownContentProps) {
   const { locale } = useI18n();
-  const lang = contentLanguage(content);
-  const cjk = lang === 'zh-CN' || lang === 'ja';
+  const written = contentLocale(content) ?? locale;
   const headingCounts = new Map<string, number>();
 
   useEffect(() => {
-    if (lang === 'zh-CN') ensureCjkFont('zh');
-    if (lang === 'ja') ensureCjkFont('ja');
-  }, [lang]);
+    if (written !== 'en') ensureCjkFont(written);
+  }, [written]);
 
   const nextHeadingId = (children: ReactNode): string => {
     const base = slugifyHeading(textFromChildren(children));
@@ -237,11 +237,11 @@ export function MarkdownContent({ content, className }: MarkdownContentProps) {
 
   return (
     <div
-      lang={lang}
+      lang={LOCALE_HTML_LANG[written]}
       className={`markdown-content ${className ?? ''}`}
       style={{
-        fontFamily: lang === 'zh-CN' ? localeSerifFontFamily.zh : lang === 'ja' ? localeSerifFontFamily.ja : localeSerifFontFamily[locale],
-        letterSpacing: cjk ? '0.05em' : localeReadingLetterSpacing[locale],
+        fontFamily: localeSerifFontFamily[written],
+        letterSpacing: localeReadingLetterSpacing[written],
       }}
     >
       <ReactMarkdown
@@ -249,13 +249,13 @@ export function MarkdownContent({ content, className }: MarkdownContentProps) {
         rehypePlugins={[[rehypeKatex], [rehypeHighlight, REHYPE_HIGHLIGHT_OPTIONS]]}
         components={{
           h1: ({ children }) => (
-            <h2 id={nextHeadingId(children)} style={{ color: 'var(--foreground)', fontWeight: 600, lineHeight: 1.3 }} className="scroll-mt-20 text-2xl mt-10 mb-4 first:mt-0">{children}</h2>
+            <h2 id={nextHeadingId(children)} style={{ color: 'var(--foreground)', fontWeight: 600, lineHeight: 1.3 }} className="text-2xl mt-10 mb-4 first:mt-0">{children}</h2>
           ),
           h2: ({ children }) => (
-            <h3 id={nextHeadingId(children)} style={{ color: 'var(--foreground)', fontWeight: 600, lineHeight: 1.35 }} className="scroll-mt-20 text-xl mt-8 mb-3 first:mt-0">{children}</h3>
+            <h3 id={nextHeadingId(children)} style={{ color: 'var(--foreground)', fontWeight: 600, lineHeight: 1.35 }} className="text-xl mt-8 mb-3 first:mt-0">{children}</h3>
           ),
           h3: ({ children }) => (
-            <h4 id={nextHeadingId(children)} style={{ color: 'var(--foreground)', fontWeight: 600, lineHeight: 1.4 }} className="scroll-mt-20 text-lg mt-6 mb-2 first:mt-0">{children}</h4>
+            <h4 id={nextHeadingId(children)} style={{ color: 'var(--foreground)', fontWeight: 600, lineHeight: 1.4 }} className="text-lg mt-6 mb-2 first:mt-0">{children}</h4>
           ),
           p: ({ node, children }) => {
             const bookmarkUrl = standaloneUrl(node as HastNode | undefined);
@@ -265,21 +265,14 @@ export function MarkdownContent({ content, className }: MarkdownContentProps) {
             return <p className="mb-5 last:mb-0" style={{ color: 'var(--foreground)', lineHeight: '1.85' }}>{children}</p>;
           },
           a: ({ href, children }) => {
-            const isAnchor = href?.startsWith('#') ?? false;
-            return (
-              <a
-                href={href}
-                {...(isAnchor ? {} : { target: '_blank', rel: 'noreferrer' })}
-                style={{
-                  color: 'var(--brand)',
-                  textDecoration: 'underline',
-                  textDecorationColor: 'color-mix(in srgb, var(--brand) 45%, transparent)',
-                  textUnderlineOffset: '3px',
-                }}
-              >
-                {children}
-              </a>
-            );
+            const style = {
+              color: 'var(--brand)',
+              textDecoration: 'underline',
+              textDecorationColor: 'color-mix(in srgb, var(--brand) 45%, transparent)',
+              textUnderlineOffset: '3px',
+            };
+            if (href?.startsWith('#')) return <Link to={href} style={style}>{children}</Link>;
+            return <a href={href} target="_blank" rel="noreferrer" style={style}>{children}</a>;
           },
           ul: ({ className: listClassName, children }) => {
             const isTaskList = listClassName?.includes('contains-task-list') ?? false;
@@ -301,7 +294,7 @@ export function MarkdownContent({ content, className }: MarkdownContentProps) {
             ) : null,
           blockquote: ({ children }) => (
             <blockquote
-              className={`pl-5 pr-4 py-2.5 mb-5 last:mb-0 rounded-r-lg ${cjk ? 'not-italic' : 'italic'}`}
+              className={`pl-5 pr-4 py-2.5 mb-5 last:mb-0 rounded-r-lg ${written === 'en' ? 'italic' : 'not-italic'}`}
               style={{
                 borderLeft: '3px solid var(--brand)',
                 backgroundColor: 'color-mix(in srgb, var(--brand) 6%, transparent)',
@@ -393,4 +386,4 @@ export function MarkdownContent({ content, className }: MarkdownContentProps) {
       </ReactMarkdown>
     </div>
   );
-}
+});

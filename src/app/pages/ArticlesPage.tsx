@@ -1,16 +1,17 @@
 import { Link, useSearchParams } from 'react-router';
 import { Badge } from '../components/ui/badge';
-import { UpdatedLabel } from '../components/blog/UpdateHistory';
+import { LanguageTag } from '../components/blog/LanguageTag';
+import { UpdatedLabel } from '../components/blog/UpdatedLabel';
 import { PostGrid } from '../components/blog/PostGrid';
 import { posts } from '../data/posts';
 import { useI18n } from '../context/i18n';
-import { displayTitle, pick } from '../lib/localized';
+import { contentLanguage, displayTitle, pick } from '../lib/localized';
 import { isPublicCategory } from '../lib/categoryColor';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 
 export function ArticlesPage() {
   const { t, locale } = useI18n();
-  useDocumentTitle(t.nav.articles);
+  useDocumentTitle(t.nav.articles, t.articles.subtitle(posts.length));
   const [params, setParams] = useSearchParams();
   const activeCategory = params.get('category');
 
@@ -27,7 +28,7 @@ export function ArticlesPage() {
     const next = new URLSearchParams(params);
     if (!category || category === activeCategory) next.delete('category');
     else next.set('category', category);
-    setParams(next);
+    setParams(next, { preventScrollReset: true });
   };
 
   return (
@@ -61,8 +62,11 @@ export function ArticlesPage() {
               <Link to={`/articles/${post.slug}`} className="grid grid-cols-[2.5rem_1fr_auto] gap-4 py-4 items-baseline">
                 <span className="text-sm tabular-nums text-muted-foreground">{String(index + 1).padStart(2, '0')}</span>
                 <span>
-                  <span className="block text-lg text-foreground">{displayTitle(post.title, locale)}</span>
-                  <span className="mt-1 block text-sm text-muted-foreground line-clamp-2">{pick(post.excerpt, locale)}</span>
+                  <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span lang={contentLanguage(displayTitle(post.title, locale))} className="text-lg text-foreground">{displayTitle(post.title, locale)}</span>
+                    <LanguageTag languages={post.languages} />
+                  </span>
+                  <span lang={contentLanguage(pick(post.excerpt, locale))} className="mt-1 block text-sm text-muted-foreground line-clamp-2">{pick(post.excerpt, locale)}</span>
                   <UpdatedLabel post={post} className="mt-1" />
                 </span>
                 <span className="hidden sm:block text-sm tabular-nums text-muted-foreground">{post.publishedAt}</span>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowUp } from 'lucide-react';
+import { smoothScroll } from '../../lib/motion';
 
 export function ReadingProgress() {
   const [progress, setProgress] = useState(0);
@@ -35,12 +36,18 @@ export function BackToTop({ label }: { label: string }) {
 
   if (!visible) return null;
 
+  const goToTop = () => {
+    window.scrollTo({ top: 0, behavior: smoothScroll() });
+    // The button disappears at the top and would take the keyboard focus with it.
+    document.getElementById('main')?.focus({ preventScroll: true });
+  };
+
   return (
     <button
       type="button"
       aria-label={label}
-      className="fixed bottom-5 right-5 z-40 size-10 rounded-full bg-brand text-white shadow-lg flex items-center justify-center"
-      onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+      className="fixed bottom-5 right-5 z-40 size-10 rounded-full bg-brand text-primary-foreground shadow-lg flex items-center justify-center"
+      onClick={goToTop}
     >
       <ArrowUp className="size-4" />
     </button>

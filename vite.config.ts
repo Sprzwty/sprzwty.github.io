@@ -35,6 +35,9 @@ export default defineConfig({
     },
   },
 
+  // Tells scripts/prerender.mjs which files each page needs.
+  build: { manifest: true },
+
   // File types to support raw imports. Never add .css, .tsx, or .ts files to this.
   assetsInclude: ['**/*.svg', '**/*.csv'],
 })

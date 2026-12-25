@@ -6,7 +6,7 @@ import { PostGrid } from '../components/blog/PostGrid';
 import { posts } from '../data/posts';
 import { lifeEvents } from '../data/life-events';
 import { useI18n } from '../context/i18n';
-import { displayTitle } from '../lib/localized';
+import { contentLanguage, displayTitle } from '../lib/localized';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 
 export function HomePage() {
@@ -38,7 +38,7 @@ export function HomePage() {
                     {alsoFeatured.map((post) => (
                       <li key={post.id}>
                         <Link to={`/articles/${post.slug}`} className="flex items-baseline justify-between gap-4 py-3 text-sm hover:text-brand">
-                          <span className="text-foreground">{displayTitle(post.title, locale)}</span>
+                          <span lang={contentLanguage(displayTitle(post.title, locale))} className="text-foreground">{displayTitle(post.title, locale)}</span>
                           <span className="shrink-0 text-muted-foreground tabular-nums">{post.publishedAt}</span>
                         </Link>
                       </li>
@@ -68,7 +68,7 @@ export function HomePage() {
                     <li key={event.id}>
                       <Link to={`/life#${event.id}`} className="block rounded-lg border border-border p-4 hover:border-brand">
                         <p className="text-xs tabular-nums text-brand">{event.year}-{String(event.month).padStart(2, '0')}-{String(event.day).padStart(2, '0')}</p>
-                        <p className="mt-2 text-foreground">{displayTitle(event.title, locale)}</p>
+                        <p lang={contentLanguage(displayTitle(event.title, locale))} className="mt-2 text-foreground">{displayTitle(event.title, locale)}</p>
                       </Link>
                     </li>
                   ))}

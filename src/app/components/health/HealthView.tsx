@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { useI18n } from '../../context/i18n';
 import { buildSeries, sortReports, type HealthReport, type ItemSeries, type UnitPrefs } from '../../lib/health/model';
+import { smoothScroll } from '../../lib/motion';
 import { Section } from '../fitness/Section';
 import { dateFormatter } from '../fitness/theme';
 import { HealthCompare } from './HealthCompare';
@@ -48,7 +49,7 @@ export function HealthView({ reports: unsorted }: { reports: HealthReport[] }) {
   const trendRef = useRef<HTMLDivElement>(null);
   const select = (key: string) => {
     setPicked(key);
-    trendRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    trendRef.current?.scrollIntoView({ behavior: smoothScroll(), block: 'nearest' });
   };
 
   const fallback = series.reduce<ItemSeries | null>((best, s) => (numericCount(s) > (best ? numericCount(best) : 0) ? s : best), null);

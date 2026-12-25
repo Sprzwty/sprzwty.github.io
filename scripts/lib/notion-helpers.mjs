@@ -294,15 +294,18 @@ function escapeLinkText(text) {
   return text.replace(/([[\]])/g, "\\$1");
 }
 
-/** Turn a title into a URL-safe slug (also used for stable-ish ids). */
+const MAX_SLUG = 60;
+
+/** Turn a title into the last part of an address, cut between two words if it is long. */
 export function slugify(text) {
-  const base = text
+  const words = text
     .trim()
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 60);
-  return base || "untitled";
+    .replace(/^-+|-+$/g, "");
+  if (words.length <= MAX_SLUG) return words || "untitled";
+  const end = words.lastIndexOf("-", MAX_SLUG);
+  return words.slice(0, end > MAX_SLUG / 2 ? end : MAX_SLUG);
 }
 
 /** Read a single Notion property value by its column name, regardless of type. */
@@ -397,8 +400,9 @@ export function excerptFromMarkdown(markdown, maxLen = 160) {
 }
 
 // Also matches a marker glued to the previous paragraph (`上周---LANG:JA---`),
-// which Notion's Markdown export produces when the marker is not its own block.
-const LANG_MARKER_RE = /---LANG:(EN|ZH|JA)---/gi;
+// which Notion's Markdown export produces when the marker is not its own block, and
+// markers that Notion changed while typing: "- " starts a list, "--" becomes a long dash.
+const LANG_MARKER_RE = /(?:---|^[ \t]*(?:[-*+][ \t]+)?[-–—]+)LANG:(EN|ZH|JA)[-–—]+/gim;
 
 const PLACEHOLDER_COPIES = [
   "this is the english version of the post.",

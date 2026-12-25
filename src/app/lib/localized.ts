@@ -40,40 +40,35 @@ export function displayTitle(text: LocalizedText, locale: Locale): string {
 }
 
 const HAN_RE = /\p{Script=Han}/gu;
-const KANA_RE = /[\p{Script=Hiragana}\p{Script=Katakana}]/u;
+const KANA_RE = /[\p{Script=Hiragana}\p{Script=Katakana}]/gu;
+const LATIN_WORD_RE = /\p{Script=Latin}+/gu;
 
-/** BCP 47 tag for the text actually on screen, so CJK fallback is not styled as English. */
-export function contentLanguage(value: string): 'zh-CN' | 'ja' | undefined {
-  if (KANA_RE.test(value)) return 'ja';
-  HAN_RE.lastIndex = 0;
-  if (HAN_RE.test(value)) return 'zh-CN';
-  return undefined;
-}
+/** Values for the `lang` attribute. */
+export const LOCALE_HTML_LANG: Record<Locale, string> = { en: 'en', zh: 'zh-CN', ja: 'ja' };
 
 /**
- * True when viewing in a non-Chinese locale (`en` or `ja`), no dedicated translation exists for that
- * locale, and the fallback text is predominantly Chinese (so readers can be informed and offered a
- * one-click switch to the Chinese UI).
+ * The language a text is mainly written in. It goes by shares, because most texts here
+ * quote words from the others: Chinese notes are up to 60% English terms, English ones
+ * at most 7% Chinese characters.
  */
-export function isChineseOnlyFallback(text: LocalizedText, locale: Locale): boolean {
-  if (locale === 'zh') return false;
-  if (locale === 'ja' && usable(text.ja)) return false;
+export function contentLocale(value: string): Locale | undefined {
+  const count = (re: RegExp) => value.match(re)?.length ?? 0;
+  const kana = count(KANA_RE);
+  const cjk = kana + count(HAN_RE);
+  const words = count(LATIN_WORD_RE);
+  if (cjk + words === 0) return undefined;
+  if (cjk / (cjk + words) < 0.25) return 'en';
+  return kana / cjk >= 0.2 ? 'ja' : 'zh';
+}
 
-  const displayed = pick(text, locale);
-  if (!displayed) return false;
+/** The same as a `lang` attribute, for screen readers, fonts and line breaks. */
+export function contentLanguage(value: string): string | undefined {
+  const locale = contentLocale(value);
+  return locale && LOCALE_HTML_LANG[locale];
+}
 
-  // If the text contains Japanese kana, it is Japanese rather than Chinese-only.
-  if (KANA_RE.test(displayed)) return false;
-
-  const hanCount = (displayed.match(HAN_RE) || []).length;
-  if (hanCount < 10) return false;
-
-  // A real English (or Japanese) translation is not a Chinese-only fallback.
-  // Placeholder / empty `en` still displays `zh`, and that case should keep the notice.
-  const own = usable(text[locale]);
-  if (own && locale === 'en' && text.zh && text.zh !== text.en) {
-    return false;
-  }
-
-  return true;
+/** The language an article opens in, unless that is the language of the interface. */
+export function foreignLanguage(languages: Locale[], locale: Locale): Locale | undefined {
+  const shown = ([locale, 'en', 'zh', 'ja'] as const).find((item) => languages.includes(item)); // same order as pick()
+  return shown === locale ? undefined : shown;
 }

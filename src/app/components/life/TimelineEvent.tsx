@@ -4,7 +4,7 @@ import { Collapse } from './Collapse';
 import { ExpandToggleLabel, CollapseFooter } from './ExpandToggle';
 import { useDiaryEntry } from './useDiaryEntry';
 import { useI18n, type Locale } from '../../context/i18n';
-import { displayTitle, pick } from '../../lib/localized';
+import { contentLanguage, displayTitle, pick } from '../../lib/localized';
 import { excerptFromMarkdown } from '../../lib/excerpt';
 import type { LifeEvent } from '../../data/life-events';
 
@@ -25,12 +25,13 @@ export function TimelineEvent({ event, side }: TimelineEventProps) {
   const { locale, t } = useI18n();
   const { linked, open, toggleRef, toggle, closeFromBelow } = useDiaryEntry(event.id);
   const dateStr = formatDate(event.year, event.month, event.day, locale);
+  const title = displayTitle(event.title, locale);
   const description = event.description ? pick(event.description, locale) : '';
 
   return (
     <div
       id={event.id}
-      className={`group relative scroll-mt-24 flex items-start mb-10 pl-10 md:pl-0 ${
+      className={`group relative flex items-start mb-10 pl-10 md:pl-0 ${
         !open && (side === 'left' ? 'md:flex-row-reverse' : 'md:flex-row')
       }`}
     >
@@ -51,14 +52,15 @@ export function TimelineEvent({ event, side }: TimelineEventProps) {
           </div>
 
           <h4
+            lang={contentLanguage(title)}
             className={open ? 'text-xl sm:text-2xl mb-3' : 'text-base mb-2'}
             style={{ color: 'var(--foreground)', fontWeight: 'var(--font-weight-medium)', lineHeight: 1.4 }}
           >
-            {displayTitle(event.title, locale)}
+            {title}
           </h4>
 
           {!open && (
-            <p className="text-sm" style={{ color: 'var(--muted-foreground)', lineHeight: 1.6 }}>
+            <p lang={contentLanguage(description)} className="text-sm" style={{ color: 'var(--muted-foreground)', lineHeight: 1.6 }}>
               {excerptFromMarkdown(description)}
             </p>
           )}
@@ -70,7 +72,7 @@ export function TimelineEvent({ event, side }: TimelineEventProps) {
           <div className="pt-4 max-w-3xl">
             {event.imageUrl && (
               <div className="rounded-lg overflow-hidden mb-5">
-                <ImageWithFallback src={event.imageUrl} alt={displayTitle(event.title, locale)} className="w-full h-auto max-h-[50vh] object-cover block" />
+                <ImageWithFallback src={event.imageUrl} alt={title} className="w-full h-auto max-h-[50vh] object-cover block" />
               </div>
             )}
             <MarkdownContent content={description} className="text-base sm:text-lg" />
