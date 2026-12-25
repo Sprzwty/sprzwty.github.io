@@ -1,0 +1,3023 @@
+{
+ "lessons": [
+  {
+   "id": "security-1",
+   "title": [
+    "KMS: keys, envelope encryption and sharing",
+    "KMS：密钥、信封加密与共享"
+   ],
+   "ask": [
+    "A 5 GB file must be encrypted with a key that never leaves a secure device, and that device accepts only a few kilobytes at a time. How could you encrypt the whole file without sending it to the device?",
+    "一个 5 GB 的文件必须用一把永远不离开安全设备的密钥来加密，而该设备每次只接受几 KB 数据。怎样才能加密整个文件，又不把它发送给设备？"
+   ],
+   "answer": [
+    "Make a temporary key, encrypt the file with it locally, and ask the device to encrypt only that temporary key. Store the encrypted temporary key beside the file. This is envelope encryption, and it is how KMS works.",
+    "生成一把临时密钥，在本地用它加密文件，再让安全设备只加密这把临时密钥，并把加密后的临时密钥与文件放在一起。这就是信封加密，也是 KMS 的工作方式。"
+   ],
+   "body": [
+    "**AWS Key Management Service (KMS)** keeps encryption keys inside hardware that never lets the raw key out. Most AWS services that \"encrypt at rest\" call it.\n\n### Who owns the key\n\n| Key type | Who controls it | Your control | Typical reason |\n|---|---|---|---|\n| AWS owned key | AWS, for many customers | None, not visible | Nothing to manage |\n| AWS managed key (`aws/ebs`, `aws/s3`) | AWS, in your account | View and audit only | Default for a service |\n| Customer managed key | You | Policy, rotation, disabling, sharing | Audit, cross-account use |\n\n### Envelope encryption\nKMS encrypts only small data directly. For a 5 GB file:\n1. The service gets a **data key** from KMS in two forms: plaintext and encrypted.\n2. It encrypts the file with the plaintext key, then erases that key.\n3. It stores the encrypted data key beside the file.\n4. To read, it asks KMS to decrypt the data key. KMS checks permission, and CloudTrail (the record of API calls) logs it.\n\n### Key policy\nEvery KMS key has a **key policy**. IAM policies work only if it lets the account use them. For another account, the key policy **and** that account's IAM policy must both allow the call.\n\n### Rotation and Regions\nAutomatic rotation (yearly by default) adds new key material and keeps the old, so nothing is re-encrypted and the key ID stays the same. A key lives in one Region. **Multi-Region keys** are copies with the same material, so one Region can decrypt what another encrypted.\n\n### S3 choices\n\n| Option | Who holds the key | Choose it when |\n|---|---|---|\n| SSE-S3 | S3 | Default, no key requirements |\n| SSE-KMS | KMS | Per-key permissions and audit |\n| DSSE-KMS | KMS | A rule demands two layers |\n| SSE-C | You send it with each request | You must keep the key; off by default on new buckets |\n| Client-side | Your application | AWS must never receive plaintext |\n\nAn **S3 Bucket Key** cuts KMS calls and cost for SSE-KMS.\n\n### Sharing an encrypted snapshot\nA snapshot under an AWS managed key cannot be shared. Copy it with a customer managed key, allow the other account in the key policy, and share the copy.",
+    "**AWS Key Management Service（KMS，密钥管理服务）** 保存加密密钥，并在硬件内部完成加解密，原始密钥永远不会离开硬件。几乎所有提供“静态加密”的 AWS 服务都会调用它。\n\n### 密钥归谁管\n\n| 密钥类型 | 由谁控制 | 你的控制权 | 常见理由 |\n|---|---|---|---|\n| AWS 拥有的密钥（AWS owned key） | AWS，多个客户共用 | 没有，也看不到 | 无需管理 |\n| AWS 托管密钥（`aws/ebs`、`aws/s3`） | AWS，位于你的账户中 | 只能查看和审计 | 某项服务的默认密钥 |\n| 客户托管密钥（customer managed key） | 你 | 策略、轮换、禁用、共享 | 审计、跨账户使用 |\n\n### 信封加密\nKMS 只直接加密很小的数据。对于一个 5 GB 的文件：\n1. 服务向 KMS 申请一个**数据密钥**，得到明文和密文两种形式。\n2. 用明文数据密钥加密文件，然后从内存中清除该密钥。\n3. 把加密后的数据密钥与文件存放在一起。\n4. 读取时，请 KMS 解密数据密钥。KMS 会检查权限，并在 CloudTrail（API 调用记录）中留下日志。\n\n### 密钥策略\n每个 KMS 密钥都有一份**密钥策略**。只有它允许账户使用 IAM 策略时，IAM 策略才会生效。跨账户使用时，密钥策略**和**对方账户的 IAM 策略都必须允许该调用。\n\n### 轮换与区域\n自动轮换（默认每年一次）会生成新的密钥材料并保留旧材料，因此不需要重新加密任何数据，密钥 ID 也不变。密钥只存在于一个区域。**多区域密钥**是一组密钥材料相同的关联副本，在一个区域加密的数据可以在另一个区域解密。\n\n### S3 的加密选项\n\n| 选项 | 谁持有密钥 | 适用场景 |\n|---|---|---|\n| SSE-S3 | S3 | 默认值，对密钥没有要求 |\n| SSE-KMS | KMS | 需要按密钥授权和审计 |\n| DSSE-KMS | KMS | 法规要求双层加密 |\n| SSE-C | 你在每次请求中提供 | 必须自己保管密钥；新存储桶默认关闭 |\n| 客户端加密 | 你的应用 | AWS 绝不能接触明文 |\n\n**S3 Bucket Key** 可以减少 SSE-KMS 产生的 KMS 调用次数和费用。\n\n### 共享加密快照\n用 AWS 托管密钥加密的快照无法共享。先用客户托管密钥复制一份，在密钥策略中允许对方账户，再共享这份副本。"
+   ],
+   "cues": [
+    [
+     [
+      "control who can use the key, audit each use, rotate it yourself",
+      "控制谁能使用密钥、审计每次使用、自行轮换"
+     ],
+     [
+      "SSE-KMS with a customer managed key",
+      "使用客户托管密钥的 SSE-KMS"
+     ]
+    ],
+    [
+     [
+      "share an encrypted snapshot or AMI with another account",
+      "与另一个账户共享加密快照或 AMI"
+     ],
+     [
+      "Customer managed key, key policy that allows the account, then share",
+      "客户托管密钥，在密钥策略中允许该账户，然后共享"
+     ]
+    ],
+    [
+     [
+      "decrypt the same ciphertext in a second Region",
+      "在第二个区域解密同一份密文"
+     ],
+     [
+      "Multi-Region KMS key",
+      "KMS 多区域密钥"
+     ]
+    ],
+    [
+     [
+      "reduce KMS request costs for a busy bucket",
+      "降低繁忙存储桶的 KMS 请求费用"
+     ],
+     [
+      "S3 Bucket Key",
+      "S3 Bucket Key"
+     ]
+    ],
+    [
+     [
+      "AWS must never see the plaintext",
+      "AWS 绝不能看到明文"
+     ],
+     [
+      "Client-side encryption",
+      "客户端加密"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "\"Rotating a KMS key re-encrypts my data.\" It does not. KMS keeps the old key material for decrypting old data and uses the new material for new data.",
+     "“轮换 KMS 密钥会重新加密我的数据。”并不会。KMS 保留旧密钥材料来解密旧数据，新数据则使用新材料。"
+    ],
+    [
+     "\"An IAM policy that allows kms:Decrypt is enough.\" The key policy must also allow it, directly or by letting the account use IAM policies.",
+     "“有允许 kms:Decrypt 的 IAM 策略就够了。”密钥策略也必须允许，可以直接允许，也可以允许账户使用 IAM 策略。"
+    ],
+    [
+     "\"I can delete a key today.\" KMS enforces a waiting period of 7 to 30 days, because everything encrypted under a deleted key is lost. Disable the key first and watch for failures.",
+     "“我今天就能删除密钥。”KMS 强制设置 7 到 30 天的等待期，因为密钥删除后，用它加密的所有内容都会丢失。应先禁用密钥并观察是否有失败。"
+    ],
+    [
+     "\"I can share a snapshot encrypted with the default aws/ebs key.\" You cannot, because you cannot edit that key's policy.",
+     "“用默认 aws/ebs 密钥加密的快照可以共享。”不可以，因为你无法修改该密钥的策略。"
+    ]
+   ]
+  },
+  {
+   "id": "security-2",
+   "title": [
+    "Secrets, certificates and CloudHSM",
+    "机密、证书与 CloudHSM"
+   ],
+   "ask": [
+    "An application reads its database password from a configuration file. The security team wants the password changed every 30 days with no downtime. What must change together, and what should the application do differently?",
+    "某应用从配置文件读取数据库密码。安全团队要求每 30 天更换一次密码且不停机。哪些东西必须同时改变？应用的做法应有什么不同？"
+   ],
+   "answer": [
+    "The password in the database and the stored copy must change together, and the application should fetch the password when it needs it instead of keeping a file. Secrets Manager does both jobs.",
+    "数据库里的密码和存储的副本必须同时更换，应用应在需要时获取密码，而不是保存在文件中。Secrets Manager 能完成这两件事。"
+   ],
+   "body": [
+    "Two things keep leaking out of applications: passwords and private keys. AWS has a managed home for each.\n\n### Secrets\n\n| | Secrets Manager | Parameter Store (part of Systems Manager) |\n|---|---|---|\n| Built for | Passwords, API keys, tokens | Configuration values, and simple secrets |\n| Encryption | Always, with KMS | Only for the `SecureString` type, with KMS |\n| Built-in rotation | Yes, on a schedule | No, you build it yourself |\n| Copies in other Regions | Built in | You build it |\n| Cost | Per secret and per call | Standard tier has no storage charge |\n\n**Rotation** means changing the password in the database and in the store together. Secrets Manager does this with a Lambda function, or fully managed for RDS and Aurora master passwords. The application asks for the secret at run time using its IAM role, so no password sits in code, images or environment files.\n\nDecision rule: \"rotate automatically\" means Secrets Manager. \"Store configuration at the lowest cost\" means Parameter Store.\n\n### Certificates\n**TLS (Transport Layer Security)** is the protocol behind HTTPS. A server proves its identity with a certificate and its private key. **AWS Certificate Manager (ACM)** issues public certificates and renews them automatically when it can still validate your domain, most simply through a DNS record you leave in place.\n\nRules worth memorising:\n- A certificate for **CloudFront** must be in `us-east-1` (N. Virginia), whatever Region your origin uses.\n- A certificate for a load balancer must be in the **same Region** as the load balancer.\n- Certificates you **import** are not renewed by ACM. You must import the replacement.\n\n### CloudHSM\nAn **HSM (hardware security module)** is a tamper-resistant device that holds keys. KMS runs on HSMs that AWS operates for many customers. **AWS CloudHSM** gives you your own single-tenant cluster inside your VPC. You create the users and keys, and AWS cannot recover them. Choose it for a contract that demands dedicated hardware, or for software that needs standard interfaces such as PKCS #11. For resilience, place HSMs in at least two Availability Zones. A KMS **custom key store** backed by CloudHSM keeps the normal KMS integrations while the keys stay in your cluster.",
+    "应用中最容易泄露的有两样东西：密码和私钥。AWS 为它们各准备了一个托管的存放位置。\n\n### 机密信息\n\n| | Secrets Manager | Parameter Store（Systems Manager 的一部分） |\n|---|---|---|\n| 设计用途 | 密码、API 密钥、令牌 | 配置值，以及简单的机密 |\n| 加密 | 始终用 KMS 加密 | 只有 `SecureString` 类型用 KMS 加密 |\n| 内置轮换 | 有，可按计划执行 | 没有，需要自己实现 |\n| 其他区域的副本 | 内置 | 需要自己实现 |\n| 费用 | 按机密数量和调用次数 | 标准层不收存储费 |\n\n**轮换**是指同时修改数据库中的密码和存储中的密码。Secrets Manager 通过 Lambda 函数完成轮换；对 RDS 和 Aurora 的主用户密码则可以完全托管。应用在运行时用自己的 IAM 角色获取机密，因此代码、镜像和环境文件里都没有密码。\n\n判断规则：“自动轮换”对应 Secrets Manager；“以最低成本存放配置”对应 Parameter Store。\n\n### 证书\n**TLS（传输层安全协议）** 是 HTTPS 背后的协议。服务器用证书及其私钥证明自己的身份。**AWS Certificate Manager（ACM，证书管理器）** 可签发公有证书，只要仍能验证你的域名就会自动续期，最简单的方式是保留一条 DNS 验证记录。\n\n值得记住的规则：\n- **CloudFront** 使用的证书必须位于 `us-east-1`（弗吉尼亚北部），与源站所在区域无关。\n- 负载均衡器使用的证书必须与负载均衡器位于**同一区域**。\n- **导入**的证书 ACM 不会续期，必须由你导入新证书。\n\n### CloudHSM\n**HSM（硬件安全模块）** 是保存密钥的防篡改设备。KMS 运行在由 AWS 管理、供众多客户使用的 HSM 上。**AWS CloudHSM** 则在你的 VPC 内提供单租户的专属集群。用户和密钥由你创建，AWS 无法替你恢复。当合同要求专用硬件，或软件需要 PKCS #11 等标准接口时选择它。为了弹性，应至少在两个可用区放置 HSM。以 CloudHSM 为后端的 KMS **自定义密钥存储**可以保留常规的 KMS 集成，同时让密钥留在你的集群中。"
+   ],
+   "cues": [
+    [
+     [
+      "rotate database credentials automatically",
+      "自动轮换数据库凭证"
+     ],
+     [
+      "AWS Secrets Manager",
+      "AWS Secrets Manager"
+     ]
+    ],
+    [
+     [
+      "store configuration values at the lowest cost, no rotation",
+      "以最低成本存放配置值，不需要轮换"
+     ],
+     [
+      "Parameter Store, standard tier",
+      "Parameter Store 标准层"
+     ]
+    ],
+    [
+     [
+      "HTTPS on CloudFront with your own domain",
+      "CloudFront 使用自有域名提供 HTTPS"
+     ],
+     [
+      "ACM certificate in us-east-1",
+      "位于 us-east-1 的 ACM 证书"
+     ]
+    ],
+    [
+     [
+      "dedicated single-tenant hardware, PKCS #11, AWS has no access to keys",
+      "专用单租户硬件、PKCS #11、AWS 无法接触密钥"
+     ],
+     [
+      "AWS CloudHSM",
+      "AWS CloudHSM"
+     ]
+    ],
+    [
+     [
+      "dedicated HSM, but still integrated with S3 and EBS encryption",
+      "专用 HSM，同时仍与 S3 和 EBS 加密集成"
+     ],
+     [
+      "KMS custom key store backed by CloudHSM",
+      "以 CloudHSM 为后端的 KMS 自定义密钥存储"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "\"ACM renews every certificate it holds.\" It renews certificates it issued and can still validate. Imported certificates are your job.",
+     "“ACM 会续期它保存的所有证书。”它只续期由自己签发且仍能验证的证书。导入的证书需要你自己负责。"
+    ],
+    [
+     "\"The CloudFront certificate goes in the origin's Region.\" CloudFront reads viewer certificates only from us-east-1.",
+     "“CloudFront 的证书应放在源站所在区域。”CloudFront 只使用 us-east-1 中的查看器证书。"
+    ],
+    [
+     "\"SecureString in Parameter Store rotates itself.\" It is encrypted, but it has no built-in rotation.",
+     "“Parameter Store 的 SecureString 会自动轮换。”它是加密的，但没有内置轮换功能。"
+    ]
+   ]
+  },
+  {
+   "id": "security-3",
+   "title": [
+    "Protecting the edge: WAF, Shield and firewalls",
+    "保护边缘：WAF、Shield 与防火墙"
+   ],
+   "ask": [
+    "Your web server's security group allows only port 443. Attackers send database commands inside the search box of the site. Why does the security group not help, and what kind of device would?",
+    "你的 Web 服务器安全组只开放 443 端口。攻击者把数据库命令写进网站的搜索框。为什么安全组帮不上忙？哪类设备可以？"
+   ],
+   "answer": [
+    "The attack arrives on the allowed port, and a security group never reads the request. You need something that inspects HTTP content, which is a web application firewall.",
+    "攻击是从允许的端口进来的，而安全组从不读取请求内容。你需要能检查 HTTP 内容的设备，也就是 Web 应用防火墙。"
+   ],
+   "body": [
+    "Security groups and network ACLs look at addresses and ports. They cannot see that a request on port 443 carries an attack, and they cannot absorb a flood. The services here fill those gaps.\n\n### Two kinds of attack\n- **DDoS (distributed denial of service)**: many machines flood you. It can target the network (layers 3 and 4: packets and connections) or the application (layer 7: HTTP requests).\n- **Web exploits**: a few malicious requests, such as **SQL injection** (database commands hidden in input) or **cross-site scripting** (script planted in a page).\n\n### Who stops what\n\n| Service | Works on | Use it for |\n|---|---|---|\n| AWS WAF (web application firewall) | HTTP requests at CloudFront (AWS's content delivery network), Application Load Balancer, API Gateway, AppSync (GraphQL APIs), Cognito (user sign-in) | SQL injection, bad bots, rate limits, country or IP rules |\n| Shield Standard | Layers 3 and 4, automatic and free | Common network floods |\n| Shield Advanced | Paid, on chosen resources | Expert response team, attack visibility, protection against scaling charges |\n| Network Firewall | All traffic routed through it in a VPC | Outbound domain filtering, intrusion prevention |\n| Firewall Manager | Many accounts | Rolling out the above rules centrally |\n\nA WAF **web ACL** is an ordered set of rules. **Managed rule groups** cover common attacks. A **rate-based rule** blocks an address that sends too many requests. Start a new rule in **count** mode to see what it would block.\n\nWAF does not attach to a Network Load Balancer, because that works on connections, not HTTP requests.\n\nFirewall Manager needs AWS Organizations and AWS Config, and it applies policies to new accounts automatically.\n\n### Layered design\n1. Route 53 and CloudFront receive traffic at AWS edge locations, spreading a flood widely.\n2. WAF on CloudFront drops bad requests before they reach your Region.\n3. The load balancer accepts traffic **only** from CloudFront. The cleanest way is a CloudFront **VPC origin**, which lets the load balancer sit in private subnets.\n4. Instances accept traffic only from the load balancer's security group.\n\nIf step 3 is missing, an attacker who finds the load balancer's name walks around WAF.",
+    "安全组和网络 ACL 只看地址和端口。它们看不出 443 端口上的某个请求带有攻击内容，也无法吸收流量洪水。本课的服务正是用来填补这些空白。\n\n### 两类攻击\n- **DDoS（分布式拒绝服务）**：大量机器同时向你发送流量。目标可能是网络（第 3、4 层：数据包和连接），也可能是应用（第 7 层：HTTP 请求）。\n- **Web 漏洞利用**：少量恶意请求，例如 **SQL 注入**（把数据库命令藏在输入中）或**跨站脚本**（在页面中植入脚本）。\n\n### 谁拦截什么\n\n| 服务 | 作用位置 | 用途 |\n|---|---|---|\n| AWS WAF（Web 应用防火墙） | CloudFront（AWS 的内容分发网络）、Application Load Balancer、API Gateway、AppSync（GraphQL API）、Cognito（用户登录）上的 HTTP 请求 | SQL 注入、恶意机器人、速率限制、国家或 IP 规则 |\n| Shield Standard | 第 3、4 层，自动启用且免费 | 常见的网络层洪水攻击 |\n| Shield Advanced | 付费，针对选定资源 | 专家响应团队、攻击可见性、扩容费用保护 |\n| Network Firewall | VPC 中所有经过它路由的流量 | 出站域名过滤、入侵防御 |\n| Firewall Manager | 多个账户 | 集中下发上述规则 |\n\nWAF 的 **web ACL** 是一组有顺序的规则。**托管规则组**覆盖常见攻击。**基于速率的规则**会阻止请求过多的地址。新规则应先以 **count（计数）** 模式运行，观察它会拦截什么。\n\nWAF 不能关联到 Network Load Balancer，因为后者处理的是连接，而不是 HTTP 请求。\n\nFirewall Manager 需要 AWS Organizations 和 AWS Config，并会自动把策略应用到新账户。\n\n### 分层设计\n1. Route 53 和 CloudFront 在 AWS 边缘站点接收流量，把洪水分散开。\n2. CloudFront 上的 WAF 在恶意请求到达你的区域之前将其丢弃。\n3. 负载均衡器**只**接受来自 CloudFront 的流量。最干净的做法是使用 CloudFront **VPC 源（VPC origin）**，这样负载均衡器可以放在私有子网中。\n4. 实例只接受来自负载均衡器安全组的流量。\n\n如果缺少第 3 步，攻击者只要找到负载均衡器的域名，就能绕过 WAF。"
+   ],
+   "cues": [
+    [
+     [
+      "SQL injection, cross-site scripting, too many requests from one address",
+      "SQL 注入、跨站脚本、同一地址请求过多"
+     ],
+     [
+      "AWS WAF",
+      "AWS WAF"
+     ]
+    ],
+    [
+     [
+      "DDoS with expert help and protection from scaling charges",
+      "DDoS 防护，要求专家协助并避免扩容费用"
+     ],
+     [
+      "AWS Shield Advanced",
+      "AWS Shield Advanced"
+     ]
+    ],
+    [
+     [
+      "filter outbound traffic from a VPC by domain name",
+      "按域名过滤 VPC 的出站流量"
+     ],
+     [
+      "AWS Network Firewall",
+      "AWS Network Firewall"
+     ]
+    ],
+    [
+     [
+      "apply the same firewall rules to all accounts, including new ones",
+      "对所有账户（包括新账户）应用相同的防火墙规则"
+     ],
+     [
+      "AWS Firewall Manager",
+      "AWS Firewall Manager"
+     ]
+    ],
+    [
+     [
+      "attackers bypass CloudFront and hit the load balancer",
+      "攻击者绕过 CloudFront 直接访问负载均衡器"
+     ],
+     [
+      "CloudFront VPC origin with an internal load balancer",
+      "CloudFront VPC 源加内部负载均衡器"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "\"WAF can protect a Network Load Balancer.\" It cannot attach to one. Use an Application Load Balancer or CloudFront for HTTP inspection.",
+     "“WAF 可以保护 Network Load Balancer。”它不能关联到 NLB。需要检查 HTTP 时，请使用 Application Load Balancer 或 CloudFront。"
+    ],
+    [
+     "\"I must buy Shield to get any DDoS protection.\" Shield Standard is on for every customer at no charge. Advanced adds experts, visibility and cost protection.",
+     "“必须购买 Shield 才有 DDoS 防护。”Shield Standard 对所有客户免费自动启用。Advanced 增加专家支持、可见性和费用保护。"
+    ],
+    [
+     "\"A NAT gateway can block bad domains.\" It only translates addresses. Domain filtering needs Network Firewall or a DNS firewall.",
+     "“NAT 网关可以拦截恶意域名。”它只做地址转换。域名过滤需要 Network Firewall 或 DNS 防火墙。"
+    ]
+   ]
+  },
+  {
+   "id": "security-4",
+   "title": [
+    "Detection: which service finds what",
+    "检测：哪个服务发现什么"
+   ],
+   "ask": [
+    "Three people ask you: \"Is someone attacking us now?\", \"Do our servers have known holes?\" and \"Do we store card numbers in S3?\". Why can one scanner not answer all three well?",
+    "三个人分别问你：“现在有人在攻击我们吗？”、“我们的服务器有已知漏洞吗？”、“S3 里存了银行卡号吗？”为什么一个扫描器很难同时答好这三个问题？"
+   ],
+   "answer": [
+    "Each needs different evidence: activity logs, software versions, and file contents. AWS uses three services: GuardDuty, Inspector and Macie.",
+    "每个问题需要不同的证据：活动日志、软件版本和文件内容。AWS 用三个服务来回答：GuardDuty、Inspector 和 Macie。"
+   ],
+   "body": [
+    "Detection services sound alike. Tell them apart by the question each one answers.\n\n| Service | The question it answers | What it looks at |\n|---|---|---|\n| Amazon GuardDuty | Is someone attacking or misusing my account right now? | CloudTrail events, VPC Flow Logs, DNS queries, plus optional plans for S3, databases, containers, Lambda and malware |\n| Amazon Inspector | Which of my workloads have known weaknesses? | EC2 instances, images in ECR (the container registry), Lambda functions |\n| Amazon Macie | Where is sensitive data in S3? | S3 object contents and bucket exposure |\n| AWS Security Hub | What is the whole picture, and what comes first? | Findings from the others, plus best-practice checks |\n| Amazon Detective | How did this incident unfold? | Linked history of logs and findings |\n| AWS Artifact | Where are AWS's own audit reports? | Documents such as SOC and ISO reports |\n| AWS Audit Manager | What evidence shows that **we** comply? | Evidence collected from your accounts |\n\nWords to know:\n- A **CVE** is a publicly listed software vulnerability. Inspector matches your packages against such lists and rescans when new ones appear.\n- **PII** is personally identifiable information, such as names and card numbers. Macie finds it with patterns and machine learning.\n- A **finding** is one reported problem, with a severity.\n\n### They detect, you respond\nNone of these fixes the problem by default. The usual pattern is: finding, then an **Amazon EventBridge** rule (EventBridge routes events to targets), then a Lambda function that isolates the instance or a message to the team through SNS (notifications).\n\n### Many accounts\nGuardDuty, Inspector, Macie and Security Hub all work with AWS Organizations. You name one security account as **delegated administrator** and turn the service on for every present and future account.\n\n### Worked example\nAn instance starts contacting a cryptocurrency mining address: GuardDuty raises it. The attacker got in through an unpatched library: Inspector had listed it. The analyst traces which role was used and from where: Detective. The manager wants one dashboard: Security Hub.\n\nCurrent status: Audit Manager closed to new customers in 2026, and AWS points to AWS Config (the record of resource settings) instead. Security Hub's configuration checks are now called Security Hub CSPM.",
+    "这些检测类服务听起来很像。区分它们的方法是看每个服务回答什么问题。\n\n| 服务 | 它回答的问题 | 它检查什么 |\n|---|---|---|\n| Amazon GuardDuty | 现在是否有人在攻击或滥用我的账户？ | CloudTrail 事件、VPC 流日志、DNS 查询，以及针对 S3、数据库、容器、Lambda 和恶意软件的可选计划 |\n| Amazon Inspector | 我的哪些工作负载存在已知弱点？ | EC2 实例、ECR（容器镜像仓库）中的镜像、Lambda 函数 |\n| Amazon Macie | S3 中哪里有敏感数据？ | S3 对象内容和存储桶暴露情况 |\n| AWS Security Hub | 整体情况如何，应先处理什么？ | 来自其他服务的发现结果，加上最佳实践检查 |\n| Amazon Detective | 这次事件是如何发生的？ | 相互关联的历史日志和发现结果 |\n| AWS Artifact | AWS 自己的审计报告在哪里？ | SOC、ISO 等报告文件 |\n| AWS Audit Manager | 有什么证据证明**我们**合规？ | 从你的账户中收集的证据 |\n\n需要认识的词：\n- **CVE** 是公开登记的软件漏洞。Inspector 会把你的软件包与这类清单比对，出现新漏洞时会重新扫描。\n- **PII** 是个人身份信息，例如姓名和银行卡号。Macie 通过模式匹配和机器学习找出它们。\n- **finding（发现结果）** 是一条带有严重级别的问题报告。\n\n### 它们负责发现，你负责响应\n这些服务默认都不会修复问题。常见的模式是：产生发现结果，由 **Amazon EventBridge** 规则（EventBridge 负责把事件路由到目标）接收，再触发 Lambda 函数隔离实例，或通过 SNS（通知服务）告知团队。\n\n### 多账户\nGuardDuty、Inspector、Macie 和 Security Hub 都支持 AWS Organizations。你可以指定一个安全账户作为**委派管理员**，为现有和将来的所有账户启用服务。\n\n### 示例\n某个实例开始连接加密货币挖矿地址：GuardDuty 会报告。攻击者是通过一个未打补丁的库进入的：Inspector 早已列出它。分析人员要追查使用了哪个角色、来自哪里：用 Detective。经理想要一个统一的仪表板：用 Security Hub。\n\n当前状态：Audit Manager 已在 2026 年停止接受新客户，AWS 建议改用 AWS Config（记录资源设置的服务）。Security Hub 的配置检查部分现在叫 Security Hub CSPM。"
+   ],
+   "cues": [
+    [
+     [
+      "unusual API calls, crypto mining, compromised credentials",
+      "异常 API 调用、加密货币挖矿、凭证被盗"
+     ],
+     [
+      "Amazon GuardDuty",
+      "Amazon GuardDuty"
+     ]
+    ],
+    [
+     [
+      "CVE, vulnerabilities, unpatched packages, container images",
+      "CVE、漏洞、未打补丁的软件包、容器镜像"
+     ],
+     [
+      "Amazon Inspector",
+      "Amazon Inspector"
+     ]
+    ],
+    [
+     [
+      "PII or card data in S3",
+      "S3 中的 PII 或银行卡数据"
+     ],
+     [
+      "Amazon Macie",
+      "Amazon Macie"
+     ]
+    ],
+    [
+     [
+      "one view of all findings and best-practice checks",
+      "统一查看所有发现结果和最佳实践检查"
+     ],
+     [
+      "AWS Security Hub",
+      "AWS Security Hub"
+     ]
+    ],
+    [
+     [
+      "investigate the root cause of a finding",
+      "调查某个发现结果的根本原因"
+     ],
+     [
+      "Amazon Detective",
+      "Amazon Detective"
+     ]
+    ],
+    [
+     [
+      "download AWS's SOC, PCI or ISO reports",
+      "下载 AWS 的 SOC、PCI 或 ISO 报告"
+     ],
+     [
+      "AWS Artifact",
+      "AWS Artifact"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "\"GuardDuty needs agents and flow logs that I enable first.\" Its basic detection reads its own copy of the log sources. Only some optional plans, such as runtime monitoring, use an agent.",
+     "“GuardDuty 需要先安装代理并启用流日志。”它的基础检测直接读取自己的日志来源副本。只有运行时监控等部分可选计划才使用代理。"
+    ],
+    [
+     "\"GuardDuty blocks the attack.\" It reports. Blocking needs automation, such as EventBridge with Lambda.",
+     "“GuardDuty 会阻止攻击。”它只负责报告。阻止需要自动化，例如 EventBridge 加 Lambda。"
+    ],
+    [
+     "\"Macie scans databases and disks.\" It works on S3 objects.",
+     "“Macie 会扫描数据库和磁盘。”它针对的是 S3 对象。"
+    ]
+   ]
+  },
+  {
+   "id": "security-5",
+   "title": [
+    "Encryption in transit and data protection design",
+    "传输加密与数据保护设计"
+   ],
+   "ask": [
+    "Browsers reach your load balancer over HTTPS, and the load balancer talks to the servers over HTTP. An auditor asks whether data is encrypted \"end to end\". What do you answer?",
+    "浏览器通过 HTTPS 访问负载均衡器，负载均衡器再用 HTTP 与服务器通信。审计员问数据是否“端到端”加密。你怎么回答？"
+   ],
+   "answer": [
+    "No. The load balancer decrypts the traffic, and the second hop is plain text. Encrypt that hop too with an HTTPS target group, or let the servers do the decryption behind a TCP listener.",
+    "没有。负载均衡器解密了流量，第二跳是明文。应使用 HTTPS 目标组加密第二跳，或者在 TCP 侦听器之后由服务器自己解密。"
+   ],
+   "body": [
+    "Protect data in three states: moving, stored, and being accessed.\n\n### Where TLS ends at a load balancer\n**Terminating** TLS means decrypting it. After that point traffic is plain unless you encrypt again.\n\n| Design | Who decrypts | Choose it when |\n|---|---|---|\n| ALB (Application Load Balancer) with HTTPS listener, HTTP to targets | ALB | Simple offloading is acceptable |\n| ALB with HTTPS listener **and** HTTPS target group | ALB, then the target | Encryption is needed on every hop and you still want HTTP routing or WAF |\n| NLB (Network Load Balancer) with TCP listener on 443 | Only the target | Nothing in the middle may decrypt |\n\nTo move browsers to HTTPS, give the ALB a port 80 listener whose action is **redirect** to HTTPS. CloudFront has the matching setting: redirect HTTP to HTTPS.\n\n### Enforce by policy, do not rely on habit\n\n| Requirement | Control |\n|---|---|\n| S3 only over HTTPS | Bucket policy that denies when `aws:SecureTransport` is `false` |\n| Every new EBS volume encrypted | EBS encryption by default, set per account **and per Region** |\n| Nobody can create an unencrypted volume | Service control policy (a limit set by AWS Organizations) that denies when `ec2:Encrypted` is `false` |\n| Database connections use TLS | Engine parameter, such as `rds.force_ssl` for PostgreSQL |\n\nAn existing unencrypted RDS database cannot simply be switched. Take a snapshot, copy it with encryption, restore from the copy, and repoint the application.\n\n### Private access to data\nA **VPC endpoint** reaches an AWS service without an internet path. S3 and DynamoDB offer a free **gateway endpoint**, a route table entry. Most other services use an **interface endpoint**, a private address in your subnet. A bucket policy can then allow only requests with your `aws:SourceVpce`. Keep S3 Block Public Access on, and keep databases in private subnets.\n\n### Shared responsibility\nAWS secures the cloud: buildings, hardware, the virtualisation layer, and the operating system of managed services. You secure what you put in it: data, access, encryption choices and network rules. The more managed the service, the less is yours. On EC2 you patch the operating system. On RDS AWS patches it, but you still decide who connects.",
+    "数据有三种状态需要保护：传输中、存储中、被访问时。\n\n### TLS 在负载均衡器的哪里结束\n**终止** TLS 就是把它解密。在这一点之后，除非再次加密，否则流量就是明文。\n\n| 设计 | 由谁解密 | 适用场景 |\n|---|---|---|\n| ALB（Application Load Balancer）使用 HTTPS 侦听器，到目标用 HTTP | ALB | 可以接受简单的卸载 |\n| ALB 使用 HTTPS 侦听器**并且**使用 HTTPS 目标组 | 先是 ALB，再是目标 | 每一跳都要加密，同时仍需要 HTTP 路由或 WAF |\n| NLB（Network Load Balancer）在 443 上使用 TCP 侦听器 | 只有目标 | 中间任何环节都不能解密 |\n\n要让浏览器改用 HTTPS，可以给 ALB 配置一个 80 端口侦听器，动作为**重定向**到 HTTPS。CloudFront 也有对应的设置：将 HTTP 重定向到 HTTPS。\n\n### 用策略强制执行，不要依赖习惯\n\n| 要求 | 控制手段 |\n|---|---|\n| 只能通过 HTTPS 访问 S3 | 当 `aws:SecureTransport` 为 `false` 时拒绝的存储桶策略 |\n| 每个新 EBS 卷都加密 | 默认 EBS 加密，按账户**并按区域**设置 |\n| 任何人都不能创建未加密的卷 | 当 `ec2:Encrypted` 为 `false` 时拒绝的服务控制策略（由 AWS Organizations 设置的上限） |\n| 数据库连接使用 TLS | 引擎参数，例如 PostgreSQL 的 `rds.force_ssl` |\n\n已有的未加密 RDS 数据库不能直接切换为加密。需要创建快照，复制快照时启用加密，从副本恢复，再让应用指向新数据库。\n\n### 私有方式访问数据\n**VPC 终端节点**让你不经过互联网路径访问 AWS 服务。S3 和 DynamoDB 提供免费的**网关终端节点**，它是路由表中的一个条目。大多数其他服务使用**接口终端节点**，即子网中的一个私有地址。之后存储桶策略可以只允许带有你的 `aws:SourceVpce` 的请求。保持 S3 Block Public Access 开启，并把数据库放在私有子网中。\n\n### 责任共担\nAWS 负责云本身的安全：机房、硬件、虚拟化层，以及托管服务的操作系统。你负责放在云中的内容的安全：数据、访问权限、加密选择和网络规则。服务的托管程度越高，你要负责的就越少。在 EC2 上由你为操作系统打补丁；在 RDS 上由 AWS 打补丁，但谁能连接仍由你决定。"
+   ],
+   "cues": [
+    [
+     [
+      "encrypted on every hop, and still path-based routing or WAF",
+      "每一跳都加密，同时仍需要按路径路由或 WAF"
+     ],
+     [
+      "ALB with HTTPS listener and HTTPS target group",
+      "ALB 使用 HTTPS 侦听器和 HTTPS 目标组"
+     ]
+    ],
+    [
+     [
+      "only the server may decrypt the traffic",
+      "只有服务器可以解密流量"
+     ],
+     [
+      "NLB with a TCP listener (pass-through)",
+      "NLB 使用 TCP 侦听器（直通）"
+     ]
+    ],
+    [
+     [
+      "reject any request to the bucket that is not HTTPS",
+      "拒绝所有非 HTTPS 的存储桶请求"
+     ],
+     [
+      "Bucket policy with aws:SecureTransport",
+      "使用 aws:SecureTransport 的存储桶策略"
+     ]
+    ],
+    [
+     [
+      "guarantee that nobody creates unencrypted volumes",
+      "保证没有人能创建未加密的卷"
+     ],
+     [
+      "EBS encryption by default plus a service control policy",
+      "默认 EBS 加密加服务控制策略"
+     ]
+    ],
+    [
+     [
+      "reach S3 without the internet, only from our VPC",
+      "不经互联网访问 S3，且只能来自我们的 VPC"
+     ],
+     [
+      "Gateway endpoint and aws:SourceVpce in the bucket policy",
+      "网关终端节点，并在存储桶策略中使用 aws:SourceVpce"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "\"AWS Config prevents unencrypted resources.\" A Config rule detects and can trigger a fix afterwards. To prevent, use a policy that denies the call.",
+     "“AWS Config 会阻止未加密的资源。”Config 规则是事后检测，可触发修复。要预防，应使用拒绝该调用的策略。"
+    ],
+    [
+     "\"I can turn on encryption for a running RDS database.\" You restore from an encrypted copy of a snapshot.",
+     "“可以给正在运行的 RDS 数据库直接开启加密。”需要从加密的快照副本恢复。"
+    ],
+    [
+     "\"EBS encryption by default is global.\" It is set separately in each Region.",
+     "“默认 EBS 加密是全局设置。”它要在每个区域分别设置。"
+    ],
+    [
+     "\"With a managed database, AWS is responsible for everything.\" You still own data, accounts, network access and encryption choices.",
+     "“用了托管数据库，一切都由 AWS 负责。”数据、账号、网络访问和加密选择仍由你负责。"
+    ]
+   ]
+  }
+ ],
+ "cards": [
+  {
+   "id": "security-c1",
+   "lesson": "security-1",
+   "q": [
+    "What is envelope encryption?",
+    "什么是信封加密？"
+   ],
+   "a": [
+    "Data is encrypted with a data key, and the data key is encrypted with a KMS key. Only the small data key ever goes to KMS.",
+    "数据用数据密钥加密，数据密钥再用 KMS 密钥加密。只有很小的数据密钥会发送给 KMS。"
+   ]
+  },
+  {
+   "id": "security-c2",
+   "lesson": "security-1",
+   "q": [
+    "Which permissions does a role in another account need to use your KMS key?",
+    "另一个账户的角色要使用你的 KMS 密钥，需要哪些权限？"
+   ],
+   "a": [
+    "Your key policy must allow that account or role, and an IAM policy in the other account must allow the same KMS actions.",
+    "你的密钥策略必须允许该账户或角色，并且对方账户中的 IAM 策略也必须允许相同的 KMS 操作。"
+   ]
+  },
+  {
+   "id": "security-c3",
+   "lesson": "security-1",
+   "q": [
+    "What happens to old data when a customer managed key rotates automatically?",
+    "客户托管密钥自动轮换后，旧数据会怎样？"
+   ],
+   "a": [
+    "Nothing. The key ID stays the same, and KMS keeps the old material to decrypt old data.",
+    "没有变化。密钥 ID 不变，KMS 保留旧密钥材料来解密旧数据。"
+   ]
+  },
+  {
+   "id": "security-c4",
+   "lesson": "security-2",
+   "q": [
+    "Secrets Manager or Parameter Store: what decides?",
+    "Secrets Manager 还是 Parameter Store：由什么决定？"
+   ],
+   "a": [
+    "Built-in rotation and cross-Region copies point to Secrets Manager. Plain configuration at the lowest cost points to Parameter Store.",
+    "需要内置轮换和跨区域副本时选 Secrets Manager；以最低成本存放普通配置时选 Parameter Store。"
+   ]
+  },
+  {
+   "id": "security-c5",
+   "lesson": "security-2",
+   "q": [
+    "In which Region must the ACM certificate be for CloudFront, and for a load balancer?",
+    "用于 CloudFront 和用于负载均衡器的 ACM 证书分别必须在哪个区域？"
+   ],
+   "a": [
+    "CloudFront: us-east-1. Load balancer: the same Region as the load balancer.",
+    "CloudFront：us-east-1。负载均衡器：与负载均衡器相同的区域。"
+   ]
+  },
+  {
+   "id": "security-c6",
+   "lesson": "security-2",
+   "q": [
+    "When is CloudHSM the right answer instead of KMS?",
+    "什么时候应选 CloudHSM 而不是 KMS？"
+   ],
+   "a": [
+    "When dedicated single-tenant hardware, sole control of the keys, or interfaces such as PKCS #11 are required.",
+    "当要求专用单租户硬件、完全自行控制密钥，或需要 PKCS #11 等接口时。"
+   ]
+  },
+  {
+   "id": "security-c7",
+   "lesson": "security-3",
+   "q": [
+    "Which layers do Shield Standard and WAF protect?",
+    "Shield Standard 和 WAF 分别保护哪些层？"
+   ],
+   "a": [
+    "Shield Standard protects layers 3 and 4 against floods. WAF inspects layer 7 HTTP requests.",
+    "Shield Standard 在第 3、4 层防御洪水攻击；WAF 检查第 7 层的 HTTP 请求。"
+   ]
+  },
+  {
+   "id": "security-c8",
+   "lesson": "security-3",
+   "q": [
+    "What does Shield Advanced add to Shield Standard?",
+    "Shield Advanced 比 Shield Standard 多了什么？"
+   ],
+   "a": [
+    "A response team, detailed attack visibility, and protection against scaling charges caused by an attack.",
+    "专家响应团队、详细的攻击可见性，以及对攻击引起的扩容费用的保护。"
+   ]
+  },
+  {
+   "id": "security-c9",
+   "lesson": "security-3",
+   "q": [
+    "What two things does Firewall Manager need before it can work?",
+    "Firewall Manager 工作前需要哪两项前提？"
+   ],
+   "a": [
+    "AWS Organizations with all features enabled, and AWS Config turned on in the member accounts.",
+    "启用了全部功能的 AWS Organizations，以及在成员账户中开启 AWS Config。"
+   ]
+  },
+  {
+   "id": "security-c10",
+   "lesson": "security-4",
+   "q": [
+    "GuardDuty, Inspector, Macie: what does each one find?",
+    "GuardDuty、Inspector、Macie 各自发现什么？"
+   ],
+   "a": [
+    "GuardDuty finds threats in activity, Inspector finds software vulnerabilities, and Macie finds sensitive data in S3.",
+    "GuardDuty 从活动中发现威胁，Inspector 发现软件漏洞，Macie 发现 S3 中的敏感数据。"
+   ]
+  },
+  {
+   "id": "security-c11",
+   "lesson": "security-4",
+   "q": [
+    "Security Hub or Detective: which one investigates?",
+    "Security Hub 和 Detective，哪个用于调查？"
+   ],
+   "a": [
+    "Detective investigates how one incident happened. Security Hub collects and prioritises findings in one place.",
+    "Detective 用于调查某次事件如何发生；Security Hub 把发现结果集中并排定优先级。"
+   ]
+  },
+  {
+   "id": "security-c12",
+   "lesson": "security-4",
+   "q": [
+    "How do you react automatically to a GuardDuty finding?",
+    "如何自动响应 GuardDuty 的发现结果？"
+   ],
+   "a": [
+    "An EventBridge rule matches the finding and starts a target, such as a Lambda function or an SNS topic.",
+    "由 EventBridge 规则匹配该发现结果，并触发目标，例如 Lambda 函数或 SNS 主题。"
+   ]
+  },
+  {
+   "id": "security-c13",
+   "lesson": "security-5",
+   "q": [
+    "Which bucket policy condition blocks requests without HTTPS?",
+    "哪个存储桶策略条件可以阻止非 HTTPS 请求？"
+   ],
+   "a": [
+    "Deny when aws:SecureTransport is false.",
+    "当 aws:SecureTransport 为 false 时拒绝。"
+   ]
+  },
+  {
+   "id": "security-c14",
+   "lesson": "security-5",
+   "q": [
+    "How do you encrypt an existing unencrypted RDS database?",
+    "如何加密一个已有的未加密 RDS 数据库？"
+   ],
+   "a": [
+    "Take a snapshot, copy it with a KMS key, restore from the encrypted copy, and point the application to the new instance.",
+    "创建快照，用 KMS 密钥复制快照，从加密副本恢复，再让应用指向新实例。"
+   ]
+  },
+  {
+   "id": "security-c15",
+   "lesson": "security-5",
+   "q": [
+    "Who patches the operating system on EC2, and who on RDS?",
+    "EC2 和 RDS 的操作系统分别由谁打补丁？"
+   ],
+   "a": [
+    "You patch it on EC2. AWS patches it on RDS.",
+    "EC2 由你打补丁，RDS 由 AWS 打补丁。"
+   ]
+  }
+ ],
+ "questions": [
+  {
+   "id": "security-q1",
+   "lesson": "security-1",
+   "domain": "secure",
+   "exam": 0,
+   "level": 1,
+   "q": [
+    "A service uses envelope encryption with AWS KMS to protect a 5 GB file. What encrypts the contents of the file?",
+    "某服务使用 AWS KMS 的信封加密来保护一个 5 GB 的文件。文件内容是由什么加密的？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "A data key that KMS generated for this purpose",
+      "KMS 为此生成的数据密钥"
+     ],
+     [
+      "The data key encrypts the file locally, and the KMS key encrypts only the data key.",
+      "数据密钥在本地加密文件，KMS 密钥只加密数据密钥。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The KMS key itself, inside the KMS hardware",
+      "KMS 密钥本身，在 KMS 硬件内部完成"
+     ],
+     [
+      "KMS encrypts only a few kilobytes directly, so a large file never goes to it.",
+      "KMS 只能直接加密几 KB 的数据，大文件不会发送给它。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The TLS session key of the upload connection",
+      "上传连接的 TLS 会话密钥"
+     ],
+     [
+      "That key protects data in transit and disappears when the connection closes.",
+      "该密钥保护传输中的数据，连接关闭后就消失。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The IAM access key of the user who uploads it",
+      "上传该文件的用户的 IAM 访问密钥"
+     ],
+     [
+      "Access keys sign API requests. They do not encrypt stored data.",
+      "访问密钥用于对 API 请求签名，不用于加密存储的数据。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "security-q2",
+   "lesson": "security-1",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A company wants to share an Amazon EBS snapshot with a partner's AWS account. The snapshot is encrypted with the default aws/ebs key. What should the company do?",
+    "一家公司想把一个 Amazon EBS 快照共享给合作伙伴的 AWS 账户。该快照用默认的 aws/ebs 密钥加密。公司应该怎么做？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Copy the snapshot with a customer managed key, allow the partner in the key policy, and share the copy",
+      "用客户托管密钥复制快照，在密钥策略中允许合作伙伴，然后共享副本"
+     ],
+     [
+      "Only a customer managed key has a policy you can edit, and the partner needs access to both the snapshot and the key.",
+      "只有客户托管密钥的策略可以修改，而合作伙伴既需要快照权限，也需要密钥权限。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Edit the key policy of the aws/ebs key to allow the partner, then share the original snapshot directly",
+      "修改 aws/ebs 密钥的密钥策略以允许合作伙伴，然后直接共享原快照"
+     ],
+     [
+      "The policy of an AWS managed key cannot be changed, and snapshots that use it cannot be shared.",
+      "AWS 托管密钥的策略不能修改，使用它的快照也无法共享。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Copy the snapshot, clear the encryption setting during the copy, and share the unencrypted version",
+      "复制快照，在复制时取消加密设置，然后共享未加密的版本"
+     ],
+     [
+      "A copy of an encrypted snapshot is always encrypted. Encryption cannot be removed this way.",
+      "加密快照的副本始终是加密的，不能用这种方式去除加密。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Create an IAM user for the partner that has permission to call kms:Decrypt on the aws/ebs key",
+      "为合作伙伴创建一个有权对 aws/ebs 密钥调用 kms:Decrypt 的 IAM 用户"
+     ],
+     [
+      "This gives an identity in your account. It does not let the partner's account use the snapshot.",
+      "这只是在你的账户中提供一个身份，并不能让合作伙伴的账户使用该快照。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "security-q3",
+   "lesson": "security-1",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A hospital stores reports in Amazon S3. Auditors want a record of every use of the encryption key, and the security team must be able to disable the key at once. Which encryption option fits?",
+    "一家医院把报告存放在 Amazon S3 中。审计员要求记录加密密钥的每次使用，安全团队必须能立即禁用密钥。哪种加密选项合适？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "SSE-KMS with a customer managed key",
+      "使用客户托管密钥的 SSE-KMS"
+     ],
+     [
+      "You control the key's state and policy, and CloudTrail records each KMS call.",
+      "你可以控制密钥的状态和策略，CloudTrail 会记录每次 KMS 调用。"
+     ]
+    ],
+    [
+     0,
+     [
+      "SSE-KMS with the aws/s3 managed key",
+      "使用 aws/s3 托管密钥的 SSE-KMS"
+     ],
+     [
+      "Its use is logged, but AWS manages the key and you cannot disable it.",
+      "它的使用会被记录，但密钥由 AWS 管理，你无法禁用。"
+     ]
+    ],
+    [
+     0,
+     [
+      "SSE-S3 with default bucket encryption",
+      "使用默认存储桶加密的 SSE-S3"
+     ],
+     [
+      "S3 manages these keys out of sight, with no key audit trail and no off switch.",
+      "这些密钥由 S3 在后台管理，没有密钥审计记录，也无法禁用。"
+     ]
+    ],
+    [
+     0,
+     [
+      "SSE-C with keys held by the hospital",
+      "由医院保管密钥的 SSE-C"
+     ],
+     [
+      "The key is sent with each request and is not a KMS key, so KMS keeps no audit record.",
+      "密钥随每次请求发送，不是 KMS 密钥，因此 KMS 没有审计记录。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "security-q4",
+   "lesson": "security-1",
+   "domain": "cost",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "An analytics job reads millions of small objects a day from a bucket that uses SSE-KMS. KMS request charges are now high. The customer managed key must stay. What is the simplest way to lower the cost?",
+    "一个分析任务每天从使用 SSE-KMS 的存储桶读取数百万个小对象，KMS 请求费用因此很高。必须继续使用客户托管密钥。降低成本最简单的方法是什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Enable an S3 Bucket Key for the bucket and re-encrypt the existing objects",
+      "为存储桶启用 S3 Bucket Key，并重新加密现有对象"
+     ],
+     [
+      "S3 then uses a short-lived bucket-level key, so far fewer calls reach KMS.",
+      "S3 会使用短期的存储桶级密钥，因此发送到 KMS 的调用大幅减少。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Change the default encryption of the bucket to SSE-S3",
+      "把存储桶的默认加密改为 SSE-S3"
+     ],
+     [
+      "This removes KMS charges but also drops the required customer managed key.",
+      "这会消除 KMS 费用，但也放弃了必须使用的客户托管密钥。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Create a multi-Region replica of the KMS key and split the reads between the two",
+      "创建 KMS 密钥的多区域副本，并把读取分摊到两个密钥"
+     ],
+     [
+      "Requests to a replica key cost the same, so the total does not fall.",
+      "对副本密钥的请求同样收费，总费用不会下降。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Turn on automatic rotation so that each key version serves fewer requests",
+      "开启自动轮换，使每个密钥版本处理更少的请求"
+     ],
+     [
+      "Rotation changes key material and has no effect on the number of requests.",
+      "轮换只改变密钥材料，不影响请求数量。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "security-q5",
+   "lesson": "security-1",
+   "domain": "secure",
+   "exam": 0,
+   "level": 3,
+   "q": [
+    "An application encrypts fields itself with a KMS key before writing them to an Amazon DynamoDB global table. After a failover, the copy in the second Region must decrypt them without calling the first Region. What should be used?",
+    "某应用在写入 Amazon DynamoDB 全局表之前，自行用 KMS 密钥加密字段。故障转移后，第二个区域中的应用必须能解密这些字段，且不能调用第一个区域。应使用什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "A multi-Region KMS key with a replica in the second Region",
+      "KMS 多区域密钥，并在第二个区域创建副本"
+     ],
+     [
+      "Related multi-Region keys share key material, so either Region can decrypt the same ciphertext.",
+      "相关的多区域密钥共享密钥材料，因此任一区域都能解密同一份密文。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Two separate customer managed keys that have the same alias in each Region",
+      "两个独立的客户托管密钥，在各区域使用相同的别名"
+     ],
+     [
+      "An alias is only a name. The material differs, so the second key cannot decrypt.",
+      "别名只是名称，密钥材料不同，第二个密钥无法解密。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The AWS managed key for DynamoDB in each of the two Regions",
+      "两个区域各自的 DynamoDB AWS 托管密钥"
+     ],
+     [
+      "These keys serve DynamoDB's own encryption and exist separately in each Region.",
+      "这些密钥用于 DynamoDB 自身的加密，并且在各区域相互独立。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A single-Region key whose key policy allows the application role in the second Region",
+      "单区域密钥，并在密钥策略中允许第二个区域的应用角色"
+     ],
+     [
+      "The key still lives in the first Region, so every decrypt depends on that Region.",
+      "密钥仍在第一个区域，每次解密都依赖该区域。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "security-q6",
+   "lesson": "security-2",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A web application connects to Amazon RDS for MySQL with a password in its configuration file. The password must now change every 30 days without custom rotation code. Which service should hold it?",
+    "某 Web 应用用配置文件中的密码连接 Amazon RDS for MySQL。现在要求每 30 天更换一次密码，且不编写自定义轮换代码。应由哪个服务保存密码？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "AWS Secrets Manager",
+      "AWS Secrets Manager"
+     ],
+     [
+      "It has built-in rotation for RDS that changes the database and the stored secret together.",
+      "它内置 RDS 轮换功能，会同时更新数据库和存储的机密。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Systems Manager Parameter Store",
+      "Systems Manager Parameter Store"
+     ],
+     [
+      "A SecureString is encrypted, but rotation would need your own code.",
+      "SecureString 会加密，但轮换需要自己编写代码。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Key Management Service",
+      "AWS Key Management Service"
+     ],
+     [
+      "KMS holds encryption keys, and its rotation changes those keys, not passwords.",
+      "KMS 保存加密密钥，它的轮换针对密钥而不是密码。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Certificate Manager",
+      "AWS Certificate Manager"
+     ],
+     [
+      "ACM manages TLS certificates and has no function for database passwords.",
+      "ACM 管理 TLS 证书，不管理数据库密码。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "security-q7",
+   "lesson": "security-2",
+   "domain": "cost",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A company has 400 small configuration values, such as feature flags and service URLs, for its containers. They are not secret and need no rotation. Which option stores them centrally at the lowest cost?",
+    "一家公司的容器有 400 个小型配置值，例如功能开关和服务 URL。它们不是机密，也不需要轮换。哪个选项能以最低成本集中存放？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Parameter Store standard parameters",
+      "Parameter Store 标准参数"
+     ],
+     [
+      "Standard parameters have no storage charge and suit plain configuration well.",
+      "标准参数不收存储费，非常适合普通配置。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Secrets Manager secrets grouped by service",
+      "按服务分组的 Secrets Manager 机密"
+     ],
+     [
+      "It charges for each secret, and the rotation feature you pay for is not needed.",
+      "它按机密数量收费，而你并不需要为其轮换功能付费。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Parameter Store advanced parameters",
+      "Parameter Store 高级参数"
+     ],
+     [
+      "The advanced tier is charged and is meant for larger values or parameter policies.",
+      "高级层需要付费，适用于更大的值或参数策略。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A small DynamoDB table in provisioned mode",
+      "预置模式的小型 DynamoDB 表"
+     ],
+     [
+      "It works, but you would pay for capacity and build access code for no benefit.",
+      "可以实现，但要为容量付费并编写访问代码，没有好处。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "security-q8",
+   "lesson": "security-2",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A website runs behind an Application Load Balancer in eu-west-1. The team puts Amazon CloudFront in front and wants HTTPS for www.example.com on CloudFront. Where must the CloudFront certificate be?",
+    "某网站运行在 eu-west-1 的 Application Load Balancer 后面。团队在前面加上 Amazon CloudFront，并希望在 CloudFront 上为 www.example.com 提供 HTTPS。CloudFront 的证书必须放在哪里？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "In AWS Certificate Manager in us-east-1",
+      "us-east-1 的 AWS Certificate Manager"
+     ],
+     [
+      "CloudFront takes viewer certificates from ACM in us-east-1, whatever the origin Region is.",
+      "无论源站在哪个区域，CloudFront 都从 us-east-1 的 ACM 获取查看器证书。"
+     ]
+    ],
+    [
+     0,
+     [
+      "In AWS Certificate Manager in eu-west-1",
+      "eu-west-1 的 AWS Certificate Manager"
+     ],
+     [
+      "This certificate serves the load balancer. CloudFront cannot select it.",
+      "该证书供负载均衡器使用，CloudFront 无法选择它。"
+     ]
+    ],
+    [
+     0,
+     [
+      "In every Region that has viewers",
+      "每个有访问者的区域"
+     ],
+     [
+      "CloudFront distributes the certificate to its edge locations itself.",
+      "CloudFront 会自行把证书分发到各边缘站点。"
+     ]
+    ],
+    [
+     0,
+     [
+      "On the instances behind the load balancer",
+      "负载均衡器后面的实例上"
+     ],
+     [
+      "Viewers never connect to those instances, so that certificate is not shown to them.",
+      "访问者不会直接连接这些实例，因此看不到该证书。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "security-q9",
+   "lesson": "security-2",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A bank's contract demands encryption keys in dedicated hardware that no other customer shares. Its payment software uses the PKCS #11 interface. Which service meets both requirements?",
+    "某银行的合同要求把加密密钥保存在不与其他客户共用的专用硬件中。它的支付软件使用 PKCS #11 接口。哪个服务同时满足这两项要求？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "AWS CloudHSM",
+      "AWS CloudHSM"
+     ],
+     [
+      "It provides single-tenant HSMs in your VPC and supports PKCS #11.",
+      "它在你的 VPC 中提供单租户 HSM，并支持 PKCS #11。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS KMS with a customer managed key",
+      "使用客户托管密钥的 AWS KMS"
+     ],
+     [
+      "Standard KMS keys are protected in HSMs shared by many customers, with no PKCS #11 access.",
+      "标准 KMS 密钥由多客户共用的 HSM 保护，也不提供 PKCS #11 接口。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Secrets Manager",
+      "AWS Secrets Manager"
+     ],
+     [
+      "It stores and rotates secrets and offers no dedicated cryptographic hardware.",
+      "它存放和轮换机密，不提供专用加密硬件。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Certificate Manager",
+      "AWS Certificate Manager"
+     ],
+     [
+      "It issues and renews certificates and is not a general key store for payment software.",
+      "它签发和续期证书，不是支付软件的通用密钥库。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "security-q10",
+   "lesson": "security-3",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "Logs of an online shop behind an Application Load Balancer show SQL commands in the search field. What stops these requests with the least effort?",
+    "某在线商店位于 Application Load Balancer 之后，日志显示搜索框中出现 SQL 命令。用什么方法能以最少的工作量阻止这些请求？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "AWS WAF with a managed rule group on the load balancer",
+      "在负载均衡器上使用带托管规则组的 AWS WAF"
+     ],
+     [
+      "WAF reads HTTP content, and AWS maintains rules for SQL injection.",
+      "WAF 会读取 HTTP 内容，AWS 也维护针对 SQL 注入的规则。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A network ACL that denies the addresses seen in the logs",
+      "用网络 ACL 拒绝日志中出现的地址"
+     ],
+     [
+      "Attackers change addresses easily, and the ACL never sees the SQL text.",
+      "攻击者很容易更换地址，而 ACL 看不到 SQL 文本。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Shield Standard on the load balancer",
+      "负载均衡器上的 AWS Shield Standard"
+     ],
+     [
+      "It is already on and handles network floods, not malicious request content.",
+      "它已经默认启用，处理的是网络洪水，而不是恶意请求内容。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon GuardDuty with an email alert",
+      "带邮件告警的 Amazon GuardDuty"
+     ],
+     [
+      "GuardDuty detects threats from logs. It does not block web requests.",
+      "GuardDuty 通过日志检测威胁，不会阻止 Web 请求。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "security-q11",
+   "lesson": "security-3",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A ticket company expects large DDoS attacks during sales. It wants AWS experts to help during an attack and does not want to pay for scaling that the attack causes. What should it use?",
+    "一家票务公司预计在开售期间会遭受大规模 DDoS 攻击。它希望攻击期间有 AWS 专家协助，并且不想为攻击造成的扩容付费。应使用什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "AWS Shield Advanced",
+      "AWS Shield Advanced"
+     ],
+     [
+      "It includes the Shield Response Team and protection against DDoS scaling charges.",
+      "它包含 Shield 响应团队和 DDoS 扩容费用保护。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Shield Standard",
+      "AWS Shield Standard"
+     ],
+     [
+      "It is free and automatic but offers neither expert help nor cost protection.",
+      "它免费且自动启用，但没有专家协助和费用保护。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS WAF rate-based rules",
+      "AWS WAF 基于速率的规则"
+     ],
+     [
+      "They limit HTTP floods, but bring no response team and no refund for scaling.",
+      "它们能限制 HTTP 洪水，但没有响应团队，也不补偿扩容费用。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Network Firewall",
+      "AWS Network Firewall"
+     ],
+     [
+      "It inspects traffic inside a VPC and is not a DDoS response service.",
+      "它检查 VPC 内的流量，不是 DDoS 响应服务。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "security-q12",
+   "lesson": "security-3",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "Instances in private subnets reach the internet through a NAT gateway. A new rule says they may contact only a short list of approved domain names. What should the architect add?",
+    "私有子网中的实例通过 NAT 网关访问互联网。新规定要求它们只能访问一份简短的已批准域名列表。架构师应增加什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "AWS Network Firewall with a domain allow list, in the outbound route",
+      "在出站路由中加入带域名允许列表的 AWS Network Firewall"
+     ],
+     [
+      "Traffic is routed through the firewall, which can match domain names in HTTP and TLS traffic.",
+      "流量经过防火墙，它可以匹配 HTTP 和 TLS 流量中的域名。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Security group outbound rules that contain the approved domain names",
+      "在安全组出站规则中写入已批准的域名"
+     ],
+     [
+      "Security group rules accept addresses, prefix lists and groups, not domain names.",
+      "安全组规则只接受地址、前缀列表和安全组，不接受域名。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An AWS WAF web ACL attached to the NAT gateway",
+      "关联到 NAT 网关的 AWS WAF web ACL"
+     ],
+     [
+      "WAF protects incoming HTTP requests and cannot attach to a NAT gateway.",
+      "WAF 保护入站 HTTP 请求，不能关联到 NAT 网关。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A network ACL that lists the current IP addresses of the approved domains",
+      "列出已批准域名当前 IP 地址的网络 ACL"
+     ],
+     [
+      "Addresses behind a domain change often, so the list breaks and lets others share them.",
+      "域名背后的地址经常变化，列表会失效，其他站点也可能共用这些地址。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "security-q13",
+   "lesson": "security-4",
+   "domain": "secure",
+   "exam": 0,
+   "level": 1,
+   "q": [
+    "A company does not know which of its Amazon S3 buckets contain passport and card numbers. Which service finds out automatically?",
+    "一家公司不清楚哪些 Amazon S3 存储桶里存有护照号和银行卡号。哪个服务能自动找出来？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Amazon Macie",
+      "Amazon Macie"
+     ],
+     [
+      "Macie examines S3 objects and reports sensitive data such as personal and card numbers.",
+      "Macie 检查 S3 对象，并报告个人信息和卡号等敏感数据。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon Inspector",
+      "Amazon Inspector"
+     ],
+     [
+      "Inspector looks for software vulnerabilities in compute workloads.",
+      "Inspector 查找计算工作负载中的软件漏洞。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon GuardDuty",
+      "Amazon GuardDuty"
+     ],
+     [
+      "GuardDuty looks for suspicious activity, not for the type of data stored.",
+      "GuardDuty 查找可疑活动，而不是存储数据的类型。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon Textract",
+      "Amazon Textract"
+     ],
+     [
+      "Textract extracts text from documents you send and does not survey buckets for risk.",
+      "Textract 从你提交的文档中提取文字，不会对存储桶做风险普查。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "security-q14",
+   "lesson": "security-4",
+   "domain": "secure",
+   "exam": 0,
+   "level": 1,
+   "q": [
+    "A team wants continuous checks for known software vulnerabilities (CVEs) on its EC2 instances and Lambda functions. Which service should it enable?",
+    "团队希望持续检查 EC2 实例和 Lambda 函数中的已知软件漏洞（CVE）。应启用哪个服务？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Amazon Inspector",
+      "Amazon Inspector"
+     ],
+     [
+      "It scans EC2, ECR images and Lambda and compares packages with vulnerability lists.",
+      "它扫描 EC2、ECR 镜像和 Lambda，并把软件包与漏洞清单比对。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon Detective",
+      "Amazon Detective"
+     ],
+     [
+      "Detective helps to investigate incidents after they are reported.",
+      "Detective 用于在事件报告后协助调查。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Config",
+      "AWS Config"
+     ],
+     [
+      "Config records resource settings and checks them against rules, not package versions against CVEs.",
+      "Config 记录资源设置并按规则检查，不会把软件包版本与 CVE 比对。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon Macie",
+      "Amazon Macie"
+     ],
+     [
+      "Macie searches S3 objects for sensitive data, not software for flaws.",
+      "Macie 在 S3 对象中查找敏感数据，而不是查找软件缺陷。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "security-q15",
+   "lesson": "security-4",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A company suspects that stolen credentials are being used to start instances for crypto mining. It wants managed detection across its account without installing software. What should it enable?",
+    "一家公司怀疑有人用被盗凭证启动实例来挖矿。它希望在整个账户内使用托管检测，且不安装软件。应启用什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Amazon GuardDuty",
+      "Amazon GuardDuty"
+     ],
+     [
+      "It analyses CloudTrail, network and DNS activity and has findings for mining and stolen credentials.",
+      "它分析 CloudTrail、网络和 DNS 活动，能针对挖矿和凭证被盗给出发现结果。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon Inspector",
+      "Amazon Inspector"
+     ],
+     [
+      "It reports vulnerable packages, not the misuse of credentials.",
+      "它报告有漏洞的软件包，而不是凭证滥用。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS CloudTrail with an S3 bucket",
+      "把日志存入 S3 存储桶的 AWS CloudTrail"
+     ],
+     [
+      "It records the calls, but somebody would still have to find the pattern.",
+      "它会记录调用，但仍需要有人自己找出异常模式。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Trusted Advisor",
+      "AWS Trusted Advisor"
+     ],
+     [
+      "It gives best-practice advice and does not analyse behaviour for threats.",
+      "它提供最佳实践建议，不分析行为中的威胁。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "security-q16",
+   "lesson": "security-4",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A security team already uses Amazon GuardDuty, Amazon Inspector and Amazon Macie. It wants one place to see and prioritise all findings, and a tool that shows how a single incident developed over time. Which services should it add? (Choose two.)",
+    "某安全团队已在使用 Amazon GuardDuty、Amazon Inspector 和 Amazon Macie。它希望在一处查看所有发现结果并排定优先级，还希望有工具展示某次事件随时间的发展过程。应增加哪些服务？（选择两项。）"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "AWS Security Hub",
+      "AWS Security Hub"
+     ],
+     [
+      "It collects findings from these services and ranks them in one view.",
+      "它汇集这些服务的发现结果，并在一个视图中排序。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Amazon Detective",
+      "Amazon Detective"
+     ],
+     [
+      "It links logs and findings over time so that analysts can trace the cause.",
+      "它把日志和发现结果按时间关联起来，便于分析人员追查原因。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Artifact",
+      "AWS Artifact"
+     ],
+     [
+      "It provides AWS's own compliance reports, not findings from your accounts.",
+      "它提供 AWS 自己的合规报告，不包含你账户中的发现结果。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Firewall Manager",
+      "AWS Firewall Manager"
+     ],
+     [
+      "It rolls out firewall policies and is not an investigation tool.",
+      "它负责下发防火墙策略，不是调查工具。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon CloudWatch",
+      "Amazon CloudWatch"
+     ],
+     [
+      "It shows metrics and logs, with no built-in correlation of security findings.",
+      "它展示指标和日志，没有内置的安全发现关联功能。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "security-q17",
+   "lesson": "security-4",
+   "domain": "secure",
+   "exam": 0,
+   "level": 1,
+   "q": [
+    "An auditor asks for the SOC 2 report that covers AWS data centres. Where does the company get it?",
+    "审计员索要涵盖 AWS 数据中心的 SOC 2 报告。公司应从哪里获取？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "AWS Artifact",
+      "AWS Artifact"
+     ],
+     [
+      "Artifact is the self-service place to download AWS compliance reports.",
+      "Artifact 是自助下载 AWS 合规报告的地方。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Config",
+      "AWS Config"
+     ],
+     [
+      "Config checks your resources, not the buildings that AWS runs.",
+      "Config 检查你的资源，而不是 AWS 运营的机房。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Security Hub",
+      "AWS Security Hub"
+     ],
+     [
+      "It shows the security state of your own accounts.",
+      "它展示你自己账户的安全状态。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS CloudTrail",
+      "AWS CloudTrail"
+     ],
+     [
+      "It records API calls in your account and holds no audit reports.",
+      "它记录你账户中的 API 调用，不包含审计报告。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "security-q18",
+   "lesson": "security-5",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "Users sometimes open a site on an Application Load Balancer with http://. Every visitor must end up on HTTPS without a change to the application. What should be configured?",
+    "用户有时会用 http:// 打开位于 Application Load Balancer 上的网站。要求所有访问者最终都使用 HTTPS，且不修改应用。应如何配置？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "A port 80 listener that redirects to HTTPS on port 443",
+      "在 80 端口侦听器上配置重定向到 443 端口的 HTTPS"
+     ],
+     [
+      "The load balancer answers with a redirect, and the browser repeats the request over HTTPS.",
+      "负载均衡器返回重定向，浏览器再用 HTTPS 重新请求。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A port 80 listener that forwards to an HTTPS target group",
+      "在 80 端口侦听器上转发到 HTTPS 目标组"
+     ],
+     [
+      "The second hop is encrypted, but the visitor's own connection stays plain HTTP.",
+      "第二跳会加密，但访问者自己的连接仍是明文 HTTP。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A security group that blocks port 80 on the load balancer",
+      "在负载均衡器的安全组中阻止 80 端口"
+     ],
+     [
+      "Visitors who type http:// get a timeout instead of the site.",
+      "输入 http:// 的访问者会遇到超时，而不是进入网站。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An AWS WAF rule that blocks requests without encryption",
+      "用 AWS WAF 规则阻止未加密的请求"
+     ],
+     [
+      "Blocking returns an error page and does not move the visitor to HTTPS.",
+      "阻止只会返回错误页面，不会把访问者引到 HTTPS。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "security-q19",
+   "lesson": "security-5",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A compliance rule says that objects in an S3 bucket may be read and written only over encrypted connections. How should this be enforced?",
+    "合规规定要求某 S3 存储桶中的对象只能通过加密连接读写。应如何强制执行？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "A bucket policy that denies requests when aws:SecureTransport is false",
+      "使用存储桶策略，在 aws:SecureTransport 为 false 时拒绝请求"
+     ],
+     [
+      "The condition is false for plain HTTP, and an explicit deny overrides every allow.",
+      "使用明文 HTTP 时该条件为 false，显式拒绝会覆盖所有允许。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Default bucket encryption that uses SSE-KMS with a customer managed key",
+      "在存储桶上启用使用客户托管密钥的 SSE-KMS 默认加密"
+     ],
+     [
+      "This protects stored objects and says nothing about the connection.",
+      "它保护存储的对象，与连接方式无关。"
+     ]
+    ],
+    [
+     0,
+     [
+      "S3 Block Public Access, turned on for the bucket and the account",
+      "在存储桶和账户上启用 S3 Block Public Access"
+     ],
+     [
+      "It stops public access, but an authorised user could still use HTTP.",
+      "它阻止公开访问，但获授权的用户仍可以使用 HTTP。"
+     ]
+    ],
+    [
+     0,
+     [
+      "S3 Versioning with MFA delete on the bucket",
+      "在存储桶上启用 S3 版本控制和 MFA 删除"
+     ],
+     [
+      "This protects against deletion and does not affect transport.",
+      "它防止误删，与传输方式无关。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "security-q20",
+   "lesson": "security-5",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A company moves its MySQL server from Amazon EC2 to Amazon RDS. Which tasks remain the company's responsibility? (Choose two.)",
+    "一家公司把 MySQL 服务器从 Amazon EC2 迁移到 Amazon RDS。哪些任务仍由公司负责？（选择两项。）"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Deciding which security groups may reach the database",
+      "决定哪些安全组可以访问数据库"
+     ],
+     [
+      "Network access to your resources is always your side of the shared responsibility model.",
+      "在责任共担模型中，对你资源的网络访问始终由你负责。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Managing the database users and their permissions",
+      "管理数据库用户及其权限"
+     ],
+     [
+      "AWS runs the engine, but who may read which data is your decision.",
+      "AWS 运行引擎，但谁能读取哪些数据由你决定。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Installing operating system patches on the host",
+      "在主机上安装操作系统补丁"
+     ],
+     [
+      "AWS patches the operating system of RDS hosts within your maintenance window.",
+      "AWS 会在维护时段内为 RDS 主机的操作系统打补丁。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Replacing failed disks under the storage volume",
+      "更换存储卷底层的故障磁盘"
+     ],
+     [
+      "Hardware is AWS's responsibility for every service, managed or not.",
+      "无论服务是否托管，硬件都由 AWS 负责。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Securing the building that holds the servers",
+      "保障服务器所在机房的安全"
+     ],
+     [
+      "Physical security belongs to AWS for every service.",
+      "所有服务的物理安全都由 AWS 负责。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "security-q21",
+   "lesson": "security-1",
+   "domain": "secure",
+   "exam": 1,
+   "level": 3,
+   "q": [
+    "A research company keeps results in an S3 bucket in account A, encrypted with a customer managed KMS key in the same account. A data-processing role in account B must read the objects. The bucket policy already allows the role, and the role's IAM policy allows s3:GetObject and kms:Decrypt on the key. Requests still fail with an access denied error that mentions KMS. What is the MOST likely fix?",
+    "一家研究公司把结果保存在账户 A 的 S3 存储桶中，并用同一账户内的客户托管 KMS 密钥加密。账户 B 中的数据处理角色必须读取这些对象。存储桶策略已允许该角色，该角色的 IAM 策略也允许对该密钥执行 kms:Decrypt 以及 s3:GetObject。请求仍然失败，并出现提到 KMS 的拒绝访问错误。最可能的解决办法是什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Add a statement to the key policy in account A that allows the role in account B to use kms:Decrypt",
+      "在账户 A 的密钥策略中添加语句，允许账户 B 的角色使用 kms:Decrypt"
+     ],
+     [
+      "Cross-account use of a KMS key needs permission on both sides, and the key policy side is missing.",
+      "跨账户使用 KMS 密钥需要双方都授权，这里缺少密钥策略一侧的授权。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Attach the same IAM policy to a new role in account A and tag that role with the account B number",
+      "把相同的 IAM 策略附加到账户 A 的新角色，并用账户 B 的编号给该角色打标签"
+     ],
+     [
+      "The processing role never assumes this new role, and a tag grants nothing by itself.",
+      "数据处理角色并没有代入这个新角色，标签本身也不授予任何权限。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Change the bucket to encrypt with the aws/s3 managed key, which every account can use by default",
+      "把存储桶改为用 aws/s3 托管密钥加密，因为所有账户默认都能使用它"
+     ],
+     [
+      "An AWS managed key works only inside its own account, so cross-account reads would still fail.",
+      "AWS 托管密钥只能在自己的账户内使用，跨账户读取仍会失败。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Create a multi-Region replica of the key in account B and point the role's IAM policy to the replica",
+      "在账户 B 中创建该密钥的多区域副本，并让角色的 IAM 策略指向副本"
+     ],
+     [
+      "Replica keys are created in other Regions of the same account, not in another account.",
+      "副本密钥只能建在同一账户的其他区域，不能建在另一个账户。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "security-q22",
+   "lesson": "security-2",
+   "domain": "secure",
+   "exam": 1,
+   "level": 2,
+   "q": [
+    "A travel site runs in eu-central-1 with a warm standby in eu-west-1. Database credentials are in AWS Secrets Manager and rotate every week. During a failover test, the standby could not start because it read an old password from a file copied by hand. The company wants the standby to have current credentials with the LEAST operational overhead. What should it do?",
+    "某旅游网站运行在 eu-central-1，并在 eu-west-1 设有温备环境。数据库凭证保存在 AWS Secrets Manager 中，每周轮换。在一次故障转移测试中，备用环境无法启动，因为它读取的是手工复制的文件中的旧密码。公司希望以最少的运维开销让备用环境始终拥有最新凭证。应该怎么做？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Replicate the secret to eu-west-1 with Secrets Manager and read the replica there",
+      "用 Secrets Manager 把机密复制到 eu-west-1，并在那里读取副本"
+     ],
+     [
+      "Secrets Manager keeps the replica in step with each rotation, so no custom code is needed.",
+      "Secrets Manager 会在每次轮换后同步副本，不需要自定义代码。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Schedule a Lambda function that copies the secret into Parameter Store in eu-west-1 each night",
+      "安排 Lambda 函数每晚把机密复制到 eu-west-1 的 Parameter Store"
+     ],
+     [
+      "This is code to maintain, and the copy can be out of date after a rotation.",
+      "这需要维护代码，而且轮换后副本可能过时。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Export the secret to an S3 bucket that uses Cross-Region Replication to eu-west-1",
+      "把机密导出到 S3 存储桶，并通过跨区域复制同步到 eu-west-1"
+     ],
+     [
+      "It puts a password in a file and still needs an export after each rotation.",
+      "这会把密码放进文件，而且每次轮换后仍需再次导出。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Create a second secret in eu-west-1 with its own weekly rotation against the same database",
+      "在 eu-west-1 创建第二个机密，并对同一数据库设置独立的每周轮换"
+     ],
+     [
+      "Two rotations of the same user overwrite each other, so one stored password is always wrong.",
+      "对同一用户的两套轮换会互相覆盖，总有一个存储的密码是错的。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "security-q23",
+   "lesson": "security-3",
+   "domain": "secure",
+   "exam": 1,
+   "level": 2,
+   "q": [
+    "A retailer's sign-in page runs on an Application Load Balancer. In the last week, single IP addresses have sent thousands of login attempts within a few minutes, which slows the site for customers. Normal customers send only a few requests. The company wants to block such sources automatically and release them when they calm down. What should a solutions architect recommend?",
+    "某零售商的登录页面运行在 Application Load Balancer 上。过去一周，有些单个 IP 地址在几分钟内发起数千次登录尝试，拖慢了客户的访问。普通客户只发送少量请求。公司希望自动阻止这类来源，并在其恢复正常后解除阻止。解决方案架构师应推荐什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "An AWS WAF rate-based rule limited to the sign-in path",
+      "仅针对登录路径的 AWS WAF 基于速率的规则"
+     ],
+     [
+      "It counts requests per address, blocks those above the limit, and lifts the block when the rate falls.",
+      "它按地址统计请求数，超过上限就阻止，速率下降后自动解除。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Network ACL deny rules written by an operator from the access logs",
+      "由运维人员根据访问日志编写的网络 ACL 拒绝规则"
+     ],
+     [
+      "This is manual, limited in the number of rules, and does not release addresses.",
+      "这是手工操作，规则数量有限，也不会自动解除阻止。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Shield Standard with its default detection settings",
+      "使用默认检测设置的 AWS Shield Standard"
+     ],
+     [
+      "It handles common network-layer floods and does not count login requests per address.",
+      "它处理常见的网络层洪水，不会按地址统计登录请求。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An Auto Scaling policy that adds instances when requests per target rise",
+      "当每个目标的请求数上升时增加实例的 Auto Scaling 策略"
+     ],
+     [
+      "The site absorbs the attack at higher cost, and the attempts continue.",
+      "网站以更高的成本承受攻击，而登录尝试仍会继续。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "security-q24",
+   "lesson": "security-4",
+   "domain": "secure",
+   "exam": 1,
+   "level": 2,
+   "q": [
+    "A group with 60 AWS accounts in AWS Organizations wants to detect unusual API activity and traffic to known malicious addresses in every account. New accounts must be covered from their first day. A small security team works from one dedicated account and does not want to deploy agents. Which solution has the LEAST operational overhead?",
+    "某集团在 AWS Organizations 中有 60 个 AWS 账户，希望在每个账户中检测异常 API 活动以及发往已知恶意地址的流量。新账户从第一天起就必须被覆盖。一个小型安全团队在专用账户中工作，不希望部署代理。哪个解决方案的运维开销最少？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Make the security account the delegated administrator of Amazon GuardDuty and enable it automatically for all accounts",
+      "把安全账户设为 Amazon GuardDuty 的委派管理员，并为所有账户自动启用"
+     ],
+     [
+      "GuardDuty covers present and new accounts, and findings arrive in the security account without agents.",
+      "GuardDuty 会覆盖现有和新账户，发现结果集中到安全账户，且不需要代理。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Send VPC Flow Logs and CloudTrail logs from all accounts to one S3 bucket and search them with Amazon Athena each day",
+      "把所有账户的 VPC 流日志和 CloudTrail 日志发送到一个 S3 存储桶，每天用 Amazon Athena 查询"
+     ],
+     [
+      "The team would have to write and maintain its own detection logic and threat lists.",
+      "团队必须自己编写并维护检测逻辑和威胁列表。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Make the security account the delegated administrator of Amazon Inspector and enable all of its scan types",
+      "把安全账户设为 Amazon Inspector 的委派管理员，并启用所有扫描类型"
+     ],
+     [
+      "Inspector finds vulnerable software. It does not analyse API activity or network destinations.",
+      "Inspector 查找有漏洞的软件，不分析 API 活动或网络目的地。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Use AWS Config conformance packs across the organization and alert on resources that are not compliant",
+      "在整个组织内使用 AWS Config 合规包，并对不合规的资源告警"
+     ],
+     [
+      "Config judges settings, so it misses an attacker who uses valid resources.",
+      "Config 只判断设置，因此会漏掉使用合法资源的攻击者。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "security-q25",
+   "lesson": "security-5",
+   "domain": "secure",
+   "exam": 1,
+   "level": 2,
+   "q": [
+    "A health insurer serves an application through an Application Load Balancer that routes requests by URL path. Clients connect over HTTPS, and the load balancer sends the requests to EC2 instances over HTTP. A new policy requires encryption on every network hop. Path-based routing must stay. What should the solutions architect do?",
+    "某健康保险公司通过 Application Load Balancer 提供应用，并按 URL 路径路由请求。客户端使用 HTTPS 连接，负载均衡器再通过 HTTP 把请求发送给 EC2 实例。新政策要求每一段网络路径都加密，同时必须保留按路径路由。解决方案架构师应该怎么做？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Install certificates on the instances and change the target groups to HTTPS",
+      "在实例上安装证书，并把目标组改为 HTTPS"
+     ],
+     [
+      "The load balancer decrypts to read the path, then opens a new encrypted connection to the target.",
+      "负载均衡器解密以读取路径，然后与目标建立新的加密连接。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Replace the load balancer with a Network Load Balancer that uses a TCP listener",
+      "改用带 TCP 侦听器的 Network Load Balancer"
+     ],
+     [
+      "Traffic stays encrypted to the instance, but this load balancer cannot route by URL path.",
+      "流量会一直加密到实例，但这种负载均衡器无法按 URL 路径路由。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Attach a certificate from AWS Certificate Manager to a second HTTPS listener",
+      "把 AWS Certificate Manager 的证书关联到第二个 HTTPS 侦听器"
+     ],
+     [
+      "Listeners affect the client side only, and the hop to the instances would remain HTTP.",
+      "侦听器只影响客户端一侧，到实例的这一跳仍是 HTTP。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move the instances to private subnets and allow only the load balancer's security group",
+      "把实例移到私有子网，并只允许负载均衡器的安全组访问"
+     ],
+     [
+      "This narrows access, but the traffic on that hop is still not encrypted.",
+      "这缩小了访问范围，但这一跳的流量仍未加密。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "security-q26",
+   "lesson": "security-5",
+   "domain": "secure",
+   "exam": 1,
+   "level": 3,
+   "q": [
+    "Payroll software runs on EC2 instances in private subnets and stores files in one Amazon S3 bucket. Today the traffic goes through a NAT gateway. The security team wants the traffic to avoid the internet path, and wants the bucket to refuse requests from anywhere else, even with valid credentials. Which steps meet these requirements? (Choose two.)",
+    "薪资软件运行在私有子网的 EC2 实例上，并把文件存放在一个 Amazon S3 存储桶中。目前流量经过 NAT 网关。安全团队希望流量不经过互联网路径，并希望存储桶拒绝来自其他任何地方的请求，即使凭证有效也不例外。哪些步骤能满足这些要求？（选择两项。）"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Create a gateway endpoint for S3 and add it to the route tables of the private subnets",
+      "为 S3 创建网关终端节点，并把它加入私有子网的路由表"
+     ],
+     [
+      "Requests to S3 then leave through the endpoint and no longer use the NAT gateway.",
+      "发往 S3 的请求会通过终端节点离开，不再使用 NAT 网关。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Add a bucket policy that denies requests unless aws:SourceVpce matches the endpoint",
+      "添加存储桶策略，除非 aws:SourceVpce 与该终端节点匹配，否则拒绝请求"
+     ],
+     [
+      "The explicit deny applies to everyone who does not arrive through that endpoint.",
+      "显式拒绝适用于所有不通过该终端节点访问的请求者。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add a bucket policy that allows only the private IP range of the VPC in aws:SourceIp",
+      "添加存储桶策略，在 aws:SourceIp 中只允许 VPC 的私有 IP 范围"
+     ],
+     [
+      "The aws:SourceIp key covers public addresses and does not match private ones that come through an endpoint.",
+      "aws:SourceIp 针对公网地址，无法匹配经由终端节点到来的私有地址。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Turn on S3 Block Public Access and keep the current NAT gateway route in place",
+      "开启 S3 Block Public Access，并保留现有的 NAT 网关路由"
+     ],
+     [
+      "It stops public access, but valid credentials would still work from any network.",
+      "它阻止公开访问，但有效凭证从任何网络仍可访问。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Encrypt the bucket with SSE-KMS and give the key only to the role of the instances",
+      "用 SSE-KMS 加密存储桶，并只把密钥授权给实例的角色"
+     ],
+     [
+      "Whoever holds the role's credentials could still read the files from another network.",
+      "持有该角色凭证的人仍可从其他网络读取文件。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "security-q27",
+   "lesson": "security-2",
+   "domain": "secure",
+   "exam": 1,
+   "level": 3,
+   "q": [
+    "A media company bought a TLS certificate from an outside certificate authority and imported it into AWS Certificate Manager for its Application Load Balancer. Last month the certificate expired without warning and the site went down. The domain is hosted in Amazon Route 53, and no rule demands that authority. Which change prevents this with the LEAST ongoing effort?",
+    "某媒体公司从外部证书颁发机构购买了 TLS 证书，并导入 AWS Certificate Manager，用于 Application Load Balancer。上个月证书在没有预警的情况下过期，网站因此中断。域名托管在 Amazon Route 53 中，也没有规定必须使用该颁发机构。哪项更改能以最少的持续工作量避免此类问题？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Request a public certificate from ACM with DNS validation and use it on the listener",
+      "向 ACM 申请使用 DNS 验证的公有证书，并用于侦听器"
+     ],
+     [
+      "ACM renews its own certificates automatically as long as the validation record stays in DNS.",
+      "只要验证记录保留在 DNS 中，ACM 就会自动续期自己签发的证书。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Import the next certificate as well and enable automatic renewal in its ACM settings",
+      "继续导入下一张证书，并在 ACM 设置中启用自动续期"
+     ],
+     [
+      "ACM does not renew imported certificates, so this setting does not exist.",
+      "ACM 不会续期导入的证书，因此不存在这样的设置。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Store the purchased certificate in AWS Secrets Manager with a rotation schedule of 30 days",
+      "把购买的证书存入 AWS Secrets Manager，并设置 30 天的轮换计划"
+     ],
+     [
+      "Rotation would need custom code to buy, install and attach each new certificate.",
+      "轮换需要自定义代码来购买、安装并关联每张新证书。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Create an Amazon EventBridge rule that emails the team when a certificate is close to expiry",
+      "创建 Amazon EventBridge 规则，在证书临近过期时给团队发邮件"
+     ],
+     [
+      "A warning helps, but people must still buy and import a certificate every time.",
+      "预警有帮助，但每次仍需人工购买并导入证书。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "security-q28",
+   "lesson": "security-1",
+   "domain": "secure",
+   "exam": 2,
+   "level": 2,
+   "q": [
+    "An insurance company must rotate the encryption key for its Amazon EBS volumes once a year. The company must control the key policy itself. It has thousands of encrypted volumes and snapshots and does not want to re-encrypt them or change any configuration at rotation time. Which solution meets these requirements?",
+    "某保险公司必须每年轮换一次 Amazon EBS 卷的加密密钥，并且必须自行控制密钥策略。公司有数千个加密卷和快照，不希望在轮换时重新加密它们或更改任何配置。哪个解决方案满足这些要求？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "A customer managed KMS key with automatic rotation enabled",
+      "启用自动轮换的 KMS 客户托管密钥"
+     ],
+     [
+      "New material is used from then on, old material still decrypts old data, and the key ID stays the same.",
+      "此后使用新密钥材料，旧材料仍可解密旧数据，密钥 ID 保持不变。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The aws/ebs AWS managed key, which AWS rotates every year",
+      "由 AWS 每年轮换的 aws/ebs AWS 托管密钥"
+     ],
+     [
+      "It rotates by itself, but the company cannot edit its key policy.",
+      "它会自动轮换，但公司无法修改其密钥策略。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A new customer managed key each year, with the alias moved to the new key",
+      "每年创建新的客户托管密钥，并把别名指向新密钥"
+     ],
+     [
+      "Existing volumes stay tied to the old key, so they would not follow the alias.",
+      "现有卷仍绑定旧密钥，不会随别名改变。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A customer managed key with imported material that expires each year",
+      "使用每年过期的导入密钥材料的客户托管密钥"
+     ],
+     [
+      "When imported material expires, the key stops working and the volumes cannot be decrypted.",
+      "导入的密钥材料过期后密钥就无法使用，卷也无法解密。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "security-q29",
+   "lesson": "security-3",
+   "domain": "secure",
+   "exam": 2,
+   "level": 2,
+   "q": [
+    "A software group has 45 AWS accounts in AWS Organizations. Each team creates its own Application Load Balancers. The security office must make sure that every load balancer, including those created next year, has the same set of AWS WAF rules, and that teams cannot leave it out by mistake. What should a solutions architect recommend?",
+    "某软件集团在 AWS Organizations 中有 45 个 AWS 账户，各团队自行创建 Application Load Balancer。安全部门必须确保每个负载均衡器（包括明年创建的）都具有相同的 AWS WAF 规则，并避免团队因疏忽而遗漏。解决方案架构师应推荐什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Create an AWS Firewall Manager policy for WAF that covers the whole organization with automatic remediation",
+      "创建覆盖整个组织、带自动修复的 AWS Firewall Manager WAF 策略"
+     ],
+     [
+      "Firewall Manager applies the rules to existing and new load balancers in every account.",
+      "Firewall Manager 会把规则应用到每个账户中现有和新建的负载均衡器。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Publish a CloudFormation template with the WAF rules and ask each team to include it in its deployments",
+      "发布包含 WAF 规则的 CloudFormation 模板，并要求各团队在部署中使用"
+     ],
+     [
+      "It depends on every team remembering, which is the mistake to be avoided.",
+      "这依赖每个团队都记得使用，而这正是要避免的疏忽。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Attach a service control policy that denies requests which contain SQL injection to all accounts",
+      "为所有账户附加拒绝包含 SQL 注入请求的服务控制策略"
+     ],
+     [
+      "Service control policies limit AWS API calls and never see web requests.",
+      "服务控制策略限制的是 AWS API 调用，看不到 Web 请求。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Subscribe the management account to AWS Shield Advanced and share the subscription with the members",
+      "让管理账户订阅 AWS Shield Advanced，并与成员账户共享该订阅"
+     ],
+     [
+      "Shield Advanced alone does not place a common set of WAF rules on each load balancer.",
+      "仅有 Shield Advanced 并不会在每个负载均衡器上部署统一的 WAF 规则。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "security-q30",
+   "lesson": "security-4",
+   "domain": "secure",
+   "exam": 2,
+   "level": 2,
+   "q": [
+    "A recruiting company lets partners upload files to several Amazon S3 buckets. Policy forbids identity document numbers in these buckets. The company wants to discover such data automatically and send a message to the privacy team whenever it is found. Which solution needs the LEAST custom development?",
+    "某招聘公司允许合作伙伴向多个 Amazon S3 存储桶上传文件。政策禁止在这些存储桶中存放身份证件号码。公司希望自动发现此类数据，并在发现时通知隐私团队。哪个解决方案所需的自定义开发最少？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Enable Amazon Macie on the buckets and route its findings through Amazon EventBridge to an SNS topic",
+      "对这些存储桶启用 Amazon Macie，并通过 Amazon EventBridge 把发现结果发送到 SNS 主题"
+     ],
+     [
+      "Macie recognises identity data in S3, and its findings arrive in EventBridge without code.",
+      "Macie 能识别 S3 中的身份数据，其发现结果无需编码即可进入 EventBridge。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Start an AWS Lambda function for each upload that extracts the text and tests it with regular expressions",
+      "每次上传时启动 AWS Lambda 函数，提取文本并用正则表达式检查"
+     ],
+     [
+      "It can work, but the team has to build and maintain parsers and patterns.",
+      "可以实现，但团队必须开发并维护解析器和匹配规则。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Enable Amazon GuardDuty S3 Protection on the buckets and send its findings to an SNS topic",
+      "对这些存储桶启用 Amazon GuardDuty S3 Protection，并把发现结果发送到 SNS 主题"
+     ],
+     [
+      "It watches for suspicious access to S3 and does not classify the content of files.",
+      "它监视对 S3 的可疑访问，不会对文件内容分类。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Enable Amazon Inspector for the account and create an SNS subscription for the findings it reports",
+      "为账户启用 Amazon Inspector，并为其报告的发现结果创建 SNS 订阅"
+     ],
+     [
+      "Inspector covers EC2, container images and Lambda, not objects in S3.",
+      "Inspector 覆盖 EC2、容器镜像和 Lambda，不检查 S3 对象。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "security-q31",
+   "lesson": "security-1",
+   "domain": "secure",
+   "exam": 2,
+   "level": 2,
+   "q": [
+    "During a review, a logistics company learns that its production Amazon RDS for PostgreSQL database was created without encryption at rest. A new rule requires encryption with a customer managed KMS key. A short maintenance window at night is acceptable. What should a solutions architect do?",
+    "一家物流公司在审查中发现，其生产用 Amazon RDS for PostgreSQL 数据库在创建时没有启用静态加密。新规定要求使用 KMS 客户托管密钥加密。可以接受夜间的短暂维护时段。解决方案架构师应该怎么做？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Take a snapshot, copy it with encryption under the key, restore a new instance from the copy, and switch the application",
+      "创建快照，用该密钥以加密方式复制，从副本恢复新实例，然后切换应用"
+     ],
+     [
+      "Encryption is chosen when an instance is created, and an encrypted snapshot copy is the supported way in.",
+      "加密只能在创建实例时确定，而加密的快照副本是受支持的转换途径。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Modify the instance, select the KMS key in the storage settings, and apply the change in the window",
+      "修改实例，在存储设置中选择 KMS 密钥，并在维护时段应用更改"
+     ],
+     [
+      "An existing unencrypted instance has no setting that turns encryption on.",
+      "已有的未加密实例没有可以开启加密的设置。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Convert the instance to Multi-AZ with an encrypted standby, then fail over to it during the window",
+      "把实例转换为带加密备用实例的多可用区部署，然后在维护时段切换过去"
+     ],
+     [
+      "The standby has the same encryption state as the primary, so it would be unencrypted too.",
+      "备用实例的加密状态与主实例相同，因此同样不会加密。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Set the rds.force_ssl parameter to 1 in the parameter group and restart the instance during the window",
+      "在参数组中把 rds.force_ssl 设为 1，并在维护时段重启实例"
+     ],
+     [
+      "This forces encrypted connections. The data on disk stays unencrypted.",
+      "这会强制使用加密连接，但磁盘上的数据仍未加密。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "security-q32",
+   "lesson": "security-5",
+   "domain": "secure",
+   "exam": 2,
+   "level": 3,
+   "q": [
+    "An application on Amazon EC2 uses an Amazon RDS for PostgreSQL database that currently accepts both plain and encrypted connections. A penetration test showed that a client could be tricked into talking to a fake database server. The company must encrypt every connection and make clients verify the server. Which actions are needed? (Choose two.)",
+    "Amazon EC2 上的应用使用 Amazon RDS for PostgreSQL 数据库，目前该数据库同时接受明文和加密连接。渗透测试表明，客户端可能被诱骗连接到假冒的数据库服务器。公司必须加密所有连接，并让客户端验证服务器身份。需要采取哪些措施？（选择两项。）"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Set rds.force_ssl to 1 in the DB parameter group of the instance",
+      "在该实例的数据库参数组中把 rds.force_ssl 设为 1"
+     ],
+     [
+      "The database then rejects every connection that does not use TLS.",
+      "之后数据库会拒绝所有不使用 TLS 的连接。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Install the RDS certificate bundle on the clients and use full certificate verification",
+      "在客户端安装 RDS 证书包，并使用完整的证书验证"
+     ],
+     [
+      "The client checks the certificate and host name, so a fake server is refused.",
+      "客户端会检查证书和主机名，因此会拒绝假冒服务器。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Enable encryption at rest with a customer managed KMS key",
+      "使用 KMS 客户托管密钥启用静态加密"
+     ],
+     [
+      "This protects storage and does not affect connections.",
+      "它保护的是存储，对连接没有影响。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Attach an ACM certificate to the endpoint of the database",
+      "把 ACM 证书关联到数据库端点"
+     ],
+     [
+      "RDS uses its own server certificates, and you cannot attach ACM certificates to it.",
+      "RDS 使用自己的服务器证书，无法关联 ACM 证书。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move the database to a subnet that has no route to the internet",
+      "把数据库移到没有互联网路由的子网"
+     ],
+     [
+      "It limits who can reach the database, but it neither encrypts traffic nor proves identity.",
+      "它限制了谁能访问数据库，但既不加密流量，也不能证明身份。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "security-q33",
+   "lesson": "security-3",
+   "domain": "secure",
+   "exam": 2,
+   "level": 3,
+   "q": [
+    "A financial group connects 25 VPCs through a transit gateway. All traffic between VPCs and to the internet must pass a central inspection point that can apply intrusion prevention signatures and block unwanted protocols. The team wants a managed service that scales by itself. Which design meets these requirements?",
+    "某金融集团通过 Transit Gateway 连接 25 个 VPC。VPC 之间以及发往互联网的所有流量都必须经过一个集中检查点，该检查点要能应用入侵防御签名并阻止不需要的协议。团队希望使用能自动扩展的托管服务。哪个设计满足这些要求？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "AWS Network Firewall in an inspection VPC, with transit gateway routes that send traffic through it",
+      "在检查 VPC 中部署 AWS Network Firewall，并用 Transit Gateway 路由让流量经过它"
+     ],
+     [
+      "It is a managed, scaling firewall with stateful rules and intrusion prevention for any protocol.",
+      "它是可自动扩展的托管防火墙，支持有状态规则和针对任意协议的入侵防御。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS WAF web ACLs on an Application Load Balancer in each VPC, managed by Firewall Manager",
+      "在每个 VPC 的 Application Load Balancer 上使用由 Firewall Manager 管理的 AWS WAF web ACL"
+     ],
+     [
+      "WAF reviews HTTP requests at supported resources and never sees other traffic between VPCs.",
+      "WAF 只检查受支持资源上的 HTTP 请求，看不到 VPC 之间的其他流量。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Third-party firewall software on two EC2 instances in an inspection VPC, with static routes",
+      "在检查 VPC 的两个 EC2 实例上运行第三方防火墙软件，并使用静态路由"
+     ],
+     [
+      "It could inspect the traffic, but the team would have to run and scale the instances itself.",
+      "它可以检查流量，但团队必须自行运维和扩展这些实例。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Security groups that reference each other across the VPCs, with VPC Flow Logs sent to CloudWatch",
+      "跨 VPC 相互引用的安全组，并把 VPC 流日志发送到 CloudWatch"
+     ],
+     [
+      "Security groups filter ports and sources. They have no intrusion prevention signatures.",
+      "安全组只过滤端口和来源，没有入侵防御签名。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "security-q34",
+   "lesson": "security-2",
+   "domain": "secure",
+   "exam": 2,
+   "level": 3,
+   "q": [
+    "A government supplier encrypts Amazon EBS volumes and a small number of Amazon S3 objects. A new contract says that the key material must stay in single-tenant hardware security modules that the supplier controls. The supplier wants to keep using the built-in encryption of S3 and EBS and does not want to change applications. Which solution meets these requirements?",
+    "某政府供应商对 Amazon EBS 卷和少量 Amazon S3 对象进行加密。新合同规定，密钥材料必须保存在由供应商控制的单租户硬件安全模块中。供应商希望继续使用 S3 和 EBS 的内置加密，并且不想修改应用。哪个解决方案满足这些要求？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Create an AWS CloudHSM cluster and connect it to AWS KMS as a custom key store",
+      "创建 AWS CloudHSM 集群，并把它作为自定义密钥存储连接到 AWS KMS"
+     ],
+     [
+      "S3 and EBS still call KMS, while the key material lives in the supplier's own HSM cluster.",
+      "S3 和 EBS 仍调用 KMS，而密钥材料保存在供应商自己的 HSM 集群中。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Create an AWS CloudHSM cluster and encrypt the data in the applications through PKCS #11",
+      "创建 AWS CloudHSM 集群，并由应用通过 PKCS #11 加密数据"
+     ],
+     [
+      "The hardware fits, but it needs application changes and gives up the built-in encryption.",
+      "硬件符合要求，但需要修改应用，并放弃了内置加密。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Create customer managed keys in AWS KMS with imported key material and a strict key policy",
+      "在 AWS KMS 中创建使用导入密钥材料和严格密钥策略的客户托管密钥"
+     ],
+     [
+      "The material would still be used in the shared HSM fleet of KMS, not in single-tenant hardware.",
+      "密钥材料仍在 KMS 的共用 HSM 中使用，而不是单租户硬件。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Use SSE-C for S3 and keep the customer-provided keys in AWS Secrets Manager",
+      "对 S3 使用 SSE-C，并把客户提供的密钥保存在 AWS Secrets Manager 中"
+     ],
+     [
+      "Secrets Manager is not a dedicated HSM, and SSE-C does nothing for EBS.",
+      "Secrets Manager 不是专用 HSM，而且 SSE-C 对 EBS 不起作用。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "security-q35",
+   "lesson": "security-1",
+   "domain": "secure",
+   "exam": 3,
+   "level": 2,
+   "q": [
+    "A law firm will store case files in Amazon S3. Its policy states that no outside party, including the cloud provider, may ever receive the files in readable form, not even for a moment during upload. The firm's desktop application can be changed. Which approach meets the policy?",
+    "某律师事务所将把案件文件存放在 Amazon S3 中。其政策规定，任何外部方（包括云服务提供商）都不得接触可读形式的文件，即使在上传的瞬间也不行。该事务所的桌面应用可以修改。哪种方法符合政策？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Client-side encryption in the application, with keys that the firm keeps on its own premises",
+      "在应用中进行客户端加密，密钥由事务所保存在自己的场所内"
+     ],
+     [
+      "S3 receives only ciphertext, and AWS never holds the key or the readable file.",
+      "S3 只收到密文，AWS 从不持有密钥或可读文件。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Server-side encryption with SSE-C, with a key that the application sends in each upload",
+      "使用 SSE-C 服务器端加密，由应用在每次上传时发送密钥"
+     ],
+     [
+      "S3 receives the readable file and the key, then encrypts, so AWS sees both for a moment.",
+      "S3 会先收到可读文件和密钥再加密，因此 AWS 会短暂接触两者。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Dual-layer server-side encryption with DSSE-KMS and a customer managed key for the bucket",
+      "对存储桶使用 DSSE-KMS 双层服务器端加密和客户托管密钥"
+     ],
+     [
+      "Two layers are applied, but both on the server after the readable file has arrived.",
+      "虽然加密两层，但都是在可读文件到达服务器之后进行的。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Server-side encryption with SSE-KMS, and a bucket policy that rejects uploads without HTTPS",
+      "使用 SSE-KMS 服务器端加密，并用存储桶策略拒绝非 HTTPS 上传"
+     ],
+     [
+      "HTTPS protects the journey, but S3 still receives the file in readable form.",
+      "HTTPS 保护传输过程，但 S3 收到的仍是可读文件。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "security-q36",
+   "lesson": "security-1",
+   "domain": "secure",
+   "exam": 3,
+   "level": 3,
+   "q": [
+    "A security engineer finds an old customer managed KMS key. Nobody knows whether any backup or volume still depends on it. The company wants to remove the key eventually, without any risk of losing data for good. What should the engineer do FIRST?",
+    "一名安全工程师发现一个旧的 KMS 客户托管密钥，没有人知道是否还有备份或卷依赖它。公司希望最终删除该密钥，但不能有永久丢失数据的风险。工程师首先应该做什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Disable the key and watch CloudTrail and applications for failed decrypt requests",
+      "禁用密钥，并在 CloudTrail 和应用中观察是否有失败的解密请求"
+     ],
+     [
+      "Disabling is fully reversible, so any forgotten dependency shows up without data loss.",
+      "禁用是完全可逆的，因此被遗忘的依赖会暴露出来，而不会丢失数据。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Schedule deletion with the shortest waiting period and cancel it if users complain",
+      "以最短等待期安排删除，如有用户投诉再取消"
+     ],
+     [
+      "A rarely read backup may not be noticed before the period ends, and deletion is final.",
+      "很少读取的备份可能在等待期结束前都无人察觉，而删除不可恢复。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Enable automatic rotation so that the old key material is retired and then removed",
+      "启用自动轮换，使旧密钥材料退役并随后被移除"
+     ],
+     [
+      "Rotation keeps all old material and does not show whether the key is used.",
+      "轮换会保留所有旧材料，也不能说明密钥是否仍在使用。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Remove all statements from the key policy so that no principal can use the key",
+      "删除密钥策略中的所有语句，使任何主体都无法使用密钥"
+     ],
+     [
+      "A key without administrators in its policy can become unmanageable and is hard to recover.",
+      "密钥策略中没有管理员时，密钥可能无法再管理，且难以恢复。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "security-q37",
+   "lesson": "security-3",
+   "domain": "secure",
+   "exam": 3,
+   "level": 3,
+   "q": [
+    "A gaming news site uses Amazon CloudFront with AWS WAF in front of an internet-facing Application Load Balancer. Attackers discovered the DNS name of the load balancer and now send requests straight to it, so WAF never sees them. The company wants the load balancer to be unreachable from the internet with as little ongoing maintenance as possible. What should a solutions architect do?",
+    "某游戏资讯网站在面向互联网的 Application Load Balancer 前使用 Amazon CloudFront 和 AWS WAF。攻击者发现了负载均衡器的 DNS 名称，并直接向其发送请求，使 WAF 完全看不到这些请求。公司希望负载均衡器无法从互联网访问，且持续维护工作尽可能少。解决方案架构师应该怎么做？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Use an internal load balancer in private subnets and connect CloudFront to it with a VPC origin",
+      "在私有子网中使用内部负载均衡器，并通过 VPC 源把 CloudFront 与其连接"
+     ],
+     [
+      "The load balancer has no public address, and CloudFront still reaches it privately.",
+      "负载均衡器没有公网地址，而 CloudFront 仍能以私有方式访问它。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Change the DNS name by creating a new load balancer and update the CloudFront origin",
+      "创建新的负载均衡器以更换 DNS 名称，并更新 CloudFront 源站"
+     ],
+     [
+      "The new one is still public, so it can be found in the same way.",
+      "新的负载均衡器仍是公开的，同样可能被发现。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Attach a copy of the web ACL to the load balancer and keep it internet-facing",
+      "把 web ACL 的副本关联到负载均衡器，并保持其面向互联网"
+     ],
+     [
+      "Requests would be filtered, but the load balancer stays reachable from the internet.",
+      "请求会被过滤，但负载均衡器仍可从互联网访问。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Configure origin access control on the distribution and add a policy to the load balancer",
+      "在分配上配置源访问控制，并给负载均衡器添加策略"
+     ],
+     [
+      "Origin access control works with origins such as S3. Load balancers have no such resource policy.",
+      "源访问控制适用于 S3 等源站，负载均衡器没有这类资源策略。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "security-q38",
+   "lesson": "security-4",
+   "domain": "secure",
+   "exam": 3,
+   "level": 2,
+   "q": [
+    "A company stores container images in Amazon ECR and runs them for months. The security team wants each image checked for known vulnerabilities when it is pushed, and checked again automatically when a new vulnerability is published later. EC2 instances should be covered by the same tool. Which solution requires the LEAST effort?",
+    "一家公司把容器镜像存放在 Amazon ECR 中，并连续运行数月。安全团队希望在推送镜像时检查已知漏洞，并在日后公布新漏洞时自动重新检查。同一工具还应覆盖 EC2 实例。哪个解决方案的工作量最少？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Activate Amazon Inspector for Amazon ECR and Amazon EC2",
+      "为 Amazon ECR 和 Amazon EC2 启用 Amazon Inspector"
+     ],
+     [
+      "Inspector scans on push and rescans when new vulnerability data arrives, for both resource types.",
+      "Inspector 在推送时扫描，并在有新漏洞数据时重新扫描，两类资源都覆盖。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Use the basic scan on push setting of each ECR repository",
+      "使用每个 ECR 存储库的推送时基本扫描设置"
+     ],
+     [
+      "It checks at push time, does not rescan by itself later, and leaves out EC2.",
+      "它只在推送时检查，之后不会自动重新扫描，也不包括 EC2。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Turn on Amazon GuardDuty Runtime Monitoring for containers and instances",
+      "为容器和实例开启 Amazon GuardDuty Runtime Monitoring"
+     ],
+     [
+      "It detects suspicious behaviour while code runs, not known flaws in packages.",
+      "它检测代码运行时的可疑行为，而不是软件包中的已知缺陷。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Run an open source scanner in a nightly AWS CodeBuild project",
+      "在每晚运行的 AWS CodeBuild 项目中使用开源扫描工具"
+     ],
+     [
+      "The team would have to maintain the scanner, its data and its reports.",
+      "团队必须维护扫描工具、漏洞数据和报告。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "security-q39",
+   "lesson": "security-5",
+   "domain": "secure",
+   "exam": 3,
+   "level": 3,
+   "q": [
+    "A payment processor runs TLS servers on Amazon EC2 instances. Its clients present their own certificates, and the servers must check them directly. By contract, the private key may exist only on the instances, and no intermediate component may decrypt the traffic. The company needs load balancing across two Availability Zones. Which design meets the requirements?",
+    "某支付处理商在 Amazon EC2 实例上运行 TLS 服务器。客户端会出示自己的证书，服务器必须直接验证。合同规定私钥只能存在于实例上，任何中间组件都不得解密流量。公司需要在两个可用区之间做负载均衡。哪个设计满足要求？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "A Network Load Balancer with a TCP listener on port 443 and TCP targets",
+      "在 443 端口使用 TCP 侦听器和 TCP 目标的 Network Load Balancer"
+     ],
+     [
+      "Connections pass through still encrypted, so the TLS handshake happens on the instance.",
+      "连接以加密状态直通，TLS 握手在实例上完成。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A Network Load Balancer with a TLS listener on port 443 and TLS targets",
+      "在 443 端口使用 TLS 侦听器和 TLS 目标的 Network Load Balancer"
+     ],
+     [
+      "A TLS listener decrypts at the load balancer and needs a certificate there.",
+      "TLS 侦听器会在负载均衡器上解密，并需要在那里放置证书。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An Application Load Balancer with mutual TLS and an HTTPS target group",
+      "使用双向 TLS 和 HTTPS 目标组的 Application Load Balancer"
+     ],
+     [
+      "It can check client certificates, but it decrypts the traffic before it sends it on.",
+      "它可以验证客户端证书，但会先解密流量再转发。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An Amazon CloudFront distribution that uses HTTPS to reach the instances",
+      "通过 HTTPS 访问实例的 Amazon CloudFront 分配"
+     ],
+     [
+      "CloudFront ends the viewer's TLS session at the edge, so it decrypts the traffic.",
+      "CloudFront 在边缘站点终止查看器的 TLS 会话，因此会解密流量。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "security-q40",
+   "lesson": "security-5",
+   "domain": "secure",
+   "exam": 3,
+   "level": 3,
+   "q": [
+    "A company with several AWS accounts in AWS Organizations found unencrypted Amazon EBS volumes twice this year. From now on, new volumes must be encrypted without any action by developers, and creating an unencrypted volume must be impossible even for account administrators. Which actions should be combined? (Choose two.)",
+    "某公司在 AWS Organizations 中有多个 AWS 账户，今年两次发现未加密的 Amazon EBS 卷。今后，新卷必须在开发人员无需任何操作的情况下加密，并且即使是账户管理员也不能创建未加密的卷。应组合采取哪些措施？（选择两项。）"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Turn on EBS encryption by default in each account and in each Region that is used",
+      "在每个账户及其使用的每个区域开启默认 EBS 加密"
+     ],
+     [
+      "New volumes are then encrypted without any request by the developer.",
+      "之后新卷会自动加密，开发人员无需提出请求。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Attach a service control policy that denies volume creation when ec2:Encrypted is false",
+      "附加服务控制策略，当 ec2:Encrypted 为 false 时拒绝创建卷"
+     ],
+     [
+      "It limits every principal in the member accounts, including administrators.",
+      "它限制成员账户中的所有主体，包括管理员。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add an AWS Config rule that marks unencrypted volumes as noncompliant each day",
+      "添加 AWS Config 规则，每天把未加密的卷标记为不合规"
+     ],
+     [
+      "It reports volumes after they exist and does not prevent them.",
+      "它在卷已存在后才报告，不能阻止创建。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Attach an IAM policy that requires encryption to the developer group in each account",
+      "在每个账户的开发人员组上附加要求加密的 IAM 策略"
+     ],
+     [
+      "Administrators are not in this group and could change the policy anyway.",
+      "管理员不在该组中，而且可以随意更改该策略。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Create one KMS key in the management account and enable its automatic rotation",
+      "在管理账户中创建一个 KMS 密钥，并启用自动轮换"
+     ],
+     [
+      "The existence of a key does not make anybody use it for new volumes.",
+      "有了密钥并不意味着新卷一定会使用它。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "security-q41",
+   "lesson": "security-2",
+   "domain": "secure",
+   "exam": 3,
+   "level": 2,
+   "q": [
+    "An AWS Lambda function runs in private subnets of a VPC that has no NAT gateway and no internet gateway. It must read a database password that AWS Secrets Manager rotates every week. The company does not allow any internet path for this VPC. How should the function get the current password?",
+    "一个 AWS Lambda 函数运行在某 VPC 的私有子网中，该 VPC 没有 NAT 网关，也没有互联网网关。函数必须读取由 AWS Secrets Manager 每周轮换的数据库密码。公司不允许该 VPC 有任何互联网路径。函数应如何获取当前密码？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Through an interface VPC endpoint for Secrets Manager, using the function's execution role",
+      "通过 Secrets Manager 的接口 VPC 终端节点，并使用函数的执行角色"
+     ],
+     [
+      "The endpoint gives a private address for the service, and each call returns the current value.",
+      "终端节点为该服务提供私有地址，每次调用都会返回当前值。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Through a gateway VPC endpoint for Secrets Manager, added to the subnet route tables",
+      "通过添加到子网路由表的 Secrets Manager 网关 VPC 终端节点"
+     ],
+     [
+      "Gateway endpoints exist only for S3 and DynamoDB.",
+      "网关终端节点只支持 S3 和 DynamoDB。"
+     ]
+    ],
+    [
+     0,
+     [
+      "From an encrypted environment variable that is filled when the function is deployed",
+      "从部署函数时写入的加密环境变量中读取"
+     ],
+     [
+      "The value would be out of date after the first weekly rotation.",
+      "第一次每周轮换之后，该值就会过时。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Through a NAT gateway in a public subnet, limited by a security group to HTTPS",
+      "通过公有子网中的 NAT 网关，并用安全组限制为 HTTPS"
+     ],
+     [
+      "It would work technically, but it creates the internet path that is forbidden.",
+      "技术上可行，但会产生被禁止的互联网路径。"
+     ]
+    ]
+   ]
+  }
+ ]
+}

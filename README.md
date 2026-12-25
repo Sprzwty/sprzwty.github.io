@@ -54,6 +54,15 @@ npm run test:browser  # the main tasks in dist/, in five browsers and screen siz
 
 The browser tests need `npm run build` first and, once, `npx playwright install firefox webkit`. Without those two, run `npm run test:browser -- --project=chrome --project=phone`.
 
+## Study app
+
+`public/saa/` is an offline course for the AWS SAA-C03 exam, served at `/saa/`. It is plain HTML and JavaScript without a build step, and no page links to it. Lessons and questions are in `public/saa/content/`, one file per area; the study rules are in `logic.js`.
+
+```bash
+node scripts/check-saa.mjs                    # checks the content
+node scripts/build-saa-file.mjs saa.html      # packs everything into one file
+```
+
 ## Deployment
 
 `.github/workflows/deploy.yml` runs on push to `master` (except pushes that only change `notion-sync/`), after every `sync-to-notion.yml` run (which has the 6-hour schedule), and on demand (`workflow_dispatch`). Each run: syncs both Notion databases → tests and builds the site → tests the main tasks in Chrome → commits changed data files → publishes `dist/` to the `gh-pages` branch via `peaceiris/actions-gh-pages`. If a test fails, the site stays as it is.

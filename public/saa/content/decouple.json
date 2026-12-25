@@ -1,0 +1,2823 @@
+{
+ "lessons": [
+  {
+   "id": "decouple-1",
+   "title": [
+    "SQS: a buffer between tiers",
+    "SQS：层与层之间的缓冲"
+   ],
+   "ask": [
+    "A web tier takes orders and calls a warehouse system directly. During a sale, 1,000 orders arrive per second, but the warehouse system can handle 100. What happens to the other 900, and what would you put in between so that none are lost?",
+    "Web 层接收订单并直接调用仓库系统。促销时每秒有 1,000 个订单，而仓库系统只能处理 100 个。另外 900 个会怎样？你会在中间放什么，才能一个都不丢？"
+   ],
+   "answer": [
+    "The other 900 calls time out or fail, and those orders are lost or shown as errors. A queue in between stores every order safely, and the warehouse system takes them at its own speed. The customer waits a little longer for processing, but nothing is lost.",
+    "另外 900 个调用会超时或失败，订单丢失或显示错误。中间放一个队列，可以安全存下每个订单，仓库系统按自己的速度取。处理会稍晚一些，但什么都不会丢。"
+   ],
+   "body": [
+    "### How a queue works\n\n**Amazon SQS (Simple Queue Service)** stores messages until a worker is ready. The sender is the **producer**, the worker is the **consumer**. Consumers **pull**: they ask the queue for messages. Neither side has to be online at the same time, which is what **decoupled** means.\n\n1. The producer sends a message\n2. A consumer receives it, and the message becomes hidden from the others\n3. The consumer does the work, then **deletes** the message\n4. If it is never deleted, it becomes visible again and another consumer tries\n\nThe hidden period is the **visibility timeout** (30 seconds by default). Set it longer than the work takes. Otherwise a second worker picks up the same message while the first is still busy, and the job is done twice.\n\n### Standard or FIFO\n\n| | Standard | FIFO (first in, first out) |\n|---|---|---|\n| Order | Usually kept, not guaranteed | Kept within a **message group** |\n| Duplicates | Possible | Removed within a 5-minute window |\n| Throughput | Nearly unlimited | Limited, higher with many groups |\n\nA message group ID, such as an account number, keeps order inside one group while other groups run in parallel. With a standard queue, make the work **idempotent**: doing it twice has the same result as once.\n\n### Three settings the exam likes\n\n- **Dead-letter queue (DLQ)**: after a set number of failed receives, a message moves to a second queue, where you can inspect it\n- **Long polling**: a receive call waits up to 20 seconds for a message, so there are fewer empty, billed calls\n- **Retention**: 4 days by default, 14 days at most\n\n### Scaling the workers\n\nCPU is a poor signal, because waiting workers look idle. Use **backlog per instance**: messages waiting divided by running workers. If one message takes 2 seconds and 60 seconds is an acceptable wait, each worker can have a backlog of 30.",
+    "### 队列如何工作\n\n**Amazon SQS（Simple Queue Service）** 保存消息，直到有工作者准备好。发送方是**生产者**，工作者是**消费者**。消费者是**拉取**的：主动向队列要消息。双方不必同时在线，这就是**解耦**的意思。\n\n1. 生产者发送消息\n2. 某个消费者收到它，该消息对其他消费者隐藏\n3. 消费者完成工作，然后**删除**消息\n4. 如果一直没有删除，消息会重新可见，由另一个消费者再试\n\n隐藏的时间叫 **visibility timeout（可见性超时）**，默认 30 秒。要设得比工作耗时更长。否则第一个工作者还在忙时，第二个工作者会拿到同一条消息，工作就做了两次。\n\n### Standard 还是 FIFO\n\n| | Standard | FIFO（先进先出） |\n|---|---|---|\n| 顺序 | 通常保持，但不保证 | 在同一 **message group** 内保持 |\n| 重复 | 可能出现 | 5 分钟窗口内去重 |\n| 吞吐量 | 几乎无限 | 有限，message group 多时更高 |\n\nMessage group ID（例如账号）保证组内有序，而不同组可以并行处理。使用 standard 队列时，要让工作具有**幂等性**：做两次与做一次结果相同。\n\n### 考试喜欢的三个设置\n\n- **Dead-letter queue（DLQ，死信队列）**：接收失败达到设定次数后，消息移到另一个队列，供你检查\n- **Long polling（长轮询）**：一次接收调用最多等待 20 秒，从而减少空的、要付费的调用\n- **保留期**：默认 4 天，最长 14 天\n\n### 扩缩工作者\n\nCPU 是糟糕的信号，因为等待中的工作者看起来很空闲。应使用**每实例积压量**：等待的消息数除以运行中的工作者数。如果一条消息需要 2 秒，可接受的等待是 60 秒，则每个工作者可以有 30 条积压。"
+   ],
+   "cues": [
+    [
+     [
+      "requests are lost when traffic spikes",
+      "流量激增时请求丢失"
+     ],
+     [
+      "SQS queue between the tiers",
+      "在两层之间放 SQS 队列"
+     ]
+    ],
+    [
+     [
+      "exact order, no duplicates",
+      "严格有序、不重复"
+     ],
+     [
+      "SQS FIFO queue with a message group ID",
+      "带 message group ID 的 SQS FIFO 队列"
+     ]
+    ],
+    [
+     [
+      "the same message is processed twice",
+      "同一条消息被处理两次"
+     ],
+     [
+      "Longer visibility timeout, and idempotent work",
+      "更长的 visibility timeout，加上幂等处理"
+     ]
+    ],
+    [
+     [
+      "one bad message keeps coming back",
+      "一条坏消息不断回来"
+     ],
+     [
+      "Dead-letter queue",
+      "Dead-letter queue"
+     ]
+    ],
+    [
+     [
+      "many empty responses, high SQS cost",
+      "大量空响应，SQS 费用高"
+     ],
+     [
+      "Long polling and batch calls",
+      "长轮询和批量调用"
+     ]
+    ],
+    [
+     [
+      "scale workers with the amount of waiting work",
+      "按等待的工作量扩缩工作者"
+     ],
+     [
+      "Auto Scaling on backlog per instance",
+      "按每实例积压量进行 Auto Scaling"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "\"Receiving a message removes it from the queue.\" It only hides it. The consumer has to delete it after the work succeeds.",
+     "“收到消息就会把它从队列移除。”只是隐藏。消费者必须在工作成功后删除它。"
+    ],
+    [
+     "\"FIFO fixes double processing by slow workers.\" FIFO removes duplicate sends. If the visibility timeout ends before the work does, a FIFO message is delivered again too.",
+     "“FIFO 能解决工作者太慢造成的重复处理。”FIFO 去除的是重复发送。如果 visibility timeout 先于工作结束，FIFO 消息也会再次投递。"
+    ],
+    [
+     "\"One SQS message can go to several applications.\" Each message is normally handled once and then deleted. To give copies to several applications, use SNS with one queue each.",
+     "“一条 SQS 消息可以给多个应用。”每条消息通常处理一次就被删除。要给多个应用各一份，用 SNS 加每个应用一个队列。"
+    ]
+   ]
+  },
+  {
+   "id": "decouple-2",
+   "title": [
+    "SNS and fan-out: one message, many receivers",
+    "SNS 与扇出：一条消息，多个接收者"
+   ],
+   "ask": [
+    "When an order is placed, billing, shipping and analytics each have to react. Today the order service calls all three in turn, and when analytics is down, ordering fails. How could the order service say something once and stop caring who listens?",
+    "下单后，计费、发货和分析都要做出反应。现在订单服务依次调用三者，分析服务宕机时下单就失败。订单服务怎样才能只说一次，而不必关心谁在听？"
+   ],
+   "answer": [
+    "It announces \"order placed\" to one central point, and that point passes a copy to every interested service. If each service has its own mailbox, one that is down simply reads its copies later.",
+    "它向一个中心点宣布“已下单”，由该中心点把副本交给每个感兴趣的服务。如果每个服务都有自己的信箱，宕机的服务以后再读即可。"
+   ],
+   "body": [
+    "### Publish and subscribe\n\n**Amazon SNS (Simple Notification Service)** has **topics**. A publisher sends one message to a topic, and SNS **pushes** a copy to every **subscriber**. Subscribers can be SQS queues, Lambda functions (code that runs on demand), HTTPS addresses, email, text messages and phone notifications.\n\n| | SQS | SNS |\n|---|---|---|\n| Model | Queue, consumer pulls | Topic, SNS pushes |\n| Who gets a message | One consumer | Every subscriber |\n| Stored until handled | Yes, up to 14 days | No, delivered with retries, then dropped |\n\n### The fan-out pattern\n\nSNS doesn't keep messages for a receiver that is down for long. So put an SQS queue behind the topic for each receiver:\n\n```\norder service -> SNS topic -> queue A -> billing\n                           -> queue B -> shipping\n                           -> queue C -> analytics\n```\n\nNow each service works at its own speed, a failure in one doesn't touch the others, and adding a fourth service needs no change to the order service. Each queue needs a **queue policy** that lets the topic send to it.\n\n### Filtering\n\nBy default every subscriber receives everything. A **filter policy** on a subscription passes on only matching messages, for example country = DE. Unwanted messages never reach the receiver, so you don't pay to receive and discard them.\n\n### Order\n\nAn **SNS FIFO topic** with SQS FIFO queues keeps order and removes duplicates while still fanning out.\n\n### Files arriving in S3\n\nAn S3 bucket can send an event when a file arrives. If several applications need the same event, send it to an SNS topic and fan out from there, or use EventBridge (next lesson).",
+    "### 发布与订阅\n\n**Amazon SNS（Simple Notification Service）** 有**主题（topic）**。发布者向主题发送一条消息，SNS 把副本**推送**给每个**订阅者**。订阅者可以是 SQS 队列、Lambda 函数（按需运行的代码）、HTTPS 地址、电子邮件、短信和手机通知。\n\n| | SQS | SNS |\n|---|---|---|\n| 模型 | 队列，消费者拉取 | 主题，SNS 推送 |\n| 谁得到消息 | 一个消费者 | 每个订阅者 |\n| 保存到处理为止 | 是，最长 14 天 | 否，重试投递后丢弃 |\n\n### 扇出模式\n\n对于长时间宕机的接收者，SNS 不会保存消息。所以在主题后面为每个接收者放一个 SQS 队列：\n\n```\norder service -> SNS topic -> queue A -> billing\n                           -> queue B -> shipping\n                           -> queue C -> analytics\n```\n\n这样每个服务按自己的速度工作，一个出故障不影响其他，增加第四个服务也不用改订单服务。每个队列需要一个允许该主题发送的 **queue policy**。\n\n### 过滤\n\n默认情况下每个订阅者收到所有消息。订阅上的 **filter policy** 只传递匹配的消息，例如 country = DE。不需要的消息根本不会到达接收者，因此不必为接收后又丢弃付费。\n\n### 顺序\n\n**SNS FIFO topic** 配合 SQS FIFO 队列，在扇出的同时保持顺序并去重。\n\n### 文件到达 S3\n\nS3 bucket 可以在文件到达时发送事件。如果多个应用需要同一事件，就发送到 SNS topic 再扇出，或使用 EventBridge（下一课）。"
+   ],
+   "cues": [
+    [
+     [
+      "one event, several independent applications",
+      "一个事件，多个独立应用"
+     ],
+     [
+      "SNS topic with one SQS queue per application",
+      "SNS topic，每个应用一个 SQS 队列"
+     ]
+    ],
+    [
+     [
+      "email or text the administrators when an alarm fires",
+      "告警触发时给管理员发邮件或短信"
+     ],
+     [
+      "SNS topic with email or SMS subscriptions",
+      "带电子邮件或短信订阅的 SNS topic"
+     ]
+    ],
+    [
+     [
+      "each subscriber needs only some of the messages",
+      "每个订阅者只需要部分消息"
+     ],
+     [
+      "SNS subscription filter policy",
+      "SNS subscription filter policy"
+     ]
+    ],
+    [
+     [
+      "a receiver may be offline for hours, no message may be lost",
+      "接收者可能离线数小时，不能丢消息"
+     ],
+     [
+      "SQS queue between SNS and the receiver",
+      "在 SNS 与接收者之间放 SQS 队列"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "\"SNS stores messages until the subscriber is back.\" SNS retries for a limited time and then gives up. Storage is the job of SQS.",
+     "“SNS 会把消息存到订阅者恢复。”SNS 只在有限时间内重试，然后放弃。存储是 SQS 的工作。"
+    ],
+    [
+     "\"Let three applications read from one queue.\" They would compete, and each message would reach only one of them.",
+     "“让三个应用读同一个队列。”它们会互相竞争，每条消息只会到其中一个。"
+    ],
+    [
+     "\"Filter inside the consumer code.\" It works, but you pay for every delivery and every function run. A filter policy avoids both.",
+     "“在消费者代码里过滤。”可以，但每次投递和每次函数运行都要付费。Filter policy 两者都能避免。"
+    ]
+   ]
+  },
+  {
+   "id": "decouple-3",
+   "title": [
+    "EventBridge and Step Functions: routing events, running workflows",
+    "EventBridge 与 Step Functions：路由事件、运行工作流"
+   ],
+   "ask": [
+    "An order needs five steps: check stock, charge the card, wait for a manager if the amount is large, ship, send a receipt. If shipping fails, the card must be refunded. Would you connect the steps with queues, or have one thing in charge of the sequence? Why?",
+    "一个订单需要五步：查库存、扣款、金额大时等经理批准、发货、发收据。如果发货失败，必须退款。你会用队列把步骤连起来，还是让一个东西负责整个顺序？为什么？"
+   ],
+   "answer": [
+    "One thing in charge. With queues alone, nobody knows which step an order has reached or what to undo when a step fails. A coordinator holds the state, retries, waits and runs the refund path.",
+    "让一个东西负责。只用队列时，没人知道订单走到哪一步，也不知道某步失败时该撤销什么。协调者保存状态、负责重试、等待并执行退款路径。"
+   ],
+   "body": [
+    "### EventBridge: when this happens, tell that\n\n**Amazon EventBridge** receives **events** (small messages that say something happened) on an **event bus**. A **rule** compares the content of each event with a pattern and sends matches to **targets**, such as a Lambda function, an SQS queue or a workflow. (A newer kind of custom bus calls this a subscriber; the idea is the same.)\n\nEvents come from three places:\n\n- AWS services, for example \"an EC2 instance stopped\"\n- Your own applications\n- Partner software products (SaaS), without writing connecting code\n\n**EventBridge Scheduler** starts a target at a set time or on a repeating schedule, in any time zone. It replaces a server that exists only to run timed jobs.\n\n### SNS or EventBridge?\n\n| Need | Better fit |\n|---|---|\n| Push to very many subscribers, text messages, email | SNS |\n| Events from AWS services or SaaS partners | EventBridge |\n| Routing on many fields of the event | EventBridge |\n| Keep past events and replay them | EventBridge |\n\n### Step Functions: in charge of the sequence\n\n**AWS Step Functions** runs a **state machine**, a drawn workflow of steps. It can call Lambda and most other AWS services, choose between paths, run steps in parallel, wait, retry, and catch errors to start an undo path. You see where each run stands.\n\n| | Standard workflow | Express workflow |\n|---|---|---|\n| Longest run | 1 year | 5 minutes |\n| Execution | Each step exactly once unless you retry it | May run more than once |\n| Billed by | Steps | Runs, time and memory |\n| Good for | Orders, payments, human approval | Very many short, repeatable jobs |\n\nFor a human approval, a Standard workflow pauses with a **task token** and continues when someone returns the token. Waiting costs no computing time.\n\n### Two styles\n\n**Choreography**: services react to events, and nobody is in charge (EventBridge, SNS). **Orchestration**: a coordinator runs the steps (Step Functions). Choose orchestration when the order of steps, retries or undoing matters.",
+    "### EventBridge：发生了这个，就告诉那个\n\n**Amazon EventBridge** 在**事件总线（event bus）**上接收**事件**（说明发生了某事的小消息）。**规则（rule）**把每个事件的内容与模式比较，把匹配的发送到**目标（target）**，例如 Lambda 函数、SQS 队列或工作流。（较新的一种自定义总线把它叫作 subscriber，概念相同。）\n\n事件来自三个地方：\n\n- AWS 服务，例如“一个 EC2 实例停止了”\n- 你自己的应用\n- 合作伙伴的软件产品（SaaS），无需编写连接代码\n\n**EventBridge Scheduler** 在设定时间或按重复计划启动目标，支持任意时区。它可以取代只用来跑定时任务的服务器。\n\n### SNS 还是 EventBridge？\n\n| 需求 | 更合适 |\n|---|---|\n| 推送给大量订阅者、短信、电子邮件 | SNS |\n| 来自 AWS 服务或 SaaS 合作伙伴的事件 | EventBridge |\n| 按事件的多个字段路由 | EventBridge |\n| 保留过去的事件并重放 | EventBridge |\n\n### Step Functions：负责整个顺序\n\n**AWS Step Functions** 运行**状态机（state machine）**，即画出来的步骤工作流。它可以调用 Lambda 和大多数 AWS 服务，选择不同路径，并行执行、等待、重试，并捕获错误以启动撤销路径。你能看到每次运行走到哪里。\n\n| | Standard 工作流 | Express 工作流 |\n|---|---|---|\n| 最长运行 | 1 年 | 5 分钟 |\n| 执行 | 除非你重试，每步恰好一次 | 可能运行多次 |\n| 计费依据 | 步骤数 | 运行次数、时间和内存 |\n| 适合 | 订单、付款、人工审批 | 大量短小、可重复的作业 |\n\n需要人工审批时，Standard 工作流带着 **task token** 暂停，等有人交回 token 后继续。等待期间不产生计算费用。\n\n### 两种风格\n\n**编舞式（choreography）**：各服务对事件做出反应，没有人负责全局（EventBridge、SNS）。**编排式（orchestration）**：由协调者运行各步骤（Step Functions）。当步骤顺序、重试或撤销很重要时，选择编排式。"
+   ],
+   "cues": [
+    [
+     [
+      "react when an AWS resource changes state",
+      "AWS 资源状态变化时做出反应"
+     ],
+     [
+      "EventBridge rule",
+      "EventBridge rule"
+     ]
+    ],
+    [
+     [
+      "run a job every night at 02:00",
+      "每晚 02:00 运行作业"
+     ],
+     [
+      "EventBridge Scheduler",
+      "EventBridge Scheduler"
+     ]
+    ],
+    [
+     [
+      "events from a SaaS partner",
+      "来自 SaaS 合作伙伴的事件"
+     ],
+     [
+      "EventBridge",
+      "EventBridge"
+     ]
+    ],
+    [
+     [
+      "several steps with retries, branches and an undo path",
+      "多个步骤，带重试、分支和撤销路径"
+     ],
+     [
+      "Step Functions",
+      "Step Functions"
+     ]
+    ],
+    [
+     [
+      "wait days for a person to approve",
+      "等待某人数天内审批"
+     ],
+     [
+      "Step Functions Standard workflow with a task token",
+      "带 task token 的 Step Functions Standard 工作流"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "\"Put the whole process in one Lambda function that sleeps between steps.\" You pay while it waits, it has a time limit, and a crash loses the state.",
+     "“把整个流程放进一个 Lambda 函数，步骤之间 sleep。”等待时也要付费，有时间上限，崩溃会丢失状态。"
+    ],
+    [
+     "\"Express is simply the cheaper version.\" Express runs last 5 minutes at most and may repeat, so payments and long waits don't belong there.",
+     "“Express 只是更便宜的版本。”Express 最长 5 分钟且可能重复，所以付款和长时间等待不适合它。"
+    ],
+    [
+     "\"EventBridge is a queue.\" It routes events. If a consumer needs to work at its own speed, make an SQS queue the target.",
+     "“EventBridge 是一个队列。”它负责路由事件。如果消费者需要按自己的速度工作，就把 SQS 队列设为目标。"
+    ]
+   ]
+  },
+  {
+   "id": "decouple-4",
+   "title": [
+    "Streaming data: Kinesis, Firehose, MSK and Flink",
+    "流式数据：Kinesis、Firehose、MSK 与 Flink"
+   ],
+   "ask": [
+    "A website produces 50,000 click records per second. A fraud team wants to read them within a second. A marketing team wants to read the same records an hour later. Would a queue that deletes each message after one consumer has finished work here? What would be better?",
+    "一个网站每秒产生 50,000 条点击记录。反欺诈团队要在一秒内读取，营销团队一小时后要读同样的记录。一个消费者处理完就删除消息的队列适用吗？什么更好？"
+   ],
+   "answer": [
+    "No, because the first reader would remove the records before the second one came. A log is better: records stay for a set time, and each reader keeps its own place in it, like several people reading the same newspaper.",
+    "不适用，因为第一个读者会在第二个到来之前移除记录。日志更好：记录保留一段时间，每个读者记住自己读到的位置，就像几个人读同一份报纸。"
+   ],
+   "body": [
+    "### Queue or stream?\n\n| | SQS queue | Kinesis data stream |\n|---|---|---|\n| After reading | The consumer deletes the message | Records stay until retention ends |\n| Several independent readers | Needs one queue each | Yes, each has its own position |\n| Read again later (replay) | No | Yes |\n| Order | FIFO queues only, per group | Within a shard |\n| Think of | A to-do list | A recording |\n\n### Kinesis Data Streams\n\nRecords are kept for 24 hours by default and up to 365 days. The stream is divided into **shards**, units of throughput. The **partition key** in each record decides its shard, and order is kept inside a shard. Choose a key with many different values, such as the user ID. A key with few values makes one shard hot while the others are idle.\n\n- **On-demand mode** scales by itself. **Provisioned mode** lets you set the number of shards, which suits steady, known traffic.\n- Consumers normally share each shard's read throughput. **Enhanced fan-out** gives each consumer its own.\n\nYou write or configure the consumers: Lambda, Flink or your own program.\n\n### Which streaming service?\n\n| Service | Use it when |\n|---|---|\n| Kinesis Data Streams | Several custom consumers, replay, results in about a second |\n| Amazon Data Firehose | You only want to **deliver** the data to S3, Redshift (data warehouse), OpenSearch (search) and similar, with no code |\n| Amazon Managed Service for Apache Flink | You want to **calculate** on the stream, for example a 5-minute moving average |\n| Amazon MSK | You already use Apache Kafka (open-source streaming software) and want to keep its tools and code |\n\nFirehose collects records for a short time or up to a set size, then writes them. It can convert JSON to Parquet, a column format that is cheaper to query. It keeps no stream that others can read.\n\nA common chain: producers -> Kinesis Data Streams -> Flink for live alerts, plus Firehose from the same stream to S3 for storage.",
+    "### 队列还是流？\n\n| | SQS 队列 | Kinesis 数据流 |\n|---|---|---|\n| 读取之后 | 消费者删除消息 | 记录保留到保留期结束 |\n| 多个独立读者 | 每个需要一个队列 | 可以，各有自己的位置 |\n| 之后再次读取（重放） | 不可以 | 可以 |\n| 顺序 | 仅 FIFO 队列，按组 | 在一个 shard 内 |\n| 可以想成 | 待办清单 | 录像 |\n\n### Kinesis Data Streams\n\n记录默认保留 24 小时，最长 365 天。流分成多个 **shard（分片）**，即吞吐量单位。每条记录的 **partition key（分区键）** 决定它去哪个 shard，shard 内保持顺序。应选择取值很多的键，例如用户 ID。取值少的键会让一个 shard 过热而其他闲置。\n\n- **On-demand 模式**自动扩缩。**Provisioned 模式**由你设定 shard 数量，适合稳定且已知的流量。\n- 消费者通常共享每个 shard 的读取吞吐量。**Enhanced fan-out** 让每个消费者拥有自己的份额。\n\n消费者由你编写或配置：Lambda、Flink 或你自己的程序。\n\n### 选哪个流服务？\n\n| 服务 | 适用场景 |\n|---|---|\n| Kinesis Data Streams | 多个自定义消费者、需要重放、约一秒内得到结果 |\n| Amazon Data Firehose | 只想把数据**投递**到 S3、Redshift（数据仓库）、OpenSearch（搜索）等，不写代码 |\n| Amazon Managed Service for Apache Flink | 想在流上做**计算**，例如 5 分钟移动平均 |\n| Amazon MSK | 已经在用 Apache Kafka（开源流软件），想保留其工具和代码 |\n\nFirehose 会把记录收集一小段时间或达到设定大小后再写出。它可以把 JSON 转成 Parquet，一种查询更便宜的列式格式。它不保留可供他人读取的流。\n\n常见链路：producers -> Kinesis Data Streams -> Flink 做实时告警，同时 Firehose 从同一个流写入 S3 存储。"
+   ],
+   "cues": [
+    [
+     [
+      "several consumers read the same data, replay",
+      "多个消费者读取同样的数据、重放"
+     ],
+     [
+      "Kinesis Data Streams",
+      "Kinesis Data Streams"
+     ]
+    ],
+    [
+     [
+      "load streaming data into S3 with no code to manage",
+      "把流数据载入 S3 且无需管理代码"
+     ],
+     [
+      "Amazon Data Firehose",
+      "Amazon Data Firehose"
+     ]
+    ],
+    [
+     [
+      "existing Kafka producers and consumers, minimal change",
+      "已有 Kafka 生产者和消费者，改动最小"
+     ],
+     [
+      "Amazon MSK",
+      "Amazon MSK"
+     ]
+    ],
+    [
+     [
+      "moving average or time window over a stream",
+      "对流做移动平均或时间窗口计算"
+     ],
+     [
+      "Amazon Managed Service for Apache Flink",
+      "Amazon Managed Service for Apache Flink"
+     ]
+    ],
+    [
+     [
+      "one shard is overloaded while others are idle",
+      "一个 shard 过载而其他闲置"
+     ],
+     [
+      "Partition key with more distinct values",
+      "使用取值更多的 partition key"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "\"Firehose is real time and lets you replay.\" It delivers in batches and keeps no replayable stream. Use Kinesis Data Streams for replay.",
+     "“Firehose 是实时的，还能重放。”它按批次投递，不保留可重放的流。需要重放时用 Kinesis Data Streams。"
+    ],
+    [
+     "\"Streams are always better than queues.\" For independent jobs that are each done once, SQS is simpler and scales without shards.",
+     "“流总是比队列好。”对于各自只做一次的独立任务，SQS 更简单，扩展时也不用管 shard。"
+    ],
+    [
+     "\"A Kinesis stream keeps all records in order.\" Order holds only within a shard, so records that must stay in order need the same partition key.",
+     "“Kinesis 流让所有记录有序。”只有同一 shard 内有序，所以必须有序的记录要使用同一个 partition key。"
+    ]
+   ]
+  },
+  {
+   "id": "decouple-5",
+   "title": [
+    "API Gateway, AppSync and Amazon MQ",
+    "API Gateway、AppSync 与 Amazon MQ"
+   ],
+   "ask": [
+    "You open an API to partners. One partner's faulty program sends 100 times its normal traffic, and all the other partners get errors. What should stand between the partners and your application, and what should it be able to do?",
+    "你向合作伙伴开放 API。某个伙伴的程序出错，发来 100 倍的流量，其他伙伴都收到错误。合作伙伴与你的应用之间应该放什么？它应具备哪些能力？"
+   ],
+   "answer": [
+    "A gateway: one front door that knows who is calling, gives each partner its own limit and refuses the excess before it reaches the application.",
+    "一个网关：统一的入口，知道是谁在调用，给每个伙伴各自的上限，并在流量到达应用之前拒绝超出部分。"
+   ],
+   "body": [
+    "### API Gateway\n\n**Amazon API Gateway** is a managed front door for APIs. It checks who is calling, limits the rate and passes the request to Lambda, an HTTP address or directly to an AWS service such as SQS. No servers to run.\n\n| Type | Choose it for |\n|---|---|\n| HTTP API | Simple and cheapest: pass requests to Lambda or HTTP, JWT login tokens |\n| REST API | Extra features: response caching, API keys and usage plans, AWS WAF (web firewall), private APIs |\n| WebSocket API | A connection that stays open, so the server can send messages to the client: chat, live scores |\n\n### Protecting the backend\n\n- **Throttling** limits requests per second. Callers above the limit get error 429 and should retry later.\n- A **usage plan** with **API keys** (REST API) gives each customer its own rate and quota. An API key identifies a caller, but it is not a login.\n- **Caching** (REST API) stores responses for a set time, so repeated reads don't reach the backend.\n\n### Who may call? (authorizers)\n\n| Situation | Use |\n|---|---|\n| Callers are AWS users or roles | IAM authorization |\n| App users sign in with Amazon Cognito (user directory) | Cognito authorizer, or a JWT authorizer on an HTTP API |\n| Own token format or an old login system | Lambda authorizer: your code decides |\n\n### AppSync\n\n**AWS AppSync** is a managed service for **GraphQL**, a query language in which the client asks for exactly the fields it needs, even from several data sources in one call. It can also push live updates to connected clients.\n\n### Amazon MQ\n\n**Amazon MQ** runs the brokers **ActiveMQ** and **RabbitMQ** for you. Choose it when an existing application speaks a standard messaging protocol such as JMS, AMQP or MQTT and shouldn't be rewritten. For high availability, use an active/standby pair (ActiveMQ) or a cluster (RabbitMQ) across AZs. For new applications, SQS and SNS are simpler and scale further.",
+    "### API Gateway\n\n**Amazon API Gateway** 是托管的 API 入口。它检查是谁在调用、限制速率，并把请求转给 Lambda、HTTP 地址，或直接转给 SQS 等 AWS 服务。不需要运行服务器。\n\n| 类型 | 适用 |\n|---|---|\n| HTTP API | 简单且最便宜：把请求转给 Lambda 或 HTTP，支持 JWT 登录令牌 |\n| REST API | 更多功能：响应缓存、API key 和 usage plan、AWS WAF（Web 防火墙）、私有 API |\n| WebSocket API | 保持打开的连接，服务器可以主动向客户端发消息：聊天、实时比分 |\n\n### 保护后端\n\n- **限流（throttling）** 限制每秒请求数。超出的调用者收到 429 错误，应稍后重试。\n- 带 **API key** 的 **usage plan**（REST API）给每个客户各自的速率和配额。API key 用来识别调用者，但不是登录凭证。\n- **缓存**（REST API）把响应保存一段时间，重复读取不会到达后端。\n\n### 谁可以调用？（authorizer）\n\n| 情况 | 使用 |\n|---|---|\n| 调用者是 AWS 用户或 role | IAM 授权 |\n| 应用用户通过 Amazon Cognito（用户目录）登录 | Cognito authorizer，或 HTTP API 上的 JWT authorizer |\n| 自有令牌格式或旧登录系统 | Lambda authorizer：由你的代码决定 |\n\n### AppSync\n\n**AWS AppSync** 是 **GraphQL** 的托管服务。GraphQL 是一种查询语言，客户端只请求自己需要的字段，一次调用甚至可以来自多个数据源。它还能向已连接的客户端推送实时更新。\n\n### Amazon MQ\n\n**Amazon MQ** 为你运行 **ActiveMQ** 和 **RabbitMQ** 消息代理。当现有应用使用 JMS、AMQP 或 MQTT 等标准消息协议且不应重写时，选择它。要高可用，用跨 AZ 的 active/standby 一对（ActiveMQ）或集群（RabbitMQ）。新应用用 SQS 和 SNS 更简单，扩展性也更强。"
+   ],
+   "cues": [
+    [
+     [
+      "each customer has its own request limit",
+      "每个客户有自己的请求上限"
+     ],
+     [
+      "REST API with usage plans and API keys",
+      "带 usage plan 和 API key 的 REST API"
+     ]
+    ],
+    [
+     [
+      "lowest-cost API in front of Lambda, JWT only",
+      "Lambda 前成本最低的 API，只需 JWT"
+     ],
+     [
+      "HTTP API",
+      "HTTP API"
+     ]
+    ],
+    [
+     [
+      "server pushes messages, two-way connection",
+      "服务器推送消息、双向连接"
+     ],
+     [
+      "WebSocket API",
+      "WebSocket API"
+     ]
+    ],
+    [
+     [
+      "GraphQL, several data sources in one request",
+      "GraphQL，一次请求多个数据源"
+     ],
+     [
+      "AWS AppSync",
+      "AWS AppSync"
+     ]
+    ],
+    [
+     [
+      "JMS, AMQP, RabbitMQ or ActiveMQ, no code change",
+      "JMS、AMQP、RabbitMQ 或 ActiveMQ，不改代码"
+     ],
+     [
+      "Amazon MQ",
+      "Amazon MQ"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "\"An API key protects the API.\" It identifies a caller for limits. Use an authorizer or IAM to decide who may call.",
+     "“API key 能保护 API。”它用来识别调用者以便限流。要决定谁可以调用，用 authorizer 或 IAM。"
+    ],
+    [
+     "\"HTTP APIs can do everything REST APIs can, for less.\" They have no response cache, no usage plans and no private endpoint.",
+     "“HTTP API 能做 REST API 的一切，而且更便宜。”它没有响应缓存、usage plan 和私有端点。"
+    ],
+    [
+     "\"Amazon MQ is the default message service.\" It is for moving existing broker applications. New designs normally use SQS, SNS or EventBridge.",
+     "“Amazon MQ 是默认的消息服务。”它用于迁移现有的消息代理应用。新设计通常用 SQS、SNS 或 EventBridge。"
+    ]
+   ]
+  }
+ ],
+ "cards": [
+  {
+   "id": "decouple-c1",
+   "lesson": "decouple-1",
+   "q": [
+    "What happens to an SQS message that is received but not deleted?",
+    "SQS 消息被接收但没有删除，会怎样？"
+   ],
+   "a": [
+    "It becomes visible again when the visibility timeout ends, and another consumer can receive it.",
+    "Visibility timeout 结束后重新可见，另一个消费者可以接收它。"
+   ]
+  },
+  {
+   "id": "decouple-c2",
+   "lesson": "decouple-1",
+   "q": [
+    "What does an SQS message group ID do?",
+    "SQS 的 message group ID 有什么作用？"
+   ],
+   "a": [
+    "In a FIFO queue it keeps order within one group, while different groups are processed in parallel.",
+    "在 FIFO 队列中，它保持同一组内的顺序，不同组可以并行处理。"
+   ]
+  },
+  {
+   "id": "decouple-c3",
+   "lesson": "decouple-1",
+   "q": [
+    "Which number should you scale SQS workers on, and why not CPU?",
+    "应按哪个数字扩缩 SQS 工作者？为什么不用 CPU？"
+   ],
+   "a": [
+    "Backlog per instance: waiting messages divided by running workers. CPU can stay low while messages pile up.",
+    "每实例积压量：等待的消息数除以运行中的工作者数。消息堆积时 CPU 仍可能很低。"
+   ]
+  },
+  {
+   "id": "decouple-c4",
+   "lesson": "decouple-2",
+   "q": [
+    "Compare SNS and SQS in one sentence.",
+    "用一句话比较 SNS 和 SQS。"
+   ],
+   "a": [
+    "SNS pushes a copy of each message to every subscriber, while SQS stores each message until one consumer pulls and deletes it.",
+    "SNS 把每条消息的副本推送给所有订阅者，SQS 则保存每条消息，直到一个消费者拉取并删除。"
+   ]
+  },
+  {
+   "id": "decouple-c5",
+   "lesson": "decouple-2",
+   "q": [
+    "What is the fan-out pattern?",
+    "什么是扇出模式？"
+   ],
+   "a": [
+    "One SNS topic with a separate SQS queue for each receiver, so every receiver gets a durable copy at its own speed.",
+    "一个 SNS topic，每个接收者有独立的 SQS 队列，各自按自己的速度处理持久保存的副本。"
+   ]
+  },
+  {
+   "id": "decouple-c6",
+   "lesson": "decouple-2",
+   "q": [
+    "How can a subscriber receive only some of a topic's messages?",
+    "订阅者怎样只接收主题的部分消息？"
+   ],
+   "a": [
+    "Put a filter policy on the subscription. SNS then delivers only matching messages.",
+    "在订阅上设置 filter policy，SNS 就只投递匹配的消息。"
+   ]
+  },
+  {
+   "id": "decouple-c7",
+   "lesson": "decouple-3",
+   "q": [
+    "When do you choose EventBridge over SNS?",
+    "什么时候选 EventBridge 而不是 SNS？"
+   ],
+   "a": [
+    "For events from AWS services or SaaS partners, for routing on many fields, and for replaying past events.",
+    "事件来自 AWS 服务或 SaaS 合作伙伴、需要按多个字段路由、需要重放过去的事件时。"
+   ]
+  },
+  {
+   "id": "decouple-c8",
+   "lesson": "decouple-3",
+   "q": [
+    "How do Standard and Express workflows in Step Functions differ?",
+    "Step Functions 的 Standard 和 Express 工作流有什么不同？"
+   ],
+   "a": [
+    "Standard runs up to a year, with each step executed once unless retried. Express runs up to 5 minutes, may repeat, and is cheap at high volume.",
+    "Standard 最长运行一年，除非重试，每步只执行一次。Express 最长 5 分钟，可能重复，大量运行时便宜。"
+   ]
+  },
+  {
+   "id": "decouple-c9",
+   "lesson": "decouple-3",
+   "q": [
+    "How does a workflow wait days for a person's approval?",
+    "工作流如何等待某人数天才审批？"
+   ],
+   "a": [
+    "A Step Functions Standard workflow pauses with a task token and continues when the token is returned.",
+    "Step Functions Standard 工作流带着 task token 暂停，token 被交回后继续。"
+   ]
+  },
+  {
+   "id": "decouple-c10",
+   "lesson": "decouple-4",
+   "q": [
+    "Name two things a Kinesis data stream allows that an SQS queue doesn't.",
+    "说出 Kinesis 数据流能做而 SQS 队列做不到的两件事。"
+   ],
+   "a": [
+    "Several independent consumers can read the same records, and records can be read again until retention ends.",
+    "多个独立消费者可以读取同样的记录；在保留期结束前可以重复读取。"
+   ]
+  },
+  {
+   "id": "decouple-c11",
+   "lesson": "decouple-4",
+   "q": [
+    "Data Streams, Firehose, Flink: which one stores, which one delivers, which one calculates?",
+    "Data Streams、Firehose、Flink：哪个存储、哪个投递、哪个计算？"
+   ],
+   "a": [
+    "Kinesis Data Streams stores for many readers, Data Firehose delivers to a destination, Managed Service for Apache Flink calculates.",
+    "Kinesis Data Streams 存储供多个读者使用，Data Firehose 投递到目的地，Managed Service for Apache Flink 做计算。"
+   ]
+  },
+  {
+   "id": "decouple-c12",
+   "lesson": "decouple-4",
+   "q": [
+    "What does enhanced fan-out change in Kinesis Data Streams?",
+    "Enhanced fan-out 在 Kinesis Data Streams 中改变了什么？"
+   ],
+   "a": [
+    "Each registered consumer gets its own read throughput per shard instead of sharing it with the others.",
+    "每个注册的消费者在每个 shard 上有自己的读取吞吐量，不再与其他消费者共享。"
+   ]
+  },
+  {
+   "id": "decouple-c13",
+   "lesson": "decouple-5",
+   "q": [
+    "Name three features that need a REST API instead of an HTTP API.",
+    "说出三个需要 REST API 而非 HTTP API 的功能。"
+   ],
+   "a": [
+    "Response caching, usage plans with API keys, and private APIs (AWS WAF is another).",
+    "响应缓存、带 API key 的 usage plan、私有 API（AWS WAF 也是）。"
+   ]
+  },
+  {
+   "id": "decouple-c14",
+   "lesson": "decouple-5",
+   "q": [
+    "When do you need a Lambda authorizer?",
+    "什么时候需要 Lambda authorizer？"
+   ],
+   "a": [
+    "When callers use your own token format or a login system that IAM, Cognito and JWT authorizers can't check.",
+    "当调用者使用自有令牌格式，或使用 IAM、Cognito 和 JWT authorizer 无法检查的登录系统时。"
+   ]
+  },
+  {
+   "id": "decouple-c15",
+   "lesson": "decouple-5",
+   "q": [
+    "When is Amazon MQ the right answer?",
+    "什么时候 Amazon MQ 是正确答案？"
+   ],
+   "a": [
+    "When an existing application uses a standard broker protocol such as JMS or AMQP and must move with little or no code change.",
+    "现有应用使用 JMS 或 AMQP 等标准消息协议，且迁移时几乎不能改代码。"
+   ]
+  }
+ ],
+ "questions": [
+  {
+   "id": "decouple-q1",
+   "lesson": "decouple-1",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 1,
+   "q": [
+    "A web tier calls an order processor directly. During short peaks the processor can't keep up and orders are lost. Which change prevents the loss?",
+    "Web 层直接调用订单处理程序。短时高峰时处理程序跟不上，订单丢失。哪项更改能避免丢失？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Send orders to an Amazon SQS queue that the processor reads",
+      "把订单发送到 Amazon SQS 队列，由处理程序读取"
+     ],
+     [
+      "The queue stores every order until the processor has time for it.",
+      "队列保存每个订单，直到处理程序有空处理。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Send orders to an Amazon SNS topic that calls the processor",
+      "把订单发送到 Amazon SNS topic，由它调用处理程序"
+     ],
+     [
+      "SNS pushes at the speed of arrival, so the processor is still overloaded.",
+      "SNS 按到达速度推送，处理程序仍会过载。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Put an Application Load Balancer in front of the web tier",
+      "在 Web 层前面放 Application Load Balancer"
+     ],
+     [
+      "The web tier isn't the bottleneck; the processor behind it is.",
+      "瓶颈不是 Web 层，而是后面的处理程序。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Store the web pages in Amazon CloudFront edge locations",
+      "把网页存到 Amazon CloudFront 边缘节点"
+     ],
+     [
+      "Caching pages doesn't hold orders that must be processed.",
+      "缓存网页不能保存需要处理的订单。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "decouple-q2",
+   "lesson": "decouple-1",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A worker receives an SQS message and crashes before it finishes. No dead-letter queue is set up. What happens to the message?",
+    "一个工作者收到 SQS 消息，在完成之前崩溃。没有设置 dead-letter queue。该消息会怎样？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "It is lost, because receiving a message removes it from the queue at once",
+      "它丢失了，因为接收消息会立即把它从队列移除"
+     ],
+     [
+      "Only a delete call removes a message; receiving hides it for a time.",
+      "只有删除调用才会移除消息，接收只是暂时隐藏。"
+     ]
+    ],
+    [
+     0,
+     [
+      "It is sent back to the producer, which must send it to the queue again",
+      "它被退回给生产者，由生产者重新发送到队列"
+     ],
+     [
+      "SQS never returns messages to the producer.",
+      "SQS 不会把消息退回给生产者。"
+     ]
+    ],
+    [
+     0,
+     [
+      "It stays hidden until an administrator makes the message visible by hand",
+      "它一直隐藏，直到管理员手工使其可见"
+     ],
+     [
+      "The timeout ends on its own; nobody has to act.",
+      "超时会自动结束，不需要任何人操作。"
+     ]
+    ],
+    [
+     1,
+     [
+      "It becomes visible again after the timeout, for any worker to take",
+      "超时结束后重新可见，任何工作者都可接收"
+     ],
+     [
+      "The message was only hidden, because the worker never deleted it.",
+      "消息只是被隐藏，因为工作者没有删除它。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "decouple-q3",
+   "lesson": "decouple-1",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A shop publishes price changes for its products. Two changes to the same product must never be applied in the wrong order. Changes to different products may be handled in parallel. Which design fits?",
+    "一家商店发布商品的价格更改。同一商品的两次更改绝不能以错误顺序应用。不同商品的更改可以并行处理。哪种设计合适？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "An SQS standard queue with the product ID in each message",
+      "SQS standard 队列，每条消息中带有商品 ID"
+     ],
+     [
+      "A standard queue may deliver two changes to one product out of order.",
+      "Standard 队列可能把同一商品的两次更改乱序投递。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An SQS standard queue with a longer visibility timeout",
+      "SQS standard 队列，并设置更长的 visibility timeout"
+     ],
+     [
+      "The visibility timeout prevents double work; it doesn't guarantee order.",
+      "Visibility timeout 防止重复工作，不保证顺序。"
+     ]
+    ],
+    [
+     1,
+     [
+      "An SQS FIFO queue with the product ID as the message group ID",
+      "SQS FIFO 队列，以商品 ID 作为 message group ID"
+     ],
+     [
+      "Order is kept inside each group, and different groups run in parallel.",
+      "每个组内保持顺序，不同组并行处理。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An SQS FIFO queue with one message group ID for all products",
+      "SQS FIFO 队列，所有商品使用同一个 message group ID"
+     ],
+     [
+      "Order is right, but all changes wait in a single line, with no parallel work.",
+      "顺序正确，但所有更改排成一队，无法并行。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "decouple-q4",
+   "lesson": "decouple-1",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "Some messages in an SQS queue have a broken format. Workers fail on them again and again, which wastes capacity. The team wants to set these messages aside for later inspection. What should be configured?",
+    "SQS 队列中有些消息格式损坏。工作者在这些消息上反复失败，浪费处理能力。团队希望把它们放到一边以后检查。应配置什么？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "A delay queue with a delay of 15 minutes",
+      "延迟 15 分钟的 delay queue"
+     ],
+     [
+      "A delay postpones every new message and doesn't separate the bad ones.",
+      "延迟会推迟所有新消息，不会把坏消息分开。"
+     ]
+    ],
+    [
+     1,
+     [
+      "A dead-letter queue with a maximum receive count",
+      "带最大接收次数的 dead-letter queue"
+     ],
+     [
+      "After the set number of failed receives, SQS moves the message to the other queue.",
+      "接收失败达到设定次数后，SQS 把消息移到另一个队列。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A shorter message retention period",
+      "更短的消息保留期"
+     ],
+     [
+      "The bad messages would be deleted instead of kept, and good ones might be lost too.",
+      "坏消息会被删除而不是保留，好消息也可能丢失。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A visibility timeout that is much longer than now",
+      "比现在长得多的 visibility timeout"
+     ],
+     [
+      "The messages would come back less often, but they would still come back.",
+      "消息回来的频率降低，但仍会回来。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "decouple-q5",
+   "lesson": "decouple-1",
+   "domain": "performance",
+   "exam": 0,
+   "level": 3,
+   "q": [
+    "Workers convert videos whose jobs come from an SQS queue. Most jobs take 3 minutes, but a few take 2 hours. The team wants to avoid double processing and also wants a crashed worker's job to be retried within minutes. What should the workers do?",
+    "工作者根据 SQS 队列中的任务转换视频。大多数任务需要 3 分钟，少数需要 2 小时。团队希望避免重复处理，同时希望崩溃的工作者的任务能在几分钟内重试。工作者应怎么做？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Keep the visibility timeout short, and extend it regularly during a job",
+      "保持较短的 visibility timeout，并在任务运行时定期延长"
+     ],
+     [
+      "Long jobs stay hidden while the worker is alive, and a crash lets the short timeout end quickly.",
+      "只要工作者存活，长任务就保持隐藏；一旦崩溃，短超时很快结束。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Set the visibility timeout of the queue to 3 hours, and let each worker finish its job",
+      "把队列的 visibility timeout 设为 3 小时，让每个工作者完成任务"
+     ],
+     [
+      "Double processing is avoided, but a crashed worker's job stays hidden for up to 3 hours.",
+      "能避免重复处理，但崩溃工作者的任务会隐藏长达 3 小时。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Delete each message as soon as it is received, and then start the conversion",
+      "一收到消息就删除，然后开始转换"
+     ],
+     [
+      "If the worker crashes, the job is gone for good.",
+      "如果工作者崩溃，任务就永久丢失。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Change to a FIFO queue, and leave the visibility timeout at 30 seconds",
+      "改用 FIFO 队列，并把 visibility timeout 保持在 30 秒"
+     ],
+     [
+      "FIFO queues also redeliver a message when the timeout ends before the job does.",
+      "如果超时先于任务结束，FIFO 队列同样会重新投递消息。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "decouple-q6",
+   "lesson": "decouple-2",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 1,
+   "q": [
+    "Which statement describes the difference between Amazon SNS and Amazon SQS?",
+    "哪句话描述了 Amazon SNS 与 Amazon SQS 的区别？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "SNS holds messages for up to 14 days; SQS delivers each message only once and at once",
+      "SNS 保存消息最长 14 天；SQS 立即且只投递一次"
+     ],
+     [
+      "It is the other way round: SQS is the one that keeps messages for up to 14 days.",
+      "正好相反：能保存消息最长 14 天的是 SQS。"
+     ]
+    ],
+    [
+     0,
+     [
+      "SNS works only between AWS accounts; SQS works only inside a single AWS account",
+      "SNS 只能用于 AWS 账户之间；SQS 只能用于单个账户内"
+     ],
+     [
+      "Both can be used within an account and, with a policy, across accounts.",
+      "两者都可在账户内使用，配置策略后也可跨账户。"
+     ]
+    ],
+    [
+     0,
+     [
+      "SNS keeps messages in strict order; SQS has no way to keep messages in order",
+      "SNS 保持严格顺序；SQS 无法保持消息顺序"
+     ],
+     [
+      "Both services offer FIFO types, and their standard types don't guarantee order.",
+      "两种服务都有 FIFO 类型，而它们的 standard 类型都不保证顺序。"
+     ]
+    ],
+    [
+     1,
+     [
+      "SNS pushes a copy to every subscriber; SQS holds a message until a consumer pulls it",
+      "SNS 把副本推送给每个订阅者；SQS 保存消息直到消费者拉取"
+     ],
+     [
+      "SNS is publish and subscribe, and SQS is a queue.",
+      "SNS 是发布/订阅，SQS 是队列。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "decouple-q7",
+   "lesson": "decouple-2",
+   "domain": "cost",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A topic carries orders from 20 countries. The German warehouse has a Lambda function that is called for every order and discards 95% of them. How can the company cut this waste with the least effort?",
+    "一个主题承载来自 20 个国家的订单。德国仓库的 Lambda 函数会因每个订单被调用，其中 95% 被丢弃。公司如何以最少工作量减少浪费？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Create a separate topic for each country and change the publisher",
+      "为每个国家创建单独的主题，并修改发布者的代码以便分别发送"
+     ],
+     [
+      "It works, but it means code changes and 20 topics to look after.",
+      "可行，但需要修改代码并维护 20 个主题。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Put an SQS queue in front of the function and process in batches",
+      "在函数前放 SQS 队列并批量处理"
+     ],
+     [
+      "Batches reduce the number of calls, but all the unwanted orders are still delivered and read.",
+      "批量能减少调用次数，但所有不需要的订单仍会被投递和读取。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Add a filter policy for Germany to the function's SNS subscription",
+      "为该函数的 SNS 订阅添加只允许德国的 filter policy"
+     ],
+     [
+      "SNS then calls the function only for German orders, with no code change.",
+      "SNS 就只会因德国订单调用函数，无需改代码。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Give the function less memory so that each discarded call costs less",
+      "减少函数内存，使每次丢弃的调用更便宜"
+     ],
+     [
+      "Every order still calls the function, so most of the waste remains.",
+      "每个订单仍会调用函数，大部分浪费依旧存在。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "decouple-q8",
+   "lesson": "decouple-2",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "When an image arrives in an S3 bucket, a thumbnail service and a text recognition service must both process it. Each works at its own speed. Which design is the simplest that does this reliably?",
+    "图片到达 S3 bucket 后，缩略图服务和文字识别服务都必须处理它，两者速度不同。哪种设计能可靠实现且最简单？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Copy each image to a second bucket so that each service has its own bucket",
+      "把每张图片复制到第二个 bucket，让每个服务有自己的 bucket"
+     ],
+     [
+      "It doubles the storage, and something still has to tell the services about new files.",
+      "存储翻倍，而且仍需要某种机制通知服务有新文件。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Send the S3 event to an SNS topic with two SQS queues, one for each service",
+      "把 S3 事件发送到 SNS topic，后接两个 SQS 队列，每个服务一个"
+     ],
+     [
+      "Each service gets its own stored copy of the event.",
+      "每个服务都有自己的事件副本并持久保存。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Send the S3 event to one SQS queue that both of the services read",
+      "把 S3 事件发送到两个服务共同读取的一个 SQS 队列"
+     ],
+     [
+      "The services would compete, and each image would reach only one of them.",
+      "两个服务会竞争，每张图片只会到其中一个。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Let both services list the bucket every minute and look for new images",
+      "让两个服务每分钟列出 bucket 并查找新图片"
+     ],
+     [
+      "Listing is slow and costly in a large bucket, and each service must remember what it has seen.",
+      "在大 bucket 中列出对象既慢又贵，每个服务还要记住看过什么。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "decouple-q9",
+   "lesson": "decouple-2",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "An SNS topic calls a partner system's subscriber over HTTPS. That system is sometimes down for a whole day, and messages are then lost. No message may be lost, and the topic must stay. Which steps solve this? (Choose two.)",
+    "一个 SNS topic 通过 HTTPS 调用合作伙伴系统的订阅者。该系统有时整天宕机，消息因此丢失。不能丢失任何消息，且必须保留该主题。哪些步骤能解决？（选择两项。）"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Add a filter policy to the HTTPS subscription so that fewer messages are sent",
+      "给 HTTPS 订阅添加 filter policy，减少发送的消息"
+     ],
+     [
+      "Filtering drops messages on purpose and doesn't store the rest.",
+      "过滤会有意丢弃消息，也不会保存其余的。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Change the topic to encrypted delivery with a customer managed KMS key",
+      "把主题改为使用客户管理的 KMS 密钥加密投递"
+     ],
+     [
+      "Encryption protects the content but doesn't help when the receiver is down.",
+      "加密保护内容，但接收方宕机时没有帮助。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Subscribe an SQS queue, with a policy that lets the topic send to it",
+      "让 SQS 队列订阅该主题，并设置允许该主题发送的 queue policy"
+     ],
+     [
+      "The queue stores the messages while the partner system is down, but it needs permission to receive them.",
+      "合作伙伴系统宕机时队列保存消息，但它需要允许接收的权限。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Read the queue and delete a message only after the partner accepts it",
+      "读取队列，只有伙伴接受后才删除消息"
+     ],
+     [
+      "Messages that can't be delivered stay in the queue and are tried again.",
+      "无法投递的消息留在队列中，之后再试。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add a second HTTPS subscription that points to the same partner address",
+      "再添加一个指向同一伙伴地址的 HTTPS 订阅"
+     ],
+     [
+      "Both subscriptions fail while the partner system is down.",
+      "伙伴系统宕机时两个订阅都会失败。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "decouple-q10",
+   "lesson": "decouple-3",
+   "domain": "cost",
+   "exam": 0,
+   "level": 1,
+   "q": [
+    "A small EC2 instance runs all day only to start a 2-minute cleanup function at 03:00 local time. What is the best replacement?",
+    "一台小型 EC2 实例整天运行，只为在当地时间 03:00 启动一个 2 分钟的清理函数。最好的替代方案是什么？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "An SQS queue with a delay that calls the Lambda function",
+      "用带延迟的 SQS 队列调用该 Lambda 函数"
+     ],
+     [
+      "An SQS delay is at most 15 minutes and doesn't repeat every day.",
+      "SQS 延迟最长 15 分钟，也不会每天重复。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A smaller EC2 instance that starts the same Lambda function",
+      "用更小的 EC2 实例启动同一个 Lambda 函数"
+     ],
+     [
+      "It is cheaper, but a server still runs all day for one short job.",
+      "更便宜，但仍有一台服务器整天只为一个短任务运行。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An SNS topic that sends a daily message to the Lambda function",
+      "用每天定时给 Lambda 函数发送一条消息的 SNS topic"
+     ],
+     [
+      "SNS has no timer; something would still have to publish the message.",
+      "SNS 没有定时器，仍需要某个东西发布消息。"
+     ]
+    ],
+    [
+     1,
+     [
+      "An EventBridge Scheduler schedule that calls the Lambda function",
+      "用 EventBridge Scheduler 计划调用该 Lambda 函数"
+     ],
+     [
+      "The schedule supports time zones, and there is no server to pay for.",
+      "计划支持时区，而且不需要为服务器付费。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "decouple-q11",
+   "lesson": "decouple-3",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "The operations team wants a Lambda function to run whenever any EC2 instance in the account enters the \"stopped\" state. Which solution needs the least work?",
+    "运维团队希望账户中任何 EC2 实例进入 “stopped” 状态时都运行一个 Lambda 函数。哪种方案工作量最小？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "A scheduled function that lists the state of all instances every minute",
+      "每分钟列出所有实例状态的定时函数"
+     ],
+     [
+      "It needs code to compare states and can miss a quick stop and start.",
+      "需要写代码比较状态，也可能漏掉快速的停止和启动。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A CloudWatch alarm on low CPU use for each of the instances",
+      "为每个实例的低 CPU 使用率设置 CloudWatch 告警"
+     ],
+     [
+      "Low CPU isn't the same as stopped, and every instance needs its own alarm.",
+      "CPU 低不等于已停止，而且每个实例都需要单独的告警。"
+     ]
+    ],
+    [
+     1,
+     [
+      "An EventBridge rule for EC2 state changes with the function as its target",
+      "针对 EC2 状态变化的 EventBridge rule，以该函数为目标"
+     ],
+     [
+      "EC2 sends these events to EventBridge by itself, so only a rule is needed.",
+      "EC2 会自动把这些事件发送到 EventBridge，只需一条规则。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A script on every instance that calls the function during shutdown",
+      "在每个实例上放一个关机时调用函数的脚本"
+     ],
+     [
+      "The script must be installed everywhere and doesn't run if the instance fails suddenly.",
+      "脚本要在每台机器安装，实例突然故障时也不会运行。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "decouple-q12",
+   "lesson": "decouple-3",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A claims process has six steps with branches, retries and a cleanup step when something fails. It now lives in one large Lambda function, and after a failure nobody can tell which step was reached. Which service should replace the coordination code?",
+    "一个理赔流程有六个步骤，带分支、重试，失败时有清理步骤。它现在写在一个大的 Lambda 函数里，失败后没人知道走到哪一步。哪个服务应取代这些协调代码？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "AWS X-Ray",
+      "AWS X-Ray"
+     ],
+     [
+      "X-Ray shows what happened; it can't run or retry the steps.",
+      "X-Ray 显示发生了什么，但不能运行或重试步骤。"
+     ]
+    ],
+    [
+     1,
+     [
+      "AWS Step Functions",
+      "AWS Step Functions"
+     ],
+     [
+      "It keeps the state of each run, retries steps, branches and shows where a run failed.",
+      "它保存每次运行的状态，重试步骤、处理分支，并显示失败的位置。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon SNS FIFO topics",
+      "Amazon SNS FIFO topic"
+     ],
+     [
+      "SNS delivers messages but doesn't know the order or state of steps.",
+      "SNS 负责投递消息，但不知道步骤的顺序或状态。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon SQS FIFO queues",
+      "Amazon SQS FIFO 队列"
+     ],
+     [
+      "Queues between steps would work, but tracking, branching and cleanup stay in your code.",
+      "步骤之间用队列可以工作，但跟踪、分支和清理仍要自己写代码。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "decouple-q13",
+   "lesson": "decouple-3",
+   "domain": "cost",
+   "exam": 0,
+   "level": 3,
+   "q": [
+    "Sensors trigger 80 million short workflows per day. Each takes about 10 seconds, has 12 steps and can safely run twice. Which option is the most cost-effective?",
+    "传感器每天触发 8,000 万个短工作流。每个约 10 秒，12 个步骤，重复运行也安全。哪种方案最具成本效益？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Step Functions Express workflows",
+      "Step Functions Express 工作流"
+     ],
+     [
+      "Express bills by runs and duration, which suits huge numbers of short, repeatable runs.",
+      "Express 按运行次数和时长计费，适合大量短小、可重复的运行。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Step Functions Standard workflows",
+      "Step Functions Standard 工作流"
+     ],
+     [
+      "Standard bills every step, so 12 steps times 80 million runs is far more expensive.",
+      "Standard 按每个步骤计费，12 步乘 8,000 万次运行会贵得多。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An EC2 instance that runs a workflow engine all day",
+      "一台整天运行工作流引擎的 EC2 实例"
+     ],
+     [
+      "One server is a single point of failure and has to be sized and maintained for the peak.",
+      "一台服务器是单点故障，还要按峰值配置和维护。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A Lambda function that waits for each step in turn",
+      "依次等待每个步骤的 Lambda 函数"
+     ],
+     [
+      "The company pays for waiting time and has to write its own retries and tracking.",
+      "公司要为等待时间付费，还要自己写重试和跟踪。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "decouple-q14",
+   "lesson": "decouple-4",
+   "domain": "cost",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A service sends 200 independent jobs per minute to workers. Each job is done once by any worker and is then no longer needed. Nobody needs replay. Which service is the simplest and cheapest fit?",
+    "一个服务每分钟向工作者发送 200 个独立任务。每个任务由任意工作者完成一次后就不再需要。没有人需要重放。哪个服务最简单、最便宜？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Amazon Kinesis Data Streams",
+      "Amazon Kinesis Data Streams"
+     ],
+     [
+      "A stream keeps records for replay and several readers, which isn't needed here.",
+      "流保留记录以供重放和多个读者，这里不需要。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon MSK",
+      "Amazon MSK"
+     ],
+     [
+      "Kafka brokers cost money all day and are far more than 200 jobs per minute need.",
+      "Kafka broker 全天计费，远超每分钟 200 个任务的需要。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon Data Firehose",
+      "Amazon Data Firehose"
+     ],
+     [
+      "Firehose delivers data to storage; it doesn't hand jobs to workers.",
+      "Firehose 把数据投递到存储，不会把任务分发给工作者。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Amazon SQS",
+      "Amazon SQS"
+     ],
+     [
+      "A queue hands out each job, removes it when done and bills per request.",
+      "队列分发每个任务，完成后移除，并按请求计费。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "decouple-q15",
+   "lesson": "decouple-4",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A company runs Apache Kafka on its own servers. It wants AWS to run the Kafka clusters, and its producers and consumers should keep working with almost no change. Which service should it use?",
+    "一家公司在自己的服务器上运行 Apache Kafka。它希望由 AWS 运行 Kafka 集群，且生产者和消费者几乎不改动就能继续工作。应使用哪个服务？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Amazon MQ",
+      "Amazon MQ"
+     ],
+     [
+      "It runs ActiveMQ and RabbitMQ, not Kafka.",
+      "它运行 ActiveMQ 和 RabbitMQ，而不是 Kafka。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon SQS",
+      "Amazon SQS"
+     ],
+     [
+      "SQS has its own API and doesn't speak the Kafka protocol.",
+      "SQS 有自己的 API，不支持 Kafka 协议。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Amazon MSK",
+      "Amazon MSK"
+     ],
+     [
+      "It is managed Apache Kafka, so existing clients and tools still work.",
+      "它是托管的 Apache Kafka，现有客户端和工具仍可使用。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon Kinesis Data Streams",
+      "Amazon Kinesis Data Streams"
+     ],
+     [
+      "It solves similar problems, but its interface is different, so the clients would need changes.",
+      "它解决类似问题，但接口不同，客户端需要修改。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "decouple-q16",
+   "lesson": "decouple-4",
+   "domain": "performance",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "Application logs must arrive in Amazon OpenSearch Service within a minute or two, with a copy in S3. The team doesn't want to write or operate a consumer. Which service should it use?",
+    "应用日志必须在一两分钟内到达 Amazon OpenSearch Service，并在 S3 保留副本。团队不想编写或运维消费者。应使用哪个服务？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "AWS DataSync",
+      "AWS DataSync"
+     ],
+     [
+      "DataSync moves files between storage systems and doesn't write into OpenSearch Service.",
+      "DataSync 在存储系统之间传输文件，不会写入 OpenSearch Service。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Amazon Data Firehose",
+      "Amazon Data Firehose"
+     ],
+     [
+      "It delivers to OpenSearch Service, can back up all records to S3, and needs no consumer code.",
+      "它投递到 OpenSearch Service，可把所有记录备份到 S3，且不需要消费者代码。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon Kinesis Data Streams",
+      "Amazon Kinesis Data Streams"
+     ],
+     [
+      "A stream only stores the records; the team would still need a consumer to deliver them.",
+      "流只保存记录，团队仍需要消费者来投递。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon SQS with a worker",
+      "带工作者的 Amazon SQS"
+     ],
+     [
+      "The team would have to write and run the worker that sends logs to both places.",
+      "团队必须编写并运行把日志发到两处的工作者。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "decouple-q17",
+   "lesson": "decouple-4",
+   "domain": "performance",
+   "exam": 0,
+   "level": 3,
+   "q": [
+    "A provisioned Kinesis data stream has 20 shards. The partition key is the country, and 80% of the records come from one country. Writes to one shard are throttled while the others are nearly idle. What is the best fix?",
+    "一个 provisioned Kinesis 数据流有 20 个 shard。Partition key 是国家，80% 的记录来自一个国家。一个 shard 的写入被限流，其他几乎闲置。最好的解决方法是什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Use a partition key with many different values, such as the device ID",
+      "使用取值很多的 partition key，例如设备 ID"
+     ],
+     [
+      "Records are then spread evenly over the shards that already exist.",
+      "记录会均匀分布到已有的 shard。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Double the number of shards in the stream, and keep the same partition key",
+      "把流的 shard 数量翻倍，保持相同的 partition key"
+     ],
+     [
+      "All records of one country still go to a single shard, however many there are.",
+      "无论有多少 shard，同一国家的所有记录仍会去同一个 shard。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Turn on enhanced fan-out for the consumers of the stream",
+      "为该流的消费者启用 enhanced fan-out"
+     ],
+     [
+      "Enhanced fan-out adds read throughput, but here the writes are throttled.",
+      "Enhanced fan-out 增加读取吞吐量，但这里被限流的是写入。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Extend the retention period of the stream to 7 days",
+      "把该流的保留期延长到 7 天"
+     ],
+     [
+      "Keeping records longer doesn't change how writes are spread.",
+      "保留更久不会改变写入的分布。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "decouple-q18",
+   "lesson": "decouple-5",
+   "domain": "performance",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A company sells access to its REST API. Each partner has paid for a different number of requests, and one partner's traffic must not affect the others. Which API Gateway features are needed? (Choose two.)",
+    "一家公司出售其 REST API 的访问权。每个合作伙伴购买的请求数不同，一个伙伴的流量不能影响其他伙伴。需要哪些 API Gateway 功能？（选择两项。）"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "A canary release for each partner",
+      "每个伙伴一个 canary release"
+     ],
+     [
+      "A canary sends part of the traffic to a new version; it doesn't limit callers.",
+      "Canary 把部分流量送到新版本，不会限制调用者。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A response cache for each stage",
+      "每个 stage 一个响应缓存"
+     ],
+     [
+      "A cache reduces work for the backend but doesn't give partners separate limits.",
+      "缓存减轻后端负担，但不会给伙伴各自的限额。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A VPC link to the backend of each partner",
+      "到后端的 VPC link"
+     ],
+     [
+      "A VPC link connects the API to private resources, not to limits per caller.",
+      "VPC link 把 API 连接到私有资源，与每个调用者的限额无关。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Usage plans with rates and quotas",
+      "带速率限制和配额的 usage plan"
+     ],
+     [
+      "A usage plan sets how fast and how much a group of callers may use the API.",
+      "Usage plan 规定一组调用者能以多快、用多少次 API。"
+     ]
+    ],
+    [
+     1,
+     [
+      "An API key for each partner",
+      "每个伙伴一个 API key"
+     ],
+     [
+      "The key tells API Gateway which partner is calling, so the right plan applies.",
+      "该 key 告诉 API Gateway 是哪个伙伴在调用，从而应用正确的计划。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "decouple-q19",
+   "lesson": "decouple-5",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "Users of a mobile app sign in with an Amazon Cognito user pool. A REST API in API Gateway must accept only signed-in users, and the team doesn't want to write code to check tokens. What should be used?",
+    "移动应用的用户通过 Amazon Cognito user pool 登录。API Gateway 中的 REST API 必须只接受已登录用户，且团队不想编写检查令牌的代码。应使用什么？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "An API key for every signed-in user",
+      "每个已登录用户一个单独的 API key"
+     ],
+     [
+      "An API key identifies a caller for limits and doesn't prove that a user is signed in.",
+      "API key 用于识别调用者以便限流，不能证明用户已登录。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A resource policy for the API",
+      "API 的 resource policy"
+     ],
+     [
+      "A resource policy allows accounts, networks or addresses, not single app users.",
+      "Resource policy 允许账户、网络或地址，而不是单个应用用户。"
+     ]
+    ],
+    [
+     1,
+     [
+      "A Cognito user pool authorizer",
+      "Cognito user pool authorizer"
+     ],
+     [
+      "API Gateway checks the user pool's token itself, before the backend is called.",
+      "API Gateway 会在调用后端之前自行检查 user pool 的令牌。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A Lambda authorizer",
+      "Lambda authorizer"
+     ],
+     [
+      "It could check the token, but the team would have to write the code.",
+      "它可以检查令牌，但团队必须编写代码。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "decouple-q20",
+   "lesson": "decouple-5",
+   "domain": "performance",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A mobile app shows a profile page that needs data from DynamoDB, a relational database and an HTTP service. The team wants one call that returns only the fields it needs, and live updates when data changes. Which service fits best?",
+    "移动应用的个人资料页需要来自 DynamoDB、关系数据库和 HTTP 服务的数据。团队希望一次调用只返回所需字段，并在数据变化时实时更新。哪个服务最合适？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Amazon EventBridge",
+      "Amazon EventBridge"
+     ],
+     [
+      "It routes events between services and can't answer a query for fields.",
+      "它在服务之间路由事件，不能回答对字段的查询。"
+     ]
+    ],
+    [
+     1,
+     [
+      "AWS AppSync",
+      "AWS AppSync"
+     ],
+     [
+      "Its GraphQL API combines several sources in one request and pushes updates to clients.",
+      "它的 GraphQL API 在一次请求中合并多个数据源，并向客户端推送更新。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon API Gateway HTTP API",
+      "Amazon API Gateway HTTP API"
+     ],
+     [
+      "It passes requests on, but combining sources and pushing updates would need custom code.",
+      "它只转发请求，合并数据源和推送更新需要自定义代码。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon MQ",
+      "Amazon MQ"
+     ],
+     [
+      "A message broker connects applications; it isn't a data API for a mobile page.",
+      "消息代理用于连接应用，不是移动页面的数据 API。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "decouple-q21",
+   "lesson": "decouple-1",
+   "domain": "resilient",
+   "exam": 1,
+   "level": 2,
+   "q": [
+    "A concert ticket website writes each purchase directly to a payment system in the company's data centre. The payment system handles 50 purchases per second and is taken offline for maintenance for up to 2 hours at night. Purchases must be accepted at any time, and none may be lost. Customers accept a delayed confirmation. Which solution meets these requirements?",
+    "一家音乐会售票网站把每笔购买直接写入公司数据中心的支付系统。该系统每秒处理 50 笔，夜间最多下线维护 2 小时。任何时候都必须接受购买，且一笔都不能丢失。客户可以接受延迟确认。哪种方案满足要求？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Write purchases to an Amazon SQS queue, and let workers pass them on at a rate the system can handle",
+      "把购买写入 Amazon SQS 队列，由工作者按支付系统能承受的速率转交"
+     ],
+     [
+      "The queue keeps purchases for days if necessary, so peaks and maintenance only cause a delay.",
+      "队列必要时可保存数天，因此高峰和维护只会造成延迟。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Write purchases to an Amazon SNS topic, and subscribe the HTTPS address of the payment system to the topic",
+      "把购买写入 Amazon SNS topic，并让支付系统的 HTTPS 地址订阅该主题"
+     ],
+     [
+      "SNS pushes at the rate of arrival and gives up after its retries, so purchases can be lost.",
+      "SNS 按到达速率推送，重试后会放弃，因此可能丢失购买。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add more web servers with Auto Scaling, and let them retry the payment system until it answers",
+      "用 Auto Scaling 增加 Web 服务器，让它们重试直到支付系统响应"
+     ],
+     [
+      "Retries keep purchases in server memory and add load to a system that is already full.",
+      "重试会把购买留在服务器内存中，并给已饱和的系统增加负载。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Put Amazon API Gateway in front of the payment system, and throttle requests to 50 per second",
+      "在支付系统前放 Amazon API Gateway，并把请求限制为每秒 50 个"
+     ],
+     [
+      "Throttling protects the system by rejecting purchases instead of storing them.",
+      "限流通过拒绝购买来保护系统，而不是保存它们。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "decouple-q22",
+   "lesson": "decouple-1",
+   "domain": "resilient",
+   "exam": 1,
+   "level": 3,
+   "q": [
+    "A company creates PDF invoices with EC2 workers that read an SQS standard queue with the default settings. Large invoices take up to 4 minutes to create. Customers with large invoices sometimes receive two or three identical emails. The producer sends each invoice request only once. What should the architect do to fix the cause?",
+    "一家公司用 EC2 工作者创建 PDF 发票，工作者读取使用默认设置的 SQS standard 队列。大发票需要最多 4 分钟。拥有大发票的客户有时会收到两三封相同的邮件。生产者对每个发票请求只发送一次。架构师应怎样解决根本原因？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Replace the queue with a FIFO queue that removes duplicates",
+      "用能去重的 FIFO 队列替换该队列"
+     ],
+     [
+      "FIFO removes repeated sends, but a message is still redelivered when its timeout ends too early.",
+      "FIFO 去除重复发送，但超时过早结束时消息仍会重新投递。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Raise the receive wait time of the queue to 20 seconds",
+      "把队列的接收等待时间提高到 20 秒"
+     ],
+     [
+      "Long polling reduces empty responses and has no effect on redelivery.",
+      "长轮询减少空响应，对重新投递没有影响。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add a dead-letter queue with a maximum receive count of one",
+      "添加最大接收次数为 1 的 dead-letter queue"
+     ],
+     [
+      "Large invoices would be moved aside after one timeout while a worker is still on them.",
+      "大发票会在一次超时后被移走，而工作者仍在处理。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Raise the visibility timeout of the queue to 6 minutes",
+      "把队列的 visibility timeout 提高到 6 分钟"
+     ],
+     [
+      "The default of 30 seconds ends during the work, so other workers receive the same message.",
+      "默认 30 秒在工作期间就结束，其他工作者会收到同一条消息。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "decouple-q23",
+   "lesson": "decouple-2",
+   "domain": "resilient",
+   "exam": 1,
+   "level": 2,
+   "q": [
+    "A property website publishes an event whenever a flat is listed. A search index, a price estimate service and an email service must each process every event. The email service is slow and sometimes fails, and its problems must not delay the others or lose events. More services will be added next year without changes to the publisher. Which design meets these requirements?",
+    "一个房产网站每发布一套公寓就发布一个事件。搜索索引、估价服务和邮件服务都必须处理每个事件。邮件服务较慢且有时失败，其问题不能延误其他服务或丢失事件。明年还会增加更多服务，且不更改发布者。哪种设计满足要求？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Publish to an SNS topic, and subscribe the HTTPS address of each service",
+      "发布到 SNS topic，并让每个服务的 HTTPS 地址订阅"
+     ],
+     [
+      "Events for a service that is down for long are dropped after the retries end.",
+      "服务长时间宕机时，重试结束后事件会被丢弃。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Publish to three SQS queues, and send each event to every queue from the website",
+      "发布到三个 SQS 队列，由网站把每个事件发给每个队列"
+     ],
+     [
+      "The publisher would have to change for every new service.",
+      "每增加一个服务，发布者都必须更改。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Publish to an SNS topic, and subscribe a separate SQS queue for each service",
+      "发布到 SNS topic，并让每个服务有一个单独的 SQS 队列订阅"
+     ],
+     [
+      "Each service has its own stored copy, and new services only add a subscription.",
+      "每个服务有自己保存的副本，新服务只需增加一个订阅。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Publish to one SQS queue, and let all the services read messages from it",
+      "发布到一个 SQS 队列，让所有服务从中读取消息"
+     ],
+     [
+      "Each message would reach only one of the services.",
+      "每条消息只会到达其中一个服务。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "decouple-q24",
+   "lesson": "decouple-4",
+   "domain": "performance",
+   "exam": 1,
+   "level": 2,
+   "q": [
+    "A video game sends 100,000 player actions per second. A cheating detector must see each action within about a second, in order for each player. A second team analyses the same actions independently, and sometimes reads the last three days again after it improves its model. Which service should store the actions?",
+    "一款电子游戏每秒发送 100,000 个玩家动作。作弊检测器必须在约一秒内看到每个动作，且同一玩家的动作要有序。另一个团队独立分析同样的动作，改进模型后有时会重新读取最近三天的数据。应该用哪个服务存储这些动作？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Amazon SNS standard topic with one Lambda function for each of the teams",
+      "Amazon SNS standard topic，每个团队一个 Lambda 函数"
+     ],
+     [
+      "A standard topic doesn't guarantee order, and past messages can't be read again.",
+      "Standard topic 不保证顺序，过去的消息也无法再次读取。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Amazon Kinesis Data Streams with the player ID as the partition key",
+      "以玩家 ID 为 partition key 的 Amazon Kinesis Data Streams"
+     ],
+     [
+      "Independent consumers can read and replay the records, and each player's order is kept.",
+      "独立的消费者可以读取和重放记录，每个玩家的顺序得以保持。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon SQS FIFO queue with the player ID as the message group ID",
+      "以玩家 ID 为 message group ID 的 Amazon SQS FIFO 队列"
+     ],
+     [
+      "A message is deleted after it is processed, so a second team can't read or replay it.",
+      "消息处理后就被删除，第二个团队无法读取或重放。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon Data Firehose with delivery to an Amazon S3 bucket for both teams",
+      "Amazon Data Firehose，投递到供两个团队使用的 Amazon S3 bucket"
+     ],
+     [
+      "Firehose delivers files in batches, so the detector wouldn't get ordered records in time.",
+      "Firehose 按批次投递文件，检测器无法及时得到有序记录。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "decouple-q25",
+   "lesson": "decouple-1",
+   "domain": "performance",
+   "exam": 1,
+   "level": 3,
+   "q": [
+    "EC2 workers in an Auto Scaling group read jobs from an SQS queue and call a slow external service. The group scales on average CPU use. During busy hours jobs wait for up to 40 minutes, yet CPU use stays near 15%, so no workers are added. Each job takes about 10 seconds, and jobs should wait no longer than 5 minutes. Which scaling method is the BEST?",
+    "Auto Scaling group 中的 EC2 工作者从 SQS 队列读取任务，并调用一个缓慢的外部服务。该组按平均 CPU 使用率扩缩。繁忙时段任务等待长达 40 分钟，但 CPU 使用率始终约 15%，因此没有增加工作者。每个任务约需 10 秒，等待不应超过 5 分钟。哪种扩缩方式最好？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Target tracking on waiting messages divided by running instances",
+      "对“等待消息数除以运行实例数”做 target tracking"
+     ],
+     [
+      "This backlog per instance reflects waiting time directly; a target of about 30 keeps it under 5 minutes.",
+      "每实例积压量直接反映等待时间，目标值约 30 就能保持在 5 分钟以内。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Target tracking on average CPU use with the target value lowered to 10 percent",
+      "对平均 CPU 使用率做 target tracking，目标值降到 10%"
+     ],
+     [
+      "CPU isn't tied to the queue, so workers would be added or removed for the wrong reasons.",
+      "CPU 与队列没有关联，增减工作者的理由会是错的。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Target tracking on the average network traffic that each of the instances receives",
+      "对每个实例接收的平均网络流量做 target tracking"
+     ],
+     [
+      "Workers that wait for an external service move little data, however long the queue is.",
+      "工作者在等待外部服务，无论队列多长，数据传输都很少。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A scheduled action that doubles the number of instances at the start of business hours",
+      "在营业时间开始时把实例数量翻倍的定时操作"
+     ],
+     [
+      "It ignores the actual queue, so it adds too few workers on some days and too many on others.",
+      "它不看实际队列，有些日子加得太少，有些又太多。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "decouple-q26",
+   "lesson": "decouple-4",
+   "domain": "cost",
+   "exam": 1,
+   "level": 2,
+   "q": [
+    "A company collects 2 TB of JSON events per day from its website. Analysts query the events in Amazon S3 with Amazon Athena and are charged for the data that each query scans. A delay of 10 minutes is fine. The company wants low query costs and no servers or custom code to maintain. Which solution is the MOST cost-effective?",
+    "一家公司每天从网站收集 2 TB JSON 事件。分析人员用 Amazon Athena 查询 Amazon S3 中的事件，按每次查询扫描的数据量付费。延迟 10 分钟没问题。公司希望查询成本低，且没有需要维护的服务器或自定义代码。哪种方案最具成本效益？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Send the events to Amazon Data Firehose, and deliver them to S3 as uncompressed JSON",
+      "把事件发送到 Amazon Data Firehose，并以未压缩 JSON 投递到 S3"
+     ],
+     [
+      "Delivery is simple, but every query must scan the full, large JSON files.",
+      "投递简单，但每次查询都要扫描完整的大型 JSON 文件。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Send the events to Kinesis Data Streams, and write Parquet files with a program on EC2",
+      "把事件发送到 Kinesis Data Streams，并用 EC2 上的程序写 Parquet 文件"
+     ],
+     [
+      "It lowers query costs but adds a stream, servers and code to maintain.",
+      "查询成本降低了，但增加了需要维护的流、服务器和代码。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Send the events to Amazon MSK, and copy the topics to S3 with a connector as JSON",
+      "把事件发送到 Amazon MSK，并用连接器把 topic 以 JSON 复制到 S3"
+     ],
+     [
+      "Kafka brokers add constant cost, and queries still scan full JSON data.",
+      "Kafka broker 带来持续成本，而查询仍要扫描完整的 JSON 数据。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Send the events to Amazon Data Firehose, and deliver them to S3 as Parquet",
+      "把事件发送到 Amazon Data Firehose，转换为 Parquet 并投递到 S3"
+     ],
+     [
+      "Firehose converts without code, and Athena scans far less data in a column format.",
+      "Firehose 无需代码即可转换，而 Athena 读取列式格式时扫描的数据少得多。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "decouple-q27",
+   "lesson": "decouple-1",
+   "domain": "resilient",
+   "exam": 2,
+   "level": 2,
+   "q": [
+    "A digital bank processes transactions through a queue. Transactions of the same account must be applied exactly in the order in which they were sent, and a transaction that is accidentally sent twice within a minute must be applied once. Thousands of accounts are active at the same time and shouldn't wait for each other. Which solution meets these requirements?",
+    "一家数字银行通过队列处理交易。同一账户的交易必须完全按发送顺序执行，一分钟内被误发两次的交易只能执行一次。数千个账户同时活跃，不应互相等待。哪种方案满足要求？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "An SQS standard queue with the account number in the message body and a visibility timeout of one minute",
+      "SQS standard 队列，消息正文带账号，visibility timeout 为一分钟"
+     ],
+     [
+      "Standard queues don't guarantee order and don't remove duplicate sends.",
+      "Standard 队列不保证顺序，也不去除重复发送。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An SNS standard topic with one subscription per account and a filter policy on the account number",
+      "SNS standard topic，每个账户一个订阅，并按账号设置 filter policy"
+     ],
+     [
+      "Standard topics guarantee neither order nor deduplication, and thousands of subscriptions are hard to run.",
+      "Standard topic 既不保证顺序也不去重，数千个订阅也难以管理。"
+     ]
+    ],
+    [
+     1,
+     [
+      "An SQS FIFO queue with the account number as the message group ID and a deduplication ID for each transaction",
+      "SQS FIFO 队列，以账号为 message group ID，每笔交易有 deduplication ID"
+     ],
+     [
+      "Groups keep each account in order and run in parallel, and repeated IDs within 5 minutes are dropped.",
+      "组保证每个账户有序并可并行，5 分钟内重复的 ID 会被丢弃。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An SQS FIFO queue with the same message group ID for all accounts and a deduplication ID for each transaction",
+      "SQS FIFO 队列，所有账户使用同一个 message group ID，每笔交易有 deduplication ID"
+     ],
+     [
+      "Everything is in one group, so all accounts wait in a single line.",
+      "所有交易都在一个组里，所有账户排成一队等待。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "decouple-q28",
+   "lesson": "decouple-3",
+   "domain": "resilient",
+   "exam": 2,
+   "level": 2,
+   "q": [
+    "A car rental company automates refunds. The process checks the contract, calculates the amount, and waits for an employee's approval, which can take 3 days. It then pays the customer. Each payment must be made only once, failed steps must be retried, and staff must be able to see the state of every refund. The company wants to avoid servers. Which solution should the architect choose?",
+    "一家租车公司要将退款自动化。流程检查合同、计算金额，并等待员工批准（可能需要 3 天），然后付款给客户。每笔付款只能执行一次，失败的步骤必须重试，员工要能看到每笔退款的状态。公司希望不使用服务器。架构师应选择哪种方案？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "An SQS standard queue for each step, with the approval stored in the last message",
+      "每个步骤一个 SQS standard 队列，批准信息存在最后一条消息中"
+     ],
+     [
+      "Queues don't show the overall state, and a standard queue can deliver a payment twice.",
+      "队列不显示整体状态，而且 standard 队列可能把付款投递两次。"
+     ]
+    ],
+    [
+     1,
+     [
+      "A Step Functions Standard workflow that pauses for the approval with a task token",
+      "用 task token 等待批准的 Step Functions Standard 工作流"
+     ],
+     [
+      "Standard workflows can wait up to a year, run steps exactly once by default and show each run's state.",
+      "Standard 工作流可等待最长一年，步骤默认恰好执行一次，并显示每次运行的状态。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A Step Functions Express workflow that pauses for the approval with a wait step",
+      "带等待步骤暂停等待批准的 Step Functions Express 工作流"
+     ],
+     [
+      "Express runs end after 5 minutes at most and may run more than once.",
+      "Express 最长 5 分钟就结束，而且可能运行多次。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A Lambda function that checks every few seconds whether the approval has been given",
+      "每隔几秒检查是否已批准的 Lambda 函数"
+     ],
+     [
+      "A single function run can't last 3 days, and the company would pay for all the waiting time.",
+      "一次函数运行不能持续 3 天，公司还要为全部等待时间付费。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "decouple-q29",
+   "lesson": "decouple-5",
+   "domain": "resilient",
+   "exam": 2,
+   "level": 2,
+   "q": [
+    "An airline is moving a Java application from its data centre to AWS. The application exchanges messages through ActiveMQ by using the JMS interface. The deadline is short, so the code must not be changed. The message broker must keep working when an Availability Zone fails, and the airline doesn't want to manage broker servers. Which solution meets these requirements?",
+    "一家航空公司正把一个 Java 应用从数据中心迁到 AWS。应用通过 ActiveMQ 使用 JMS 接口交换消息。时间紧迫，不能更改代码。消息代理必须在一个 Availability Zone 故障时继续工作，且航空公司不想管理代理服务器。哪种方案满足要求？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Amazon MQ for ActiveMQ with an active/standby deployment in two Availability Zones",
+      "Amazon MQ for ActiveMQ，跨 Availability Zone 做 active/standby 部署"
+     ],
+     [
+      "The application keeps its protocol, AWS runs the brokers, and the standby takes over on failure.",
+      "应用保留原有协议，由 AWS 运行代理，故障时由备用接管。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon SQS and Amazon SNS with the queue and topic names of the old broker",
+      "Amazon SQS 和 Amazon SNS，使用旧代理的队列和主题名称"
+     ],
+     [
+      "Both are highly available, but the application would have to be changed to use them.",
+      "两者都高可用，但应用必须修改才能使用。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon MQ for ActiveMQ with a single-instance broker and a daily backup of its settings",
+      "Amazon MQ for ActiveMQ，使用单实例代理并每日备份设置"
+     ],
+     [
+      "A single broker lives in one AZ, so messaging stops when that AZ fails.",
+      "单个代理只在一个 AZ，该 AZ 故障时消息就会中断。"
+     ]
+    ],
+    [
+     0,
+     [
+      "ActiveMQ on two EC2 instances in different Availability Zones with shared storage",
+      "在不同 Availability Zone 的两个 EC2 实例上运行 ActiveMQ，并使用共享存储"
+     ],
+     [
+      "The code stays the same, but the airline has to install, patch and fail over the brokers itself.",
+      "代码不变，但航空公司要自己安装、打补丁并处理故障转移。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "decouple-q30",
+   "lesson": "decouple-5",
+   "domain": "performance",
+   "exam": 2,
+   "level": 2,
+   "q": [
+    "A weather service offers a REST API through Amazon API Gateway with a Lambda function and a database behind it. During storms the same forecasts for the same cities are requested thousands of times per minute, and response times rise. Forecasts change every 10 minutes. Which change improves response times the MOST with the least effort?",
+    "一个天气服务通过 Amazon API Gateway 提供 REST API，后面是 Lambda 函数和数据库。暴风雨期间，同样城市的同样预报每分钟被请求数千次，响应时间上升。预报每 10 分钟更新一次。哪项更改能以最少工作量最大程度改善响应时间？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Set a lower throttling limit for the stage so that the database is protected",
+      "为该 stage 设置更低的限流上限，以保护数据库"
+     ],
+     [
+      "Throttling rejects users with errors instead of giving them faster answers.",
+      "限流会以错误拒绝用户，而不是更快给出响应。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Change the REST API to a WebSocket API so that connections stay open",
+      "把 REST API 改为 WebSocket API，让连接保持打开"
+     ],
+     [
+      "It needs changes to every client, and each request still goes to the backend.",
+      "需要修改每个客户端，且每个请求仍会到达后端。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add a queue in front of the function so that requests are handled one after another",
+      "在函数前加队列，让请求依次处理"
+     ],
+     [
+      "Waiting in a queue makes answers to users slower, not faster.",
+      "在队列中等待会让响应更慢，而不是更快。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Turn on API caching for the stage with a time to live of a few minutes",
+      "为该 stage 启用 API caching，TTL 设为几分钟"
+     ],
+     [
+      "Repeated requests are answered from the cache and never reach Lambda or the database.",
+      "重复请求直接由缓存回答，不会到达 Lambda 或数据库。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "decouple-q31",
+   "lesson": "decouple-4",
+   "domain": "performance",
+   "exam": 2,
+   "level": 3,
+   "q": [
+    "Seven applications read the same Kinesis data stream. Each uses the standard way of reading. Since the last two were added, all of them receive read throughput errors and fall behind by several seconds. Writes to the stream are well below the limit. Every application needs new records in well under a second. Which change solves the problem?",
+    "七个应用读取同一个 Kinesis 数据流，都使用标准读取方式。自从增加最后两个后，所有应用都出现读取吞吐量错误并落后数秒。流的写入远低于上限。每个应用都需要在远小于一秒的时间内得到新记录。哪项更改能解决问题？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Use a random partition key for all the records in the stream",
+      "对流中所有记录使用随机 partition key"
+     ],
+     [
+      "Writes aren't the problem, and all readers would still share each shard's limit.",
+      "写入不是问题，所有读者仍共享每个 shard 的上限。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Put Amazon Data Firehose between the stream and the applications",
+      "在流与应用之间放 Amazon Data Firehose"
+     ],
+     [
+      "Firehose delivers batches to storage services, which is slower than a direct read.",
+      "Firehose 按批次投递到存储服务，比直接读取更慢。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Register the applications as enhanced fan-out consumers",
+      "把这些应用注册为 enhanced fan-out 消费者"
+     ],
+     [
+      "Each one then has its own read throughput for every shard, and records are pushed to it quickly.",
+      "这样每个应用在每个 shard 上有自己的读取吞吐量，记录会被快速推送给它。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Extend the retention period of the stream to seven days",
+      "把该流的保留期延长到七天"
+     ],
+     [
+      "Slow readers would have more time, but the shared read limit stays the same.",
+      "慢读者有更多时间，但共享的读取上限不变。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "decouple-q32",
+   "lesson": "decouple-1",
+   "domain": "cost",
+   "exam": 2,
+   "level": 2,
+   "q": [
+    "A company runs 50 small worker programs that check an SQS queue in a tight loop, all day and night. Messages arrive only now and then, in groups. The bill shows hundreds of millions of SQS requests per month, and most of the receive calls return nothing. Workers handle and delete messages one at a time. Which changes reduce the SQS cost without losing messages? (Choose two.)",
+    "一家公司运行 50 个小型工作者程序，昼夜不停地循环检查 SQS 队列。消息只是偶尔成批到达。账单显示每月有数亿次 SQS 请求，大多数接收调用什么都没返回。工作者逐条处理并删除消息。哪些更改能降低 SQS 成本且不丢失消息？（选择两项。）"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Receive and delete messages in groups of 10",
+      "以 10 条为一组接收和删除消息"
+     ],
+     [
+      "One request then handles a whole group of messages instead of one.",
+      "这样一次请求可以处理一组消息，而不是一条。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Set the visibility timeout to 0 seconds",
+      "把 visibility timeout 设为 0 秒"
+     ],
+     [
+      "Messages would never be hidden, so several workers would handle the same one.",
+      "消息不会被隐藏，多个工作者会处理同一条。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Set the message retention period to 60 seconds",
+      "把消息保留期设为 60 秒"
+     ],
+     [
+      "It doesn't reduce requests, and messages that aren't handled within a minute would be lost.",
+      "这不会减少请求，而且一分钟内没有处理的消息会丢失。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Change the queue from standard to FIFO",
+      "把队列从 standard 改为 FIFO"
+     ],
+     [
+      "FIFO requests cost more, and the empty calls would continue.",
+      "FIFO 请求更贵，而且空调用仍会继续。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Set the receive wait time to 20 seconds",
+      "把接收等待时间设为 20 秒"
+     ],
+     [
+      "With long polling a call waits for messages, so there are far fewer empty calls.",
+      "使用长轮询时，一次调用会等待消息，空调用会大大减少。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "decouple-q33",
+   "lesson": "decouple-1",
+   "domain": "resilient",
+   "exam": 3,
+   "level": 3,
+   "q": [
+    "A hotel group sends room updates through an SQS FIFO queue. The message group ID is the hotel. When one update has invalid data, workers fail on it repeatedly, and all later updates for that hotel wait for days. The company accepts skipping a faulty update, but wants to keep it for repair and to learn about it at once. Which steps should be taken? (Choose two.)",
+    "一家酒店集团通过 SQS FIFO 队列发送房间更新，message group ID 是酒店。当某条更新包含无效数据时，工作者反复失败，该酒店后续所有更新要等好几天。公司可以接受跳过有问题的更新，但希望保留它以便修复，并立即得知。应采取哪些步骤？（选择两项。）"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Raise the visibility timeout of the queue to 12 hours",
+      "把队列的 visibility timeout 提高到 12 小时"
+     ],
+     [
+      "The bad message would block its group for even longer after each failure.",
+      "每次失败后，坏消息会把该组阻塞更久。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Use one message group ID for all hotels in the group",
+      "对集团所有酒店使用同一个 message group ID"
+     ],
+     [
+      "One bad message would then hold up every hotel instead of one.",
+      "这样一条坏消息会拖住所有酒店，而不是一家。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Shorten the message retention period of the queue to 1 hour",
+      "把队列的消息保留期缩短到 1 小时"
+     ],
+     [
+      "Good updates that are waiting would be deleted as well, and the faulty one isn't kept.",
+      "等待中的正常更新也会被删除，而且有问题的更新也没有保留。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Add a FIFO dead-letter queue with a receive limit of 3",
+      "添加 FIFO dead-letter queue，最大接收次数设为 3"
+     ],
+     [
+      "After three failures the bad message moves aside, and the rest of the hotel's group continues.",
+      "失败三次后坏消息被移走，该酒店组内其余消息继续处理。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Create a CloudWatch alarm on the dead-letter queue's depth",
+      "对 dead-letter queue 的深度创建 CloudWatch 告警"
+     ],
+     [
+      "The alarm tells the team as soon as a faulty update has been set aside.",
+      "有问题的更新一被移走，告警就会通知团队。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "decouple-q34",
+   "lesson": "decouple-3",
+   "domain": "resilient",
+   "exam": 3,
+   "level": 2,
+   "q": [
+    "A company uses a SaaS ticketing product that is an Amazon EventBridge partner. New tickets must be sent to different AWS services: urgent ones to a Lambda function, billing ones to an SQS queue, and all others to a workflow. The choice depends on several fields inside each ticket. The company wants to write as little integration code as possible. Which solution meets these requirements?",
+    "一家公司使用某 SaaS 工单产品，该产品是 Amazon EventBridge 合作伙伴。新工单必须发送到不同 AWS 服务：紧急的给 Lambda 函数，计费的给 SQS 队列，其余的给一个工作流。如何选择取决于每个工单中的多个字段。公司希望尽量少写集成代码。哪种方案满足要求？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Receive the tickets with an API Gateway webhook, and sort them in a Lambda function",
+      "用 API Gateway webhook 接收工单，并在 Lambda 函数中分类"
+     ],
+     [
+      "It works, but the company writes and maintains the receiving and sorting code.",
+      "可行，但公司要编写和维护接收与分类的代码。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Ask the partner to export tickets to S3 every hour, and start an AWS Glue job to sort them",
+      "让伙伴每小时把工单导出到 S3，并启动 AWS Glue 作业来分类"
+     ],
+     [
+      "Urgent tickets would wait for up to an hour, and the job needs code.",
+      "紧急工单最多要等一小时，而且作业需要代码。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Poll the partner's API from an EC2 instance, and send each ticket to an SNS topic",
+      "从 EC2 实例轮询伙伴 API，并把每个工单发送到 SNS topic"
+     ],
+     [
+      "A polling program needs a server and code, although the partner can send events itself.",
+      "轮询程序需要服务器和代码，而伙伴本来就能自己发送事件。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Receive the tickets on an EventBridge partner event bus, and use one rule per destination",
+      "在 EventBridge partner event bus 上接收工单，每个目的地一条规则"
+     ],
+     [
+      "The partner sends events directly, and rules match fields and call each target without code.",
+      "伙伴直接发送事件，规则匹配字段并调用各目标，无需代码。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "decouple-q35",
+   "lesson": "decouple-5",
+   "domain": "resilient",
+   "exam": 3,
+   "level": 3,
+   "q": [
+    "A city collects parking reports from a mobile app. The app calls Amazon API Gateway, which invokes a Lambda function that writes to a database. When the database is unavailable, reports are lost. The app only needs to know that a report was received. The city wants every accepted report to be processed, even after hours of database trouble, with minimal custom code. Which solution is the BEST?",
+    "某城市通过移动应用收集停车举报。应用调用 Amazon API Gateway，后者调用写入数据库的 Lambda 函数。数据库不可用时举报丢失。应用只需知道举报已收到。该市希望每个已接受的举报最终都能处理，即使数据库故障数小时，并尽量少写自定义代码。哪种方案最好？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Let the function publish each report to an SNS topic that invokes a second function",
+      "让函数把每个举报发布到 SNS topic，由第二个函数读取"
+     ],
+     [
+      "A function called by SNS is retried only twice when it fails, so a long outage still loses reports.",
+      "由 SNS 调用的函数失败时只重试两次，因此长时间故障仍会丢失举报。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Raise the function's timeout and retry the database until the write succeeds",
+      "提高函数超时，并重试数据库直到写入成功"
+     ],
+     [
+      "The app would wait and time out, and a report is lost when the function gives up.",
+      "应用会等待并超时，函数放弃时举报就丢失。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Let API Gateway put each report directly into an SQS queue that the function reads",
+      "让 API Gateway 把每个举报直接放入 SQS 队列，由该函数读取"
+     ],
+     [
+      "The report is stored before the app gets its answer and is retried until the database works.",
+      "举报在应用得到响应之前就已保存，并会重试直到数据库恢复。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Turn on API caching so that API Gateway keeps the reports during an outage",
+      "启用 API caching，让 API Gateway 在故障期间保存举报"
+     ],
+     [
+      "The cache stores responses to reads; it doesn't keep submitted data for later.",
+      "缓存保存读取的响应，不会保存提交的数据以便之后处理。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "decouple-q36",
+   "lesson": "decouple-4",
+   "domain": "performance",
+   "exam": 3,
+   "level": 2,
+   "q": [
+    "A power company receives meter readings through Kinesis Data Streams. For each district it must calculate the average load over a sliding window of 5 minutes, updated every 10 seconds, and send an alert if the average passes a limit. Readings can arrive late or out of order. The company wants a managed service. Which solution should the architect choose?",
+    "一家电力公司通过 Kinesis Data Streams 接收电表读数。对每个区域，必须计算 5 分钟滑动窗口内的平均负载，每 10 秒更新一次，超过上限时发出告警。读数可能迟到或乱序。公司希望使用托管服务。架构师应选择哪种方案？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "Load the stream into Amazon Redshift, and refresh a dashboard with the average every 5 minutes",
+      "把流载入 Amazon Redshift，并每 5 分钟刷新显示平均值的仪表板"
+     ],
+     [
+      "A 5-minute refresh is too slow, and a dashboard doesn't send alerts by itself.",
+      "5 分钟刷新太慢，仪表板也不会自己发送告警。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Process the stream with an application in Amazon Managed Service for Apache Flink",
+      "用 Amazon Managed Service for Apache Flink 中的应用处理该流"
+     ],
+     [
+      "Flink is made for calculations over time windows and can handle late, unordered records.",
+      "Flink 专为时间窗口计算而设计，能处理迟到和乱序的记录。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Deliver the stream to Amazon S3 with Data Firehose, and run an Amazon Athena query every 10 seconds",
+      "用 Data Firehose 把流投递到 Amazon S3，并每 10 秒运行一次 Amazon Athena 查询"
+     ],
+     [
+      "Firehose buffers records before writing, and Athena isn't meant for a query every few seconds.",
+      "Firehose 写入前会缓冲记录，而 Athena 并不适合每几秒查询一次。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Read the stream with a Lambda function that calculates an average for each batch it receives",
+      "用 Lambda 函数读取流，对收到的每个批次计算平均值"
+     ],
+     [
+      "A batch isn't a sliding 5-minute window, and late readings would end up in the wrong average.",
+      "一个批次不是 5 分钟滑动窗口，迟到的读数会被算进错误的平均值。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "decouple-q37",
+   "lesson": "decouple-5",
+   "domain": "performance",
+   "exam": 3,
+   "level": 2,
+   "q": [
+    "An auction site must show new bids to all viewers of an item within a second. At present each browser calls a REST API every second, which overloads the backend although most calls return no new bid. Viewers also send bids from the same page. The company wants a serverless solution with low delay. Which solution should the architect recommend?",
+    "一个拍卖网站必须在一秒内向某拍品的所有观看者显示新出价。目前每个浏览器每秒调用一次 REST API，虽然大多数调用没有新出价，后端仍不堪重负。观看者也会从同一页面出价。公司希望采用低延迟的无服务器方案。架构师应推荐哪种方案？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "An API Gateway WebSocket API that sends each new bid to the connected browsers",
+      "用 API Gateway WebSocket API 把每个新出价发送给已连接的浏览器"
+     ],
+     [
+      "The connection stays open in both directions, so bids are pushed only when they happen.",
+      "连接双向保持打开，只有出现新出价时才推送。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An API Gateway HTTP API that the browsers call twice per second for new bids",
+      "用 API Gateway HTTP API，浏览器每秒调用两次查询新出价"
+     ],
+     [
+      "The API is cheaper, but more polling means even more useless calls.",
+      "该 API 更便宜，但更频繁的轮询意味着更多无用调用。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An Amazon SQS queue for each item that all of the browsers read with long polling",
+      "为每个拍品设一个 Amazon SQS 队列，所有浏览器用长轮询读取"
+     ],
+     [
+      "Each message goes to one reader only, so most viewers wouldn't see the bid.",
+      "每条消息只给一个读者，大多数观看者看不到该出价。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An Amazon CloudFront distribution that caches the list of bids for ten seconds",
+      "用 Amazon CloudFront 分配把出价列表缓存十秒"
+     ],
+     [
+      "It relieves the backend, but viewers would see bids up to ten seconds late.",
+      "它减轻后端负担，但观看者最多会晚十秒看到出价。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "decouple-q38",
+   "lesson": "decouple-5",
+   "domain": "cost",
+   "exam": 3,
+   "level": 3,
+   "q": [
+    "A start-up puts a public API in front of several Lambda functions. Users sign in with a provider that issues JWT tokens, and every request must have a valid token. The start-up needs no response cache, no API keys and no request changes at the gateway. It expects a billion simple requests per month. Which solution has the LOWEST cost and little operational work?",
+    "一家初创公司要在多个 Lambda 函数前放置公共 API。用户通过签发 JWT 令牌的提供商登录，每个请求都必须带有效令牌。公司不需要响应缓存、API key 或在网关修改请求。预计每月有十亿个简单请求。哪种方案成本最低且运维工作少？"
+   ],
+   "options": [
+    [
+     0,
+     [
+      "An API Gateway REST API with a Lambda authorizer",
+      "带 Lambda authorizer 的 API Gateway REST API"
+     ],
+     [
+      "REST APIs cost more per request, and the authorizer adds functions to run and maintain.",
+      "REST API 每次请求更贵，而且 authorizer 增加了要运行和维护的函数。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An API Gateway REST API with an edge-optimized endpoint",
+      "带 edge-optimized 端点的 API Gateway REST API"
+     ],
+     [
+      "It costs more per request, and an endpoint type doesn't check tokens.",
+      "每次请求更贵，而且端点类型并不检查令牌。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An API Gateway WebSocket API with IAM authorization",
+      "带 IAM 授权的 API Gateway WebSocket API"
+     ],
+     [
+      "It is meant for two-way connections, and IAM doesn't accept the provider's tokens directly.",
+      "它用于双向连接，而且 IAM 不直接接受该提供商的令牌。"
+     ]
+    ],
+    [
+     1,
+     [
+      "An API Gateway HTTP API with a JWT authorizer",
+      "带 JWT authorizer 的 API Gateway HTTP API"
+     ],
+     [
+      "It checks JWT tokens by itself and costs much less per request than a REST API.",
+      "它自行检查 JWT 令牌，每次请求的费用远低于 REST API。"
+     ]
+    ]
+   ]
+  }
+ ]
+}
