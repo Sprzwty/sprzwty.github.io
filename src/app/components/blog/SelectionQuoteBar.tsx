@@ -210,15 +210,14 @@ export function SelectionQuoteBar({ title, author, url, children }: SelectionQuo
               <span>{feedback === 'quote' ? t.excerpt.quoted : t.excerpt.quote}</span>
             </button>
 
-            <span className="h-3.5 w-px mx-0.5" style={{ backgroundColor: 'var(--border)' }} />
+            <span className="h-3.5 w-px mx-0.5 bg-border" />
 
             <button
               type="button"
               onClick={handlePlainCopy}
-              className="flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs transition-colors hover:bg-accent cursor-pointer"
-              style={{ color: 'var(--foreground)' }}
+              className="flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs transition-colors hover:bg-accent cursor-pointer text-foreground"
             >
-              {feedback === 'copy' ? <Check className="size-3.5" style={{ color: 'var(--brand)' }} /> : <Copy className="size-3.5" />}
+              {feedback === 'copy' ? <Check className="size-3.5 text-brand" /> : <Copy className="size-3.5" />}
               <span>{feedback === 'copy' ? t.excerpt.copied : t.excerpt.copy}</span>
             </button>
           </div>

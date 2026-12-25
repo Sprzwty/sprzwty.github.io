@@ -9,7 +9,7 @@ const OWN = 'own';
 export function UnitSwitch({ series, onChange }: { series: ItemSeries; onChange: (target: string) => void }) {
   const { t } = useI18n();
   if (series.options.length < 2) {
-    return series.unit ? <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{series.unit}</span> : null;
+    return series.unit ? <span className="text-xs text-muted-foreground">{series.unit}</span> : null;
   }
   return (
     <Select value={series.target || OWN} onValueChange={(v) => onChange(v === OWN ? '' : v)}>

@@ -69,8 +69,8 @@ export function HealthView({ reports: unsorted }: { reports: HealthReport[] }) {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {stats.map((it) => (
           <div key={it.label} className="rounded-xl border bg-card px-3 py-3 sm:px-4">
-            <div className="text-xl sm:text-2xl font-medium tabular-nums" style={{ color: 'var(--foreground)' }}>{it.value}</div>
-            <div className="text-xs mt-1" style={{ color: 'var(--muted-foreground)' }}>{it.label}</div>
+            <div className="text-xl sm:text-2xl font-medium tabular-nums text-foreground">{it.value}</div>
+            <div className="text-xs mt-1 text-muted-foreground">{it.label}</div>
           </div>
         ))}
       </div>
@@ -80,13 +80,13 @@ export function HealthView({ reports: unsorted }: { reports: HealthReport[] }) {
           {reports.map((r) => (
             <div key={r.id} className="rounded-lg border px-3 py-3 sm:px-4 flex flex-col gap-1.5">
               <div className="flex items-baseline justify-between gap-2">
-                <span className="font-medium tabular-nums" style={{ color: 'var(--foreground)' }}>{fmtDate(r.date)}</span>
-                <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{h.flaggedCount(flaggedIn(series, r.id))}</span>
+                <span className="font-medium tabular-nums text-foreground">{fmtDate(r.date)}</span>
+                <span className="text-xs text-muted-foreground">{h.flaggedCount(flaggedIn(series, r.id))}</span>
               </div>
-              <div className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{[r.title, r.facility].filter(Boolean).join(' · ')}</div>
-              {r.summary && <p className="text-sm whitespace-pre-line" style={{ color: 'var(--foreground)', lineHeight: '1.6' }}>{r.summary}</p>}
+              <div className="text-xs text-muted-foreground">{[r.title, r.facility].filter(Boolean).join(' · ')}</div>
+              {r.summary && <p className="text-sm/[1.6] whitespace-pre-line text-foreground">{r.summary}</p>}
               {r.url && (
-                <a href={r.url} target="_blank" rel="noreferrer" className="text-xs inline-flex items-center gap-1 w-fit" style={{ color: 'var(--muted-foreground)' }}>
+                <a href={r.url} target="_blank" rel="noreferrer" className="text-xs inline-flex items-center gap-1 w-fit text-muted-foreground">
                   <ExternalLink className="size-3" />{h.openInNotion}
                 </a>
               )}
@@ -98,7 +98,7 @@ export function HealthView({ reports: unsorted }: { reports: HealthReport[] }) {
       <div ref={trendRef} className="scroll-mt-4">
         <Section title={h.sections.trend}>
           {selected && <HealthTrend series={selected} reports={reports} onUnitChange={(target) => setItemUnit(selected.key, target)} />}
-          <p className="text-xs mt-2" style={{ color: 'var(--muted-foreground)' }}>{h.trendHint}</p>
+          <p className="text-xs mt-2 text-muted-foreground">{h.trendHint}</p>
         </Section>
       </div>
 

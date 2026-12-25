@@ -70,7 +70,7 @@ function ImpactEntry({ event, isLast }: ImpactEntryProps) {
         </Collapse>
       </div>
 
-      {!isLast && <div className="h-px w-full" style={{ background: 'var(--border)' }} />}
+      {!isLast && <div className="h-px w-full bg-border" />}
     </article>
   );
 }

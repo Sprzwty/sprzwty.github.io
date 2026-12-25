@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { GiscusWidget } from 'giscus';
 import { useI18n, localeFontFamily, type Locale } from '../../context/i18n';
 import { cn } from '../ui/utils';
 import { siteConfig } from '../../config/site';
@@ -16,12 +17,14 @@ const GISCUS_LANG: Record<Locale, string> = {
 };
 
 interface CommentsProps {
-  /** Stable identifier per post (uses post.slug so HashRouter URLs stay consistent). */
+  /** Names the discussion of a post. The slug, because it never changes. */
   term: string;
 }
 
 /**
- * Giscus comment widget backed by GitHub Discussions.
+ * Comments, which giscus.app keeps in GitHub Discussions.
+ * Its package puts them into a frame. That is safer than its script, which would run in the page
+ * itself and could read everything there.
  * Renders nothing until `VITE_GISCUS_REPO_ID` and `VITE_GISCUS_CATEGORY_ID` are configured.
  */
 export function Comments({ term }: CommentsProps) {
@@ -39,19 +42,35 @@ export function Comments({ term }: CommentsProps) {
     const container = containerRef.current;
     if (!container) return;
 
-    container.innerHTML = '';
     setState('loading');
-    let appliedTheme = '';
+    let widget: GiscusWidget | undefined;
     let ready = false;
+    let gone = false;
+
+    import('giscus').then(() => {
+      if (gone) return;
+      widget = Object.assign(document.createElement('giscus-widget') as GiscusWidget, {
+        className: 'block',
+        repo,
+        repoId,
+        category,
+        categoryId,
+        mapping: 'specific',
+        term,
+        strict: '1',
+        inputPosition: 'top',
+        theme: buildGiscusTheme(fontFamily),
+        lang,
+        loading: 'lazy',
+      });
+      container.replaceChildren(widget);
+    }, () => setState('failed'));
 
     // Re-theme in place, so a half-written comment survives a light/dark or accent change.
     const syncTheme = () => {
-      if (!ready) return;
+      if (!widget) return;
       const theme = buildGiscusTheme(fontFamily);
-      if (theme === appliedTheme) return;
-      const iframe = container.querySelector<HTMLIFrameElement>('iframe.giscus-frame');
-      iframe?.contentWindow?.postMessage({ giscus: { setConfig: { theme } } }, GISCUS_ORIGIN);
-      appliedTheme = theme;
+      if (theme !== widget.theme) widget.theme = theme;
     };
 
     // Giscus can only receive a theme once it has booted, which its first message signals.
@@ -59,7 +78,7 @@ export function Comments({ term }: CommentsProps) {
       if (event.origin !== GISCUS_ORIGIN || ready) return;
       ready = true;
       setState('ready');
-      syncTheme();
+      if (widget) widget.theme = buildGiscusTheme(fontFamily);
     };
 
     // Giscus says nothing when it is blocked or down. It only starts to load near the screen, so the
@@ -78,31 +97,9 @@ export function Comments({ term }: CommentsProps) {
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'] });
     window.addEventListener('message', onMessage);
 
-    // Deferred so the theme providers' own mount effects have applied their tokens first.
-    const timer = window.setTimeout(() => {
-      appliedTheme = buildGiscusTheme(fontFamily);
-      const script = document.createElement('script');
-      script.src = `${GISCUS_ORIGIN}/client.js`;
-      script.async = true;
-      script.crossOrigin = 'anonymous';
-      script.setAttribute('data-repo', repo);
-      script.setAttribute('data-repo-id', repoId);
-      script.setAttribute('data-category', category);
-      script.setAttribute('data-category-id', categoryId);
-      script.setAttribute('data-mapping', 'specific');
-      script.setAttribute('data-term', term);
-      script.setAttribute('data-strict', '1');
-      script.setAttribute('data-reactions-enabled', '1');
-      script.setAttribute('data-emit-metadata', '0');
-      script.setAttribute('data-input-position', 'top');
-      script.setAttribute('data-theme', appliedTheme);
-      script.setAttribute('data-lang', lang);
-      script.setAttribute('data-loading', 'lazy');
-      container.appendChild(script);
-    });
-
     return () => {
-      window.clearTimeout(timer);
+      gone = true;
+      container.replaceChildren();
       window.clearTimeout(patience);
       arrival.disconnect();
       window.removeEventListener('message', onMessage);
@@ -128,7 +125,8 @@ export function Comments({ term }: CommentsProps) {
           </a>
         </p>
       )}
-      <div ref={containerRef} />
+      {/* Until giscus answers, the frame is empty or holds the error page of the browser. */}
+      <div ref={containerRef} className={state === 'ready' ? undefined : state === 'failed' ? 'hidden' : 'invisible'} />
     </section>
   );
 }

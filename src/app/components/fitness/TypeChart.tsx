@@ -29,8 +29,8 @@ export function TypeChart({ workouts }: { workouts: Workout[] }) {
         {data.map((d) => (
           <li key={d.type} className="flex items-center gap-2">
             <span className="size-2.5 rounded-[2px] shrink-0" style={{ background: ACTIVITY_COLORS[d.type] }} />
-            <span style={{ color: 'var(--foreground)' }}>{t.fitness.activity[d.type]}</span>
-            <span className="ml-auto tabular-nums" style={{ color: 'var(--muted-foreground)' }}>
+            <span className="text-foreground">{t.fitness.activity[d.type]}</span>
+            <span className="ml-auto tabular-nums text-muted-foreground">
               {d.count} · {formatDuration(d.minutes * 60)}
             </span>
           </li>

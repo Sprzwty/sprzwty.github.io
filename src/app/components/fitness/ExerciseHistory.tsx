@@ -8,6 +8,7 @@ import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartToo
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Pager } from './Pager';
 import { ACTIVITY_COLORS, HR_ZONE_COLORS, dateFormatter, formatVolume } from './theme';
+import { cn } from '../ui/utils';
 
 const PAGE_SIZE_OPTIONS = [5, 10, 20, 50] as const;
 const PAGE_SIZE_STORAGE_KEY = 'fitness-exercise-page-size';
@@ -120,8 +121,8 @@ export function ExerciseHistory({ workouts }: { workouts: Workout[] }) {
       <dl className="grid grid-cols-2 sm:grid-cols-3 gap-3">
         {summary.map(([label, value]) => (
           <div key={label} className="rounded-lg border px-3 py-2">
-            <dt className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{label}</dt>
-            <dd className="text-sm font-medium tabular-nums mt-0.5" style={{ color: 'var(--foreground)' }}>{value}</dd>
+            <dt className="text-xs text-muted-foreground">{label}</dt>
+            <dd className="text-sm font-medium tabular-nums mt-0.5 text-foreground">{value}</dd>
           </div>
         ))}
       </dl>
@@ -148,28 +149,27 @@ export function ExerciseHistory({ workouts }: { workouts: Workout[] }) {
           return (
             <div
               key={s.workoutId}
-              className="rounded-xl border px-3.5 py-3 flex flex-col gap-2.5"
-              style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}
+              className="rounded-xl border px-3.5 py-3 flex flex-col gap-2.5 border-border bg-card"
             >
               {/* Top row: Date + summary metrics */}
               <div className="flex items-center justify-between gap-x-4 gap-y-1 flex-wrap">
-                <span className="text-sm font-medium tabular-nums" style={{ color: 'var(--foreground)' }}>
+                <span className="text-sm font-medium tabular-nums text-foreground">
                   {fmtDate(s.date)}
                 </span>
                 <div className="flex items-center gap-x-4 gap-y-1 flex-wrap text-xs tabular-nums">
                   <span>
-                    <span style={{ color: 'var(--muted-foreground)' }}>{e.topSet} </span>
-                    <span className="font-medium" style={{ color: 'var(--foreground)' }}>
+                    <span className="text-muted-foreground">{e.topSet} </span>
+                    <span className="font-medium text-foreground">
                       {top.weightKg} kg × {top.reps}
                     </span>
                   </span>
                   <span>
-                    <span style={{ color: 'var(--muted-foreground)' }}>{t.fitness.chart.volume} </span>
-                    <span style={{ color: 'var(--foreground)' }}>{Math.round(s.volume).toLocaleString()}</span>
+                    <span className="text-muted-foreground">{t.fitness.chart.volume} </span>
+                    <span className="text-foreground">{Math.round(s.volume).toLocaleString()}</span>
                   </span>
                   <span>
-                    <span style={{ color: 'var(--muted-foreground)' }}>{t.fitness.chart.est1rm} </span>
-                    <span style={{ color: 'var(--foreground)' }}>{Math.round(s.est1rm)}</span>
+                    <span className="text-muted-foreground">{t.fitness.chart.est1rm} </span>
+                    <span className="text-foreground">{Math.round(s.est1rm)}</span>
                   </span>
                 </div>
               </div>
@@ -181,19 +181,15 @@ export function ExerciseHistory({ workouts }: { workouts: Workout[] }) {
                   return (
                     <span
                       key={`${g.weightKg}-${idx}`}
-                      className="inline-flex items-baseline gap-1.5 rounded-md border px-2 py-0.5 text-xs tabular-nums"
-                      style={{
-                        borderColor: isTopWeight ? 'color-mix(in srgb, var(--brand) 35%, var(--border))' : 'var(--border)',
-                        backgroundColor: isTopWeight ? 'var(--brand-soft)' : 'color-mix(in srgb, var(--muted) 50%, transparent)',
-                      }}
+                      className={cn(
+                        'inline-flex items-baseline gap-1.5 rounded-md border px-2 py-0.5 text-xs tabular-nums',
+                        isTopWeight ? 'border-[color:color-mix(in_srgb,var(--brand)_35%,var(--border))] bg-brand-soft' : 'border-border bg-muted/50',
+                      )}
                     >
-                      <span
-                        className="font-medium"
-                        style={{ color: isTopWeight ? 'var(--brand)' : 'var(--foreground)' }}
-                      >
+                      <span className={cn('font-medium', isTopWeight ? 'text-brand' : 'text-foreground')}>
                         {g.weightKg} kg
                       </span>
-                      <span style={{ color: isTopWeight ? 'var(--foreground)' : 'var(--muted-foreground)' }}>
+                      <span className={isTopWeight ? 'text-foreground' : 'text-muted-foreground'}>
                         {formatGroupReps(g.reps, locale)}
                       </span>
                     </span>

@@ -18,8 +18,8 @@ export function StatCards({ workouts }: { workouts: Workout[] }) {
     <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
       {items.map((it) => (
         <div key={it.label} className="rounded-xl border bg-card px-4 py-3">
-          <div className="text-2xl font-medium tabular-nums" style={{ color: 'var(--foreground)' }}>{it.value}</div>
-          <div className="text-xs mt-1" style={{ color: 'var(--muted-foreground)' }}>{it.label}</div>
+          <div className="text-2xl font-medium tabular-nums text-foreground">{it.value}</div>
+          <div className="text-xs mt-1 text-muted-foreground">{it.label}</div>
         </div>
       ))}
     </div>

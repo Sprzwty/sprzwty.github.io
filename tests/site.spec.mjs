@@ -35,12 +35,28 @@ for (const address of ["/", "/articles", articlePath, "/life", "/about", "/conta
       const isMissingPage = address === "/no-such-page" && message.location().url.endsWith(address);
       if (message.type() === "error" && !isMissingPage) errors.push(message.text());
     });
+    // Whatever the content policy refuses (scripts/lib/content-policy.mjs).
+    await page.exposeFunction("refused", (what) => errors.push(`refused: ${what}`));
+    await page.addInitScript(() => document.addEventListener("securitypolicyviolation", (event) => (
+      window.refused(`${event.effectiveDirective} ${event.blockedURI}`)
+    )));
     await open(page, address);
     const tooWide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(tooWide).toBeLessThanOrEqual(0);
     expect(errors).toEqual([]);
   });
 }
+
+test("a script that doesn't belong to the site is refused", async ({ page }) => {
+  await open(page, "/");
+  const ran = await page.evaluate(() => {
+    const script = document.createElement("script");
+    script.textContent = "window.strangerWasHere = true";
+    document.head.append(script);
+    return "strangerWasHere" in window;
+  });
+  expect(ran).toBe(false);
+});
 
 test("the search opens an article and closes", async ({ page }) => {
   await open(page, "/");
@@ -84,6 +100,20 @@ test("the chosen language and theme stay", async ({ page }) => {
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
   await expect(page.locator("html")).toHaveClass(/dark/);
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#0d0e10");
+});
+
+test("feed readers get whole articles", async ({ page }) => {
+  const response = await page.request.get("/feed.xml");
+  const feed = await page.evaluate((text) => {
+    const xml = new DOMParser().parseFromString(text, "text/xml");
+    return {
+      isValid: xml.getElementsByTagName("parsererror").length === 0,
+      articles: xml.getElementsByTagName("item").length,
+      hasText: xml.getElementsByTagName("content:encoded")[0]?.textContent.includes("<p>"),
+    };
+  }, await response.text());
+  expect(feed).toEqual({ isValid: true, articles: Math.min(posts.length, 20), hasText: true });
 });
 
 test("a page that was open during a deploy still works", async ({ page }) => {

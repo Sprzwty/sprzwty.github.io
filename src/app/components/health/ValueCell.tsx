@@ -9,7 +9,7 @@ const FLAG_MARK = { H: ' ↑', L: ' ↓', A: ' *' };
 function Detail({ label, children }: { label: string; children: string }) {
   return (
     <div className="grid grid-cols-[6.5rem_1fr] gap-2">
-      <dt style={{ color: 'var(--muted-foreground)' }}>{label}</dt>
+      <dt className="text-muted-foreground">{label}</dt>
       <dd className="break-words whitespace-pre-line">{children}</dd>
     </div>
   );
@@ -35,15 +35,15 @@ export function ValueCell({ series, m, report, delta }: { series: ItemSeries; m:
             {m.display}{m.flag ? FLAG_MARK[m.flag] : ''}
           </span>
           {delta !== null && delta !== 0 && (
-            <span className="text-xs shrink-0" style={{ color: 'var(--muted-foreground)' }}>
+            <span className="text-xs shrink-0 text-muted-foreground">
               {delta > 0 ? '+' : '−'}{formatValue(Math.abs(delta))}
             </span>
           )}
         </button>
       </PopoverTrigger>
       <PopoverContent className="w-80 max-w-[calc(100vw-2rem)] text-sm" align="start">
-        <div className="font-medium" style={{ color: 'var(--foreground)' }}>{itemName(series, locale)}</div>
-        <div className="text-xs mb-3" style={{ color: 'var(--muted-foreground)' }}>
+        <div className="font-medium text-foreground">{itemName(series, locale)}</div>
+        <div className="text-xs mb-3 text-muted-foreground">
           {[report.date, report.facility].filter(Boolean).join(' · ')}
         </div>
         <dl className="flex flex-col gap-1.5">

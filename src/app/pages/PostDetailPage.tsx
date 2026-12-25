@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useDeferredValue, useMemo } from 'react';
 import { useLoaderData, useParams, Link } from 'react-router';
 import { ArrowLeft, ArrowRight, Languages } from 'lucide-react';
 import { Button } from '../components/ui/button';
@@ -25,7 +25,9 @@ import { useDocumentTitle } from '../lib/useDocumentTitle';
 export function PostDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const text = useLoaderData<ArticleText | null>();
-  const { t, locale, setLocale } = useI18n();
+  const { t, locale: chosen, setLocale } = useI18n();
+  // The browser needs a moment for a long text in another language. The menus don't wait for it.
+  const locale = useDeferredValue(chosen);
   const postIndex = posts.findIndex((p) => p.slug === slug);
   const post = postIndex >= 0 ? posts[postIndex] : undefined;
 
@@ -43,7 +45,7 @@ export function PostDetailPage() {
   if (!post) {
     return (
       <div className="site-container-reading py-32 text-center flex flex-col items-center gap-6">
-        <h1 style={{ color: 'var(--foreground)' }}>{t.postDetail.notFound}</h1>
+        <h1 className="text-foreground">{t.postDetail.notFound}</h1>
         <Button variant="outline" asChild>
           <Link to="/articles">{t.postDetail.back}</Link>
         </Button>
@@ -61,8 +63,7 @@ export function PostDetailPage() {
         <CategoryBadge category={post.category} />
         <h1
           lang={contentLanguage(title)}
-          className="text-3xl sm:text-4xl lg:text-5xl tracking-tight"
-          style={{ color: 'var(--foreground)', lineHeight: '1.18' }}
+          className="text-3xl/[1.18] sm:text-4xl/[1.18] lg:text-5xl/[1.18] tracking-tight text-foreground"
         >
           {title}
         </h1>
@@ -76,15 +77,10 @@ export function PostDetailPage() {
       {showChineseNotice && (
         <div
           role="note"
-          className="mb-8 flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3 text-sm"
-          style={{
-            borderColor: 'var(--border)',
-            background: 'var(--muted)',
-            color: 'var(--foreground)',
-          }}
+          className="mb-8 flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3 text-sm border-border bg-muted text-foreground"
         >
           <div className="flex items-center gap-2.5">
-            <Languages className="size-4 shrink-0" style={{ color: 'var(--muted-foreground)' }} />
+            <Languages className="size-4 shrink-0 text-muted-foreground" />
             <span>{t.postDetail.chineseOnlyNotice}</span>
           </div>
           <Button variant="outline" size="sm" onClick={() => setLocale('zh')}>
@@ -123,17 +119,15 @@ export function PostDetailPage() {
               {prevPost ? (
                 <Link
                   to={`/articles/${prevPost.slug}`}
-                  className="group flex flex-col gap-1 rounded-lg border p-4 transition-colors hover:bg-accent"
-                  style={{ borderColor: 'var(--border)' }}
+                  className="group flex flex-col gap-1 rounded-lg border p-4 transition-colors hover:bg-accent border-border"
                 >
-                  <span className="flex items-center gap-1.5 text-xs" style={{ color: 'var(--muted-foreground)' }}>
+                  <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     <ArrowLeft className="size-3.5" />
                     {t.postDetail.prev}
                   </span>
                   <span
                     lang={contentLanguage(displayTitle(prevPost.title, locale))}
-                    className="text-sm line-clamp-2"
-                    style={{ color: 'var(--foreground)', fontWeight: 'var(--font-weight-medium)' }}
+                    className="text-sm line-clamp-2 text-foreground font-medium"
                   >
                     {displayTitle(prevPost.title, locale)}
                   </span>
@@ -145,17 +139,15 @@ export function PostDetailPage() {
               {nextPost && (
                 <Link
                   to={`/articles/${nextPost.slug}`}
-                  className="group flex flex-col items-end text-right gap-1 rounded-lg border p-4 transition-colors hover:bg-accent"
-                  style={{ borderColor: 'var(--border)' }}
+                  className="group flex flex-col items-end text-right gap-1 rounded-lg border p-4 transition-colors hover:bg-accent border-border"
                 >
-                  <span className="flex items-center gap-1.5 text-xs" style={{ color: 'var(--muted-foreground)' }}>
+                  <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     {t.postDetail.next}
                     <ArrowRight className="size-3.5" />
                   </span>
                   <span
                     lang={contentLanguage(displayTitle(nextPost.title, locale))}
-                    className="text-sm line-clamp-2"
-                    style={{ color: 'var(--foreground)', fontWeight: 'var(--font-weight-medium)' }}
+                    className="text-sm line-clamp-2 text-foreground font-medium"
                   >
                     {displayTitle(nextPost.title, locale)}
                   </span>

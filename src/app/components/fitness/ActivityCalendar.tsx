@@ -45,7 +45,7 @@ export function ActivityCalendar({ workouts, start, end }: { workouts: Workout[]
           ))}
         </div>
       </div>
-      <div className="flex items-center gap-1.5 text-xs self-end" style={{ color: 'var(--muted-foreground)' }}>
+      <div className="flex items-center gap-1.5 text-xs self-end text-muted-foreground">
         {t.fitness.less}
         {LEVEL_ALPHA.map((_, i) => (
           <span key={i} className="size-3 rounded-[3px]" style={{ background: cellColor(i) }} />

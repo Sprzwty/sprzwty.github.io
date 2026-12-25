@@ -50,16 +50,16 @@ export function PasswordGate({ account, copy, wrongPassword, onUnlock }: Passwor
   return (
     <form
       method="post"
-      action={`#/${account}`}
+      action={`/${account}`}
       autoComplete="on"
       onSubmit={submit}
       className="max-w-sm mx-auto flex flex-col gap-4 rounded-xl border bg-card p-6"
     >
-      <div className="flex items-center gap-2" style={{ color: 'var(--foreground)' }}>
+      <div className="flex items-center gap-2 text-foreground">
         <Lock className="size-4" />
         <span className="font-medium">{copy.title}</span>
       </div>
-      <p className="text-sm" style={{ color: 'var(--muted-foreground)', lineHeight: '1.6' }}>{copy.lockedDesc}</p>
+      <p className="text-sm/[1.6] text-muted-foreground">{copy.lockedDesc}</p>
       <div className="flex flex-col gap-2">
         <Label htmlFor={`${account}-username`}>{copy.username}</Label>
         <Input
@@ -72,7 +72,7 @@ export function PasswordGate({ account, copy, wrongPassword, onUnlock }: Passwor
           spellCheck={false}
           value={account}
           readOnly
-          style={{ color: 'var(--muted-foreground)' }}
+          className="text-muted-foreground"
         />
       </div>
       <div className="flex flex-col gap-2">

@@ -8,6 +8,7 @@ import { contentLanguage, displayTitle, pick } from '../../lib/localized';
 import { excerptFromMarkdown } from '../../lib/excerpt';
 import { formatDate, isoDate } from '../../lib/formatDate';
 import type { LifeEvent } from '../../data/life-events';
+import { cn } from '../ui/utils';
 
 interface TimelineEventProps {
   event: LifeEvent;
@@ -75,10 +76,10 @@ export function TimelineEvent({ event, side }: TimelineEventProps) {
       </div>
 
       <div
-        className={`absolute left-2.5 top-5 size-4 rounded-full border-2 border-background z-10 shrink-0 transition-colors ${
-          open ? '' : 'md:left-1/2 md:-translate-x-1/2'
-        }`}
-        style={{ background: 'var(--brand)' }}
+        className={cn(
+          'absolute left-2.5 top-5 size-4 rounded-full border-2 border-background bg-brand z-10 shrink-0 transition-colors',
+          !open && 'md:left-1/2 md:-translate-x-1/2',
+        )}
       />
     </div>
   );

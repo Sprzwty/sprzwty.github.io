@@ -130,8 +130,7 @@ function BookmarkCard({ url }: { url: string }) {
       href={url}
       target="_blank"
       rel="noreferrer"
-      className="not-prose mb-5 last:mb-0 flex items-center gap-3 rounded-lg border px-4 py-3 transition-colors hover:bg-[var(--muted)] no-underline"
-      style={{ borderColor: 'var(--border)', color: 'var(--foreground)' }}
+      className="not-prose mb-5 last:mb-0 flex items-center gap-3 rounded-lg border px-4 py-3 transition-colors hover:bg-[var(--muted)] no-underline border-border text-foreground"
     >
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-medium">{host}</span>
@@ -139,7 +138,7 @@ function BookmarkCard({ url }: { url: string }) {
           {url}
         </span>
       </span>
-      <ExternalLink className="size-4 shrink-0" style={{ color: 'var(--muted-foreground)' }} aria-hidden="true" />
+      <ExternalLink className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
     </a>
   );
 }

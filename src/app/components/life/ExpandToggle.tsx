@@ -1,5 +1,6 @@
 import { ChevronDown } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { cn } from '../ui/utils';
 
 interface ExpandToggleLabelProps {
   open: boolean;
@@ -33,8 +34,7 @@ export function CollapseFooter({ collapseLabel, onCollapse, className }: Collaps
     <button
       type="button"
       onClick={onCollapse}
-      className={`flex items-center gap-1 text-xs mt-6 pt-4 border-t cursor-pointer ${className ?? ''}`}
-      style={{ color: 'var(--muted-foreground)', borderColor: 'var(--border)' }}
+      className={cn('flex items-center gap-1 text-xs mt-6 pt-4 border-t border-border text-muted-foreground cursor-pointer', className)}
     >
       {collapseLabel}
       <ChevronDown className="size-3 rotate-180" />

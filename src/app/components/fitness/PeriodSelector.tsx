@@ -25,7 +25,7 @@ export function PeriodSelector({ period, onChange, workouts }: { period: Period;
           <Button variant="ghost" size="sm" disabled={!canShift(period, -1, workouts)} onClick={() => onChange(shiftPeriod(period, -1))} aria-label={t.fitness.period.prev}>
             <ChevronLeft className="size-4" />
           </Button>
-          <span className="text-sm min-w-28 text-center tabular-nums" style={{ color: 'var(--foreground)' }}>{label}</span>
+          <span className="text-sm min-w-28 text-center tabular-nums text-foreground">{label}</span>
           <Button variant="ghost" size="sm" disabled={!canShift(period, 1, workouts)} onClick={() => onChange(shiftPeriod(period, 1))} aria-label={t.fitness.period.next}>
             <ChevronRight className="size-4" />
           </Button>

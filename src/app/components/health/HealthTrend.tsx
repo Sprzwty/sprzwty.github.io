@@ -30,7 +30,7 @@ export function HealthTrend({ series, reports, onUnitChange }: { series: ItemSer
     });
 
   if (points.length === 0) {
-    return <p className="text-sm" style={{ color: 'var(--muted-foreground)' }}>{h.notNumeric}</p>;
+    return <p className="text-sm text-muted-foreground">{h.notNumeric}</p>;
   }
 
   const latest = points[points.length - 1];
@@ -39,7 +39,7 @@ export function HealthTrend({ series, reports, onUnitChange }: { series: ItemSer
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium" style={{ color: 'var(--foreground)' }}>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-foreground">
         {itemName(series, locale)}
         <UnitSwitch series={series} onChange={onUnitChange} />
       </div>

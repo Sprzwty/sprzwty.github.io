@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useI18n } from '../../context/i18n';
 import { Button } from '../ui/button';
+import { cn } from '../ui/utils';
 
 /** Neighbours shown on each side of the current page before collapsing into "…". */
 const SIBLINGS = 1;
@@ -44,7 +45,7 @@ export function Pager({
   return (
     <div className="flex items-center justify-between gap-3 flex-wrap pt-1">
       {showSizePicker ? (
-        <div className="flex items-center gap-1 rounded-lg p-0.5 border" style={{ borderColor: 'var(--border)' }}>
+        <div className="flex items-center gap-1 rounded-lg p-0.5 border border-border">
           {pageSizeOptions!.map((n) => {
             const active = n === pageSize;
             return (
@@ -52,12 +53,10 @@ export function Pager({
                 key={n}
                 type="button"
                 onClick={() => onPageSizeChange!(n)}
-                className="rounded-md px-2 py-1 text-xs tabular-nums transition-colors cursor-pointer"
-                style={{
-                  backgroundColor: active ? 'var(--brand-soft)' : 'transparent',
-                  color: active ? 'var(--brand)' : 'var(--muted-foreground)',
-                  fontWeight: active ? 'var(--font-weight-medium)' : 'var(--font-weight-normal)',
-                }}
+                className={cn(
+                  'rounded-md px-2 py-1 text-xs tabular-nums transition-colors cursor-pointer',
+                  active ? 'bg-brand-soft font-medium text-brand' : 'font-normal text-muted-foreground',
+                )}
                 aria-pressed={active}
                 title={perPageLabel(n)}
               >
@@ -77,7 +76,7 @@ export function Pager({
           </Button>
           {pageItems(page, pageCount).map((item, i) =>
             item === 'gap' ? (
-              <span key={`gap-${i}`} className="px-1 text-sm" style={{ color: 'var(--muted-foreground)' }}>…</span>
+              <span key={`gap-${i}`} className="px-1 text-sm text-muted-foreground">…</span>
             ) : (
               <Button
                 key={item}

@@ -5,6 +5,7 @@ import type { PostUpdate } from '../../lib/articles';
 import { useI18n } from '../../context/i18n';
 import { formatDate } from '../../lib/formatDate';
 import { contentLanguage } from '../../lib/localized';
+import { cn } from '../ui/utils';
 
 /** Toggle plus timeline. Meant for a wrapping flex row: the timeline takes a full row of its own. */
 export function UpdateHistory({ updates, updatedAt }: { updates: PostUpdate[]; updatedAt: string }) {
@@ -19,8 +20,7 @@ export function UpdateHistory({ updates, updatedAt }: { updates: PostUpdate[]; u
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}
-        className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-sm transition-colors hover:bg-accent cursor-pointer"
-        style={{ borderColor: 'var(--border)', color: 'var(--brand)' }}
+        className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-sm transition-colors hover:bg-accent cursor-pointer border-border text-brand"
       >
         <History className="size-3.5 shrink-0" aria-hidden="true" />
         <span>
@@ -33,8 +33,7 @@ export function UpdateHistory({ updates, updatedAt }: { updates: PostUpdate[]; u
         id={panelId}
         hidden={!open}
         aria-label={t.updates.history}
-        className="basis-full mt-3 pt-5 border-t"
-        style={{ borderColor: 'var(--border)' }}
+        className="basis-full mt-3 pt-5 border-t border-border"
       >
         <ol>
           {updates.map((update, index) => (
@@ -43,18 +42,17 @@ export function UpdateHistory({ updates, updatedAt }: { updates: PostUpdate[]; u
               className="relative grid gap-x-6 gap-y-1 pl-6 pb-5 last:pb-0 sm:grid-cols-[11rem_1fr]"
             >
               {index < updates.length - 1 && (
-                <span className="absolute left-[3px] top-3 -bottom-2 w-px" style={{ background: 'var(--border)' }} aria-hidden="true" />
+                <span className="absolute left-[3px] top-3 -bottom-2 w-px bg-border" aria-hidden="true" />
               )}
               <span
-                className="absolute left-0 top-[7px] size-[7px] rounded-full"
-                style={{ background: index === 0 ? 'var(--brand)' : 'var(--muted-foreground)' }}
+                className={cn('absolute left-0 top-[7px] size-[7px] rounded-full', index === 0 ? 'bg-brand' : 'bg-muted-foreground')}
                 aria-hidden="true"
               />
-              <span className="text-sm" style={{ color: 'var(--muted-foreground)' }}>
+              <span className="text-sm text-muted-foreground">
                 <span className="block">{formatDate(update.date, locale, update.endDate)}</span>
                 {update.meta && <span className="block text-xs mt-0.5">{update.meta}</span>}
               </span>
-              <div lang={contentLanguage(update.note)} className="min-w-0 text-sm leading-relaxed" style={{ color: 'var(--foreground)' }}>
+              <div lang={contentLanguage(update.note)} className="min-w-0 text-sm leading-relaxed text-foreground">
                 <ReactMarkdown>{update.note}</ReactMarkdown>
               </div>
             </li>

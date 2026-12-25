@@ -144,7 +144,7 @@ function Categories({ items, categories, now }: InsightsViewProps) {
 export function InsightsView(props: InsightsViewProps) {
   const { insights } = useI18n().t.deadlines;
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       <Section title={insights.workload}>
         <Hint>{insights.workloadHint(WORKLOAD_DAYS)}</Hint>
         <Workload {...props} />

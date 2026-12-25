@@ -10,6 +10,7 @@ import { Chips } from './Chips';
 import { Pager } from './Pager';
 import { WorkoutDetail } from './WorkoutDetail';
 import { ACTIVITY_COLORS, dateFormatter, formatDuration } from './theme';
+import { cn } from '../ui/utils';
 
 const PAGE_SIZE = 15;
 const ALL = 'all';
@@ -24,13 +25,13 @@ export function WorkoutRow({ workout }: { workout: Workout }) {
     <li className="border-b last:border-b-0">
       <button type="button" onClick={() => setOpen((o) => !o)} className="w-full flex items-center gap-3 py-3 text-left text-sm">
         <span className="size-2.5 rounded-full shrink-0" style={{ background: ACTIVITY_COLORS[workout.type] }} />
-        <span className="tabular-nums shrink-0 w-36" style={{ color: 'var(--muted-foreground)' }}>{when}</span>
-        <span className="truncate" style={{ color: 'var(--foreground)' }}>{workout.title}</span>
-        <span className="ml-auto shrink-0 tabular-nums hidden sm:inline" style={{ color: 'var(--muted-foreground)' }}>
+        <span className="tabular-nums shrink-0 w-36 text-muted-foreground">{when}</span>
+        <span className="truncate text-foreground">{workout.title}</span>
+        <span className="ml-auto shrink-0 tabular-nums hidden sm:inline text-muted-foreground">
           {formatDuration(workout.durationSec)} · {workout.calories} {t.fitness.units.kcal}
           {workout.sets.length > 0 && ` · ${workout.sets.length} ${t.fitness.units.sets}`}
         </span>
-        <ChevronDown className="size-4 shrink-0 transition-transform" style={{ transform: open ? 'rotate(180deg)' : undefined }} />
+        <ChevronDown className={cn('size-4 shrink-0 transition-transform', open && 'rotate-180')} />
       </button>
       {open && (
         <div className="pb-4 pl-5">
@@ -93,11 +94,11 @@ export function WorkoutList({ workouts }: { workouts: Workout[] }) {
             ))}
           </SelectContent>
         </Select>
-        <span className="text-sm self-center sm:ml-auto" style={{ color: 'var(--muted-foreground)' }}>{t.fitness.log.count(filtered.length)}</span>
+        <span className="text-sm self-center sm:ml-auto text-muted-foreground">{t.fitness.log.count(filtered.length)}</span>
       </div>
 
       {filtered.length === 0 ? (
-        <p className="text-sm py-8 text-center" style={{ color: 'var(--muted-foreground)' }}>{t.fitness.log.empty}</p>
+        <p className="text-sm py-8 text-center text-muted-foreground">{t.fitness.log.empty}</p>
       ) : (
         <ul>
           {filtered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE).map((w) => (
