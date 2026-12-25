@@ -1,0 +1,2212 @@
+{
+ "edge-1": [
+  {
+   "type": "flow",
+   "title": [
+    "A photo on its way to Australia",
+    "一张照片去往澳大利亚"
+   ],
+   "nodes": [
+    {
+     "id": "a",
+     "at": [
+      2,
+      0
+     ],
+     "name": [
+      "Viewer 1",
+      "访问者 1"
+     ]
+    },
+    {
+     "id": "b",
+     "at": [
+      0,
+      0
+     ],
+     "name": [
+      "Viewer 2",
+      "访问者 2"
+     ]
+    },
+    {
+     "id": "cf",
+     "at": [
+      1,
+      1
+     ],
+     "name": [
+      "Sydney edge (CloudFront)",
+      "悉尼边缘 (CloudFront)"
+     ]
+    },
+    {
+     "id": "s3",
+     "at": [
+      0,
+      2
+     ],
+     "name": [
+      "S3 bucket (origin)",
+      "源站 S3 存储桶"
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "name": [
+      "Ireland",
+      "爱尔兰"
+     ],
+     "from": [
+      0,
+      2
+     ],
+     "to": [
+      0,
+      2
+     ]
+    }
+   ],
+   "links": [
+    [
+     "a",
+     "cf"
+    ],
+    [
+     "b",
+     "cf"
+    ],
+    [
+     "cf",
+     "s3"
+    ],
+    [
+     "b",
+     "s3"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "First a miss, then a hit",
+      "先未命中，再命中"
+     ],
+     "off": [
+      "b>s3"
+     ],
+     "steps": [
+      {
+       "on": [
+        "a",
+        "a>cf",
+        "cf"
+       ],
+       "say": [
+        "Viewer 1 in Australia asks for a photo and lands at the edge location in Sydney, a few milliseconds away.",
+        "澳大利亚的访问者 1 请求一张照片，到达悉尼的边缘站点，只有几毫秒距离。"
+       ]
+      },
+      {
+       "on": [
+        "cf",
+        "cf>s3",
+        "s3"
+       ],
+       "say": [
+        "**Cache miss**: Sydney has no copy yet, so CloudFront fetches the photo from Ireland. The long trip can’t be avoided this time.",
+        "**缓存未命中**：悉尼还没有副本，CloudFront 去爱尔兰取照片。这一次长途无法避免。"
+       ]
+      },
+      {
+       "on": [
+        "s3",
+        "s3>cf",
+        "cf",
+        "cf>a",
+        "a"
+       ],
+       "say": [
+        "The photo goes to viewer 1, and the edge keeps a copy for the **TTL** you set.",
+        "照片发给访问者 1，边缘站点按你设定的 **TTL** 保留一份副本。"
+       ]
+      },
+      {
+       "on": [
+        "b",
+        "b>cf",
+        "cf"
+       ],
+       "say": [
+        "Viewer 2 asks for the same photo. The **cache key** is the same, so the edge knows it already has the answer.",
+        "访问者 2 请求同一张照片。**缓存键**相同，边缘站点知道自己已有答案。"
+       ]
+      },
+      {
+       "on": [
+        "cf",
+        "cf>b",
+        "b"
+       ],
+       "say": [
+        "**Cache hit**: the answer comes from Sydney at once. The bucket isn’t asked, so it has less to do however popular the photo is.",
+        "**缓存命中**：悉尼立即返回。不用询问存储桶，所以照片再热门，它的负担也很小。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Cookies in the cache key",
+      "缓存键包含 Cookie"
+     ],
+     "off": [
+      "b>s3"
+     ],
+     "steps": [
+      {
+       "on": [
+        "a",
+        "a>cf",
+        "cf",
+        "cf>s3",
+        "s3"
+       ],
+       "say": [
+        "Someone added all cookies to the cache key “to be safe”. Viewer 1 gets the photo from Ireland, and it is stored **for this cookie**.",
+        "有人“为保险起见”把所有 Cookie 加入缓存键。访问者 1 从爱尔兰取得照片，副本只**对应这个 Cookie**。"
+       ]
+      },
+      {
+       "on": [
+        "b",
+        "b>cf",
+        "cf"
+       ],
+       "say": [
+        "Viewer 2 asks for the same photo but has another session cookie. To the cache this is a different request.",
+        "访问者 2 请求同一张照片，但会话 Cookie 不同。对缓存来说这是另一个请求。"
+       ]
+      },
+      {
+       "on": [
+        "cf",
+        "cf>s3",
+        "s3"
+       ],
+       "bad": true,
+       "say": [
+        "Another miss, and another trip to Ireland for the same picture. Put only what really changes the response into the cache key.",
+        "又一次未命中，为同一张图再跑一趟爱尔兰。缓存键中只放真正影响响应的内容。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Straight to the bucket",
+      "直接访问存储桶"
+     ],
+     "off": [
+      "b>s3"
+     ],
+     "steps": [
+      {
+       "on": [
+        "b",
+        "b>s3",
+        "s3"
+       ],
+       "say": [
+        "Viewer 2 guesses the bucket’s own address and tries to skip CloudFront, and with it the signed URLs you sell.",
+        "访问者 2 猜到存储桶自己的地址，想绕过 CloudFront，也就绕过你出售的签名 URL。"
+       ]
+      },
+      {
+       "on": [
+        "s3",
+        "s3>b",
+        "b"
+       ],
+       "say": [
+        "The bucket is private, and its policy allows only your CloudFront distribution. The answer is “access denied”.",
+        "存储桶是私有的，策略只允许你的 CloudFront 分配。结果是“拒绝访问”。"
+       ]
+      },
+      {
+       "on": [
+        "cf",
+        "cf>s3",
+        "s3"
+       ],
+       "say": [
+        "CloudFront itself gets in, because it signs its requests to S3. This is **OAC**, origin access control.",
+        "CloudFront 自己能进入，因为它对发往 S3 的请求签名。这就是 **OAC**（源访问控制）。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "decide",
+   "title": [
+    "How do I limit access?",
+    "怎样限制访问？"
+   ],
+   "start": "q1",
+   "nodes": {
+    "q1": {
+     "ask": [
+      "What do you want to protect?",
+      "要保护的是什么？"
+     ],
+     "options": [
+      [
+       [
+        "The origin, so nobody walks around CloudFront",
+        "源站，防止有人绕过 CloudFront"
+       ],
+       "q2"
+      ],
+      [
+       [
+        "The content, so only some viewers see it",
+        "内容，只让部分访问者看到"
+       ],
+       "q3"
+      ]
+     ]
+    },
+    "q2": {
+     "ask": [
+      "What is the origin?",
+      "源站是什么？"
+     ],
+     "options": [
+      [
+       [
+        "An S3 bucket",
+        "S3 存储桶"
+       ],
+       "oac"
+      ],
+      [
+       [
+        "A load balancer in a VPC",
+        "VPC 中的负载均衡器"
+       ],
+       "vpc"
+      ]
+     ]
+    },
+    "q3": {
+     "ask": [
+      "What decides who may watch?",
+      "由什么决定谁能看？"
+     ],
+     "options": [
+      [
+       [
+        "The country",
+        "所在国家"
+       ],
+       "geo"
+      ],
+      [
+       [
+        "A payment or a login",
+        "付费或登录"
+       ],
+       "q4"
+      ]
+     ]
+    },
+    "q4": {
+     "ask": [
+      "How much does the viewer get?",
+      "访问者能看多少？"
+     ],
+     "options": [
+      [
+       [
+        "One file",
+        "一个文件"
+       ],
+       "url"
+      ],
+      [
+       [
+        "Many files, and the URLs must stay as they are",
+        "很多文件，且 URL 不能变"
+       ],
+       "cook"
+      ]
+     ]
+    },
+    "oac": {
+     "result": [
+      "OAC and a bucket policy",
+      "OAC 加存储桶策略"
+     ],
+     "why": [
+      "The bucket stays private and accepts only requests signed by your distribution.",
+      "存储桶保持私有，只接受由你的分配签名的请求。"
+     ]
+    },
+    "vpc": {
+     "result": [
+      "VPC origin",
+      "VPC 源"
+     ],
+     "why": [
+      "The load balancer moves into private subnets, so there is no public side door.",
+      "负载均衡器放进私有子网，没有对外的侧门。"
+     ]
+    },
+    "geo": {
+     "result": [
+      "Geographic restriction",
+      "地理限制"
+     ],
+     "why": [
+      "CloudFront allows or blocks whole countries at the edge.",
+      "CloudFront 在边缘按国家允许或阻止。"
+     ]
+    },
+    "url": {
+     "result": [
+      "Signed URL",
+      "签名 URL"
+     ],
+     "why": [
+      "The permission and its end time are part of the link itself.",
+      "权限和到期时间就写在链接里。"
+     ]
+    },
+    "cook": {
+     "result": [
+      "Signed cookies",
+      "签名 Cookie"
+     ],
+     "why": [
+      "The browser sends one permission with every request, so the links don’t change.",
+      "浏览器在每次请求中带上同一份许可，链接无需改变。"
+     ]
+    }
+   }
+  }
+ ],
+ "edge-2": [
+  {
+   "type": "flow",
+   "title": [
+    "DNS failover with a health check",
+    "用健康检查做 DNS 故障转移"
+   ],
+   "nodes": [
+    {
+     "id": "hc",
+     "at": [
+      0,
+      0
+     ],
+     "name": [
+      "Health checkers",
+      "健康检查程序"
+     ]
+    },
+    {
+     "id": "r53",
+     "at": [
+      1,
+      0
+     ],
+     "name": [
+      "Route 53",
+      "Route 53"
+     ]
+    },
+    {
+     "id": "u",
+     "at": [
+      1,
+      1
+     ],
+     "name": [
+      "User",
+      "用户"
+     ]
+    },
+    {
+     "id": "p",
+     "at": [
+      0,
+      2
+     ],
+     "name": [
+      "Frankfurt (primary)",
+      "法兰克福 (主)"
+     ]
+    },
+    {
+     "id": "b",
+     "at": [
+      2,
+      2
+     ],
+     "name": [
+      "Ireland (standby)",
+      "爱尔兰 (备用)"
+     ]
+    }
+   ],
+   "links": [
+    [
+     "hc",
+     "p"
+    ],
+    [
+     "hc",
+     "r53"
+    ],
+    [
+     "u",
+     "r53"
+    ],
+    [
+     "u",
+     "p"
+    ],
+    [
+     "u",
+     "b"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "Primary is healthy",
+      "主站点健康"
+     ],
+     "steps": [
+      {
+       "on": [
+        "hc",
+        "hc>p",
+        "p"
+       ],
+       "say": [
+        "Health checkers around the world call the primary site every few seconds, over the internet.",
+        "世界各地的健康检查程序每隔几秒经互联网访问主站点。"
+       ]
+      },
+      {
+       "on": [
+        "hc",
+        "hc>r53",
+        "r53"
+       ],
+       "say": [
+        "It answers, so Route 53 treats the primary record as healthy.",
+        "它有响应，所以 Route 53 认为主记录是健康的。"
+       ]
+      },
+      {
+       "on": [
+        "u",
+        "u>r53",
+        "r53"
+       ],
+       "say": [
+        "The user’s computer asks “which address?” and gets Frankfurt. It keeps this answer for the record’s **TTL**, here 60 seconds.",
+        "用户的电脑问“地址是哪个？”，得到法兰克福。它按记录的 **TTL**（这里是 60 秒）保留答案。"
+       ]
+      },
+      {
+       "on": [
+        "u",
+        "u>p",
+        "p"
+       ],
+       "say": [
+        "The user connects straight to Frankfurt. Route 53 only gave the address: the traffic never passes through it.",
+        "用户直接连接法兰克福。Route 53 只给出地址，流量从不经过它。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Primary fails",
+      "主站点故障"
+     ],
+     "off": [
+      "p"
+     ],
+     "steps": [
+      {
+       "on": [
+        "hc",
+        "hc>p",
+        "p"
+       ],
+       "bad": true,
+       "say": [
+        "Frankfurt stops answering. One missed check is no proof, so the checkers wait for several failures in a row.",
+        "法兰克福停止响应。一次失败不能说明问题，检查程序会等连续几次失败。"
+       ]
+      },
+      {
+       "on": [
+        "u",
+        "u>p"
+       ],
+       "bad": true,
+       "say": [
+        "Users with a cached answer still go to the dead address until their 60 seconds are over. This is why the TTL should be short.",
+        "缓存了答案的用户仍会连接失效的地址，直到 60 秒结束。这就是 TTL 应该短的原因。"
+       ]
+      },
+      {
+       "on": [
+        "hc",
+        "hc>r53",
+        "r53"
+       ],
+       "say": [
+        "Now the primary counts as unhealthy, and Route 53 leaves it out of its answers.",
+        "现在主站点被判定为不健康，Route 53 不再把它放进应答。"
+       ]
+      },
+      {
+       "on": [
+        "u",
+        "u>r53",
+        "r53"
+       ],
+       "say": [
+        "The cached answer has expired, so the computer asks again. This time it gets the **failover** record, Ireland.",
+        "缓存的答案过期，电脑再次询问。这次得到的是**故障转移**记录：爱尔兰。"
+       ]
+      },
+      {
+       "on": [
+        "u",
+        "u>b",
+        "b"
+       ],
+       "say": [
+        "The user reaches the standby site. The name stayed the same, only the answer changed.",
+        "用户到达备用站点。域名没变，变的只是答案。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "TTL of one day",
+      "TTL 设为一天"
+     ],
+     "off": [
+      "p"
+     ],
+     "steps": [
+      {
+       "on": [
+        "u",
+        "u>r53",
+        "r53"
+       ],
+       "say": [
+        "In the morning the user gets Frankfurt’s address, and with it the permission to keep it for 24 hours.",
+        "早上用户得到法兰克福的地址，并且可以把它保留 24 小时。"
+       ]
+      },
+      {
+       "on": [
+        "hc",
+        "hc>r53",
+        "r53"
+       ],
+       "say": [
+        "At noon Frankfurt fails. The health check notices within a minute or two, and Route 53 now answers with Ireland.",
+        "中午法兰克福故障。健康检查一两分钟内就发现，Route 53 现在回答爱尔兰。"
+       ]
+      },
+      {
+       "on": [
+        "u",
+        "u>p"
+       ],
+       "bad": true,
+       "say": [
+        "But the user’s computer doesn’t ask again until tomorrow. Failover works, and still this user is offline. The TTL sets how fast users follow.",
+        "但用户的电脑明天才会再问。故障转移生效了，这个用户却仍然断线。TTL 决定用户多快跟上。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "match",
+   "title": [
+    "Match the wish and the DNS answer",
+    "把需求与 DNS 方案配对"
+   ],
+   "pairs": [
+    [
+     [
+      "5% of visitors should see the new checkout page",
+      "让 5% 的访客看到新的结账页面"
+     ],
+     [
+      "Weighted routing",
+      "加权路由"
+     ]
+    ],
+    [
+     [
+      "Visitors from France must get the French legal version",
+      "来自法国的访客必须看到法国法律版本"
+     ],
+     [
+      "Geolocation routing",
+      "地理位置路由"
+     ]
+    ],
+    [
+     [
+      "Move some of the area around Region A over to Region B",
+      "把区域 A 周边的一部分地区划给区域 B"
+     ],
+     [
+      "Geoproximity routing with a bias",
+      "带偏差值的地理邻近路由"
+     ]
+    ],
+    [
+     [
+      "example.com, without www, should point to a load balancer",
+      "不带 www 的 example.com 要指向负载均衡器"
+     ],
+     [
+      "Alias record",
+      "Alias 记录"
+     ]
+    ],
+    [
+     [
+      "A server in the office looks up a name in a private hosted zone",
+      "办公室的服务器查询私有托管区中的名称"
+     ],
+     [
+      "Resolver inbound endpoint",
+      "Resolver 入站终端节点"
+     ]
+    ],
+    [
+     [
+      "An EC2 instance looks up printer.corp.example.com on site",
+      "EC2 实例查询本地的 printer.corp.example.com"
+     ],
+     [
+      "Resolver outbound endpoint and rule",
+      "Resolver 出站终端节点加规则"
+     ]
+    ]
+   ]
+  }
+ ],
+ "edge-3": [
+  {
+   "type": "flow",
+   "title": [
+    "A game takes the AWS network early",
+    "游戏流量尽早进入 AWS 网络"
+   ],
+   "nodes": [
+    {
+     "id": "u",
+     "at": [
+      0,
+      0
+     ],
+     "name": [
+      "Player",
+      "玩家"
+     ]
+    },
+    {
+     "id": "ga",
+     "at": [
+      1,
+      1
+     ],
+     "name": [
+      "Global Accelerator",
+      "Global Accelerator"
+     ]
+    },
+    {
+     "id": "la",
+     "at": [
+      0,
+      2
+     ],
+     "name": [
+      "Tokyo load balancer",
+      "东京负载均衡器"
+     ]
+    },
+    {
+     "id": "lb",
+     "at": [
+      2,
+      2
+     ],
+     "name": [
+      "Seoul load balancer",
+      "首尔负载均衡器"
+     ]
+    },
+    {
+     "id": "ea",
+     "at": [
+      0,
+      3
+     ],
+     "name": [
+      "Tokyo game servers",
+      "东京游戏服务器"
+     ]
+    },
+    {
+     "id": "eb",
+     "at": [
+      2,
+      3
+     ],
+     "name": [
+      "Seoul game servers",
+      "首尔游戏服务器"
+     ]
+    }
+   ],
+   "links": [
+    [
+     "u",
+     "ga"
+    ],
+    [
+     "ga",
+     "la"
+    ],
+    [
+     "ga",
+     "lb"
+    ],
+    [
+     "la",
+     "ea"
+    ],
+    [
+     "lb",
+     "eb"
+    ],
+    [
+     "u",
+     "la"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "With the accelerator",
+      "使用加速器"
+     ],
+     "off": [
+      "u>la"
+     ],
+     "steps": [
+      {
+       "on": [
+        "u",
+        "u>ga",
+        "ga"
+       ],
+       "say": [
+        "The game uses one of two fixed addresses. The same address is announced from many edge locations (**anycast**), so the player reaches the nearest one.",
+        "游戏使用两个固定地址之一。同一地址由许多边缘站点同时宣告（**anycast**），玩家会到达最近的一个。"
+       ]
+      },
+      {
+       "on": [
+        "ga",
+        "ga>la",
+        "la"
+       ],
+       "say": [
+        "From there the packets ride the AWS network to the closest healthy Region. The path is shorter and steadier than across many internet providers.",
+        "数据包从这里经 AWS 网络到达最近的健康区域。这比穿过多家互联网运营商更短、更稳定。"
+       ]
+      },
+      {
+       "on": [
+        "la",
+        "la>ea",
+        "ea"
+       ],
+       "say": [
+        "The load balancer hands them to a game server. Nothing was cached: every move in a game is new, so only a better path helps.",
+        "负载均衡器把它们交给游戏服务器。没有任何缓存：游戏中每个动作都是新的，只有更好的路径才有用。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Tokyo fails",
+      "东京故障"
+     ],
+     "off": [
+      "u>la",
+      "la",
+      "ea"
+     ],
+     "steps": [
+      {
+       "on": [
+        "ga",
+        "ga>la",
+        "la"
+       ],
+       "bad": true,
+       "say": [
+        "Global Accelerator checks its endpoints all the time and sees that Tokyo no longer answers.",
+        "Global Accelerator 一直在检查端点，发现东京不再响应。"
+       ]
+      },
+      {
+       "on": [
+        "u",
+        "u>ga",
+        "ga"
+       ],
+       "say": [
+        "The player’s game keeps using the same address. There is no new DNS answer to wait for.",
+        "玩家的游戏继续使用同一个地址，不需要等待新的 DNS 应答。"
+       ]
+      },
+      {
+       "on": [
+        "ga",
+        "ga>lb",
+        "lb",
+        "lb>eb",
+        "eb"
+       ],
+       "say": [
+        "Only the destination behind the address changes. New connections go to Seoul, usually within a minute.",
+        "变的只是地址背后的目的地。新连接通常在一分钟内转到首尔。"
+       ]
+      },
+      {
+       "on": [
+        "eb"
+       ],
+       "say": [
+        "Seoul needs the players’ data already. Global Accelerator moves traffic, it doesn’t copy databases.",
+        "首尔必须事先有玩家数据。Global Accelerator 转移流量，不会复制数据库。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "DNS only",
+      "只用 DNS"
+     ],
+     "off": [
+      "ga"
+     ],
+     "steps": [
+      {
+       "on": [
+        "u"
+       ],
+       "say": [
+        "Route 53 latency routing tells the player “Tokyo”. That picks a good Region, but it changes nothing about the road to it.",
+        "Route 53 延迟路由告诉玩家“东京”。它选了合适的区域，但没有改变通往那里的路。"
+       ]
+      },
+      {
+       "on": [
+        "u",
+        "u>la",
+        "la"
+       ],
+       "bad": true,
+       "say": [
+        "The packets cross the public internet, from provider to provider. Delay jumps up and down, and in a game that is felt at once.",
+        "数据包经过公共互联网，从一家运营商到另一家。延迟忽高忽低，在游戏中立刻就能感觉到。"
+       ]
+      },
+      {
+       "on": [
+        "u",
+        "u>la"
+       ],
+       "bad": true,
+       "say": [
+        "If Tokyo fails, the player keeps trying the cached address until the DNS answer expires.",
+        "如果东京故障，玩家会一直尝试缓存的地址，直到 DNS 应答过期。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "decide",
+   "title": [
+    "CDN, accelerator or DNS?",
+    "CDN、加速器还是 DNS？"
+   ],
+   "start": "q1",
+   "nodes": {
+    "q1": {
+     "ask": [
+      "Do many people request the same files over HTTP?",
+      "是否有很多人通过 HTTP 请求相同的文件？"
+     ],
+     "options": [
+      [
+       [
+        "Yes, images, video or downloads",
+        "是，图片、视频或下载"
+       ],
+       "cf"
+      ],
+      [
+       [
+        "No",
+        "否"
+       ],
+       "q2"
+      ]
+     ]
+    },
+    "q2": {
+     "ask": [
+      "Is it UDP or another protocol that isn’t HTTP?",
+      "是 UDP 或其他非 HTTP 协议吗？"
+     ],
+     "options": [
+      [
+       [
+        "Yes, a game, voice or a private protocol",
+        "是，游戏、语音或私有协议"
+       ],
+       "ga"
+      ],
+      [
+       [
+        "No",
+        "否"
+       ],
+       "q3"
+      ]
+     ]
+    },
+    "q3": {
+     "ask": [
+      "Must clients keep fixed IP addresses, or must failover not wait for DNS caches?",
+      "客户端是否必须使用固定 IP，或故障转移不能等待 DNS 缓存？"
+     ],
+     "options": [
+      [
+       [
+        "Yes",
+        "是"
+       ],
+       "ip"
+      ],
+      [
+       [
+        "No, just choose the fastest Region",
+        "否，只要选最快的区域"
+       ],
+       "r53"
+      ]
+     ]
+    },
+    "cf": {
+     "result": [
+      "Amazon CloudFront",
+      "Amazon CloudFront"
+     ],
+     "why": [
+      "A copy at the edge beats every faster path, because the trip to the origin disappears.",
+      "边缘的副本胜过任何更快的路径，因为去源站的路程消失了。"
+     ]
+    },
+    "ga": {
+     "result": [
+      "AWS Global Accelerator",
+      "AWS Global Accelerator"
+     ],
+     "why": [
+      "It carries any TCP or UDP traffic over the AWS network from the nearest edge.",
+      "它从最近的边缘站点起，用 AWS 网络承载任何 TCP 或 UDP 流量。"
+     ]
+    },
+    "ip": {
+     "result": [
+      "Global Accelerator, for its fixed IPs",
+      "Global Accelerator（固定 IP）"
+     ],
+     "why": [
+      "Customers allow two addresses once, and failover doesn’t depend on DNS caches.",
+      "客户只需放行两个地址一次，故障转移也不依赖 DNS 缓存。"
+     ]
+    },
+    "r53": {
+     "result": [
+      "Route 53 latency routing",
+      "Route 53 延迟路由"
+     ],
+     "why": [
+      "A DNS answer is enough when the normal internet path and a short failover delay are acceptable.",
+      "如果可以接受普通互联网路径和短暂的切换延迟，DNS 应答就够了。"
+     ]
+    }
+   }
+  }
+ ],
+ "edge-4": [
+  {
+   "type": "flow",
+   "title": [
+    "Private line with a VPN as backup",
+    "专线为主，VPN 备用"
+   ],
+   "nodes": [
+    {
+     "id": "app",
+     "at": [
+      1,
+      0
+     ],
+     "name": [
+      "App servers",
+      "应用服务器"
+     ]
+    },
+    {
+     "id": "vgw",
+     "at": [
+      1,
+      1
+     ],
+     "name": [
+      "Virtual private gateway",
+      "虚拟私有网关"
+     ]
+    },
+    {
+     "id": "dx",
+     "at": [
+      0,
+      2
+     ],
+     "name": [
+      "Direct Connect location",
+      "Direct Connect 站点"
+     ]
+    },
+    {
+     "id": "net",
+     "at": [
+      2,
+      2
+     ],
+     "name": [
+      "VPN tunnels, internet",
+      "互联网上的 VPN 隧道"
+     ]
+    },
+    {
+     "id": "rt",
+     "at": [
+      1,
+      3
+     ],
+     "name": [
+      "Factory router",
+      "工厂路由器"
+     ]
+    },
+    {
+     "id": "m",
+     "at": [
+      1,
+      4
+     ],
+     "name": [
+      "Factory machines",
+      "工厂设备"
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "name": [
+      "VPC",
+      "VPC"
+     ],
+     "from": [
+      1,
+      0
+     ],
+     "to": [
+      1,
+      0
+     ]
+    }
+   ],
+   "links": [
+    [
+     "m",
+     "rt"
+    ],
+    [
+     "rt",
+     "dx"
+    ],
+    [
+     "rt",
+     "net"
+    ],
+    [
+     "dx",
+     "vgw"
+    ],
+    [
+     "net",
+     "vgw"
+    ],
+    [
+     "vgw",
+     "app"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "This week: VPN only",
+      "本周：只有 VPN"
+     ],
+     "off": [
+      "dx"
+     ],
+     "steps": [
+      {
+       "on": [
+        "m",
+        "m>rt",
+        "rt"
+       ],
+       "say": [
+        "The factory must be connected by Friday, but the private line takes two months to install.",
+        "工厂必须在周五前连通，但专线安装需要两个月。"
+       ]
+      },
+      {
+       "on": [
+        "rt",
+        "rt>net",
+        "net"
+       ],
+       "say": [
+        "The router builds an **IPsec** VPN over the internet line that is already there. That takes hours, not months.",
+        "路由器利用已有的互联网线路建立 **IPsec** VPN。只要几小时，而不是几个月。"
+       ]
+      },
+      {
+       "on": [
+        "net",
+        "net>vgw",
+        "vgw"
+       ],
+       "say": [
+        "Two tunnels end at the virtual private gateway, in different Availability Zones. Traffic is always encrypted.",
+        "两条隧道终止于虚拟私有网关，位于不同的可用区。流量始终加密。"
+       ]
+      },
+      {
+       "on": [
+        "vgw",
+        "vgw>app",
+        "app"
+       ],
+       "say": [
+        "The machines reach the VPC. Delay goes up and down with the internet, which is acceptable for the first weeks.",
+        "机器设备可以访问 VPC。延迟会随互联网波动，头几周可以接受。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Both are ready",
+      "两条都就绪"
+     ],
+     "steps": [
+      {
+       "on": [
+        "m",
+        "m>rt",
+        "rt"
+       ],
+       "say": [
+        "Two months later the line is installed. The router now learns two ways to the VPC through **BGP**.",
+        "两个月后专线装好。路由器现在通过 **BGP** 得知通往 VPC 的两条路。"
+       ]
+      },
+      {
+       "on": [
+        "rt",
+        "rt>dx",
+        "dx",
+        "dx>vgw",
+        "vgw"
+       ],
+       "say": [
+        "Direct Connect is preferred: a private path with steady delay. It is **not encrypted** by default, so add MACsec or a VPN if a rule demands it.",
+        "优先使用 Direct Connect：专用路径，延迟稳定。它默认**不加密**，如有要求，应加上 MACsec 或 VPN。"
+       ]
+      },
+      {
+       "on": [
+        "vgw",
+        "vgw>app",
+        "app"
+       ],
+       "say": [
+        "The machines reach the same servers at the same private addresses. For them nothing has changed.",
+        "机器设备用相同的私有地址访问相同的服务器。对它们来说什么都没变。"
+       ]
+      },
+      {
+       "on": [
+        "net"
+       ],
+       "say": [
+        "The VPN stays up and idle. It costs little per hour and waits for the day it is needed.",
+        "VPN 保持连接但空闲。每小时费用很低，等着派上用场的那一天。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "The line is cut",
+      "专线被挖断"
+     ],
+     "off": [
+      "dx"
+     ],
+     "steps": [
+      {
+       "on": [
+        "rt",
+        "rt>dx",
+        "dx"
+       ],
+       "bad": true,
+       "say": [
+        "An excavator cuts the cable. The router loses its BGP neighbour, and with it the route over Direct Connect.",
+        "挖掘机挖断了电缆。路由器失去 BGP 邻居，也就失去经 Direct Connect 的路由。"
+       ]
+      },
+      {
+       "on": [
+        "rt",
+        "rt>net",
+        "net",
+        "net>vgw",
+        "vgw"
+       ],
+       "say": [
+        "The route over the VPN is still there, so traffic moves over by itself. Nobody has to change a setting.",
+        "经 VPN 的路由还在，流量自动切换过去，没有人需要改设置。"
+       ]
+      },
+      {
+       "on": [
+        "vgw",
+        "vgw>app",
+        "app"
+       ],
+       "say": [
+        "Production goes on, only slower and with changing delay. Without the VPN the factory would be offline until the repair.",
+        "生产继续，只是更慢、延迟不稳。没有 VPN 的话，工厂在修好之前都会断线。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "match",
+   "title": [
+    "Match the gap and the missing part",
+    "把缺口与所缺部分配对"
+   ],
+   "pairs": [
+    [
+     [
+      "One private line should reach VPCs in Paris and Singapore",
+      "一条专线要到达巴黎和新加坡的 VPC"
+     ],
+     [
+      "Direct Connect gateway",
+      "Direct Connect 网关"
+     ]
+    ],
+    [
+     [
+      "Everything on the private line must use IPsec",
+      "专线上的所有流量都必须使用 IPsec"
+     ],
+     [
+      "VPN over Direct Connect",
+      "在 Direct Connect 上运行 VPN"
+     ]
+    ],
+    [
+     [
+      "The private line should reach the public addresses of S3",
+      "专线要访问 S3 的公有地址"
+     ],
+     [
+      "Public VIF",
+      "公有 VIF"
+     ]
+    ],
+    [
+     [
+      "Both tunnels are fine, but your only router broke",
+      "两条隧道都正常，但你唯一的路由器坏了"
+     ],
+     [
+      "Second customer gateway device",
+      "第二台客户网关设备"
+     ]
+    ],
+    [
+     [
+      "A fire in one Direct Connect location must not cut you off",
+      "一个 Direct Connect 站点失火也不能断线"
+     ],
+     [
+      "Second connection at another location",
+      "在另一站点的第二条连接"
+     ]
+    ],
+    [
+     [
+      "Five VPCs should share the VPN, and later grow to fifty",
+      "五个 VPC 要共用 VPN，以后增加到五十个"
+     ],
+     [
+      "Transit gateway",
+      "Transit Gateway"
+     ]
+    ]
+   ]
+  }
+ ],
+ "edge-5": [
+  {
+   "type": "flow",
+   "title": [
+    "Keep using storage, or move it",
+    "继续使用存储，还是搬走它"
+   ],
+   "nodes": [
+    {
+     "id": "app",
+     "at": [
+      0,
+      0
+     ],
+     "name": [
+      "Office apps",
+      "办公应用"
+     ]
+    },
+    {
+     "id": "old",
+     "at": [
+      2,
+      0
+     ],
+     "name": [
+      "Old file server",
+      "旧文件服务器"
+     ]
+    },
+    {
+     "id": "gw",
+     "at": [
+      0,
+      1
+     ],
+     "name": [
+      "S3 File Gateway",
+      "S3 File Gateway"
+     ]
+    },
+    {
+     "id": "ag",
+     "at": [
+      2,
+      1
+     ],
+     "name": [
+      "DataSync agent",
+      "DataSync 代理"
+     ]
+    },
+    {
+     "id": "s3",
+     "at": [
+      0,
+      2
+     ],
+     "name": [
+      "S3 bucket",
+      "S3 存储桶"
+     ]
+    },
+    {
+     "id": "ds",
+     "at": [
+      2,
+      2
+     ],
+     "name": [
+      "DataSync service",
+      "DataSync 服务"
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "name": [
+      "Data centre",
+      "数据中心"
+     ],
+     "from": [
+      0,
+      0
+     ],
+     "to": [
+      2,
+      1
+     ]
+    },
+    {
+     "name": [
+      "AWS",
+      "AWS"
+     ],
+     "from": [
+      0,
+      2
+     ],
+     "to": [
+      2,
+      2
+     ]
+    }
+   ],
+   "links": [
+    [
+     "app",
+     "gw"
+    ],
+    [
+     "gw",
+     "s3"
+    ],
+    [
+     "ag",
+     "old"
+    ],
+    [
+     "ag",
+     "ds"
+    ],
+    [
+     "ds",
+     "s3"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "Keep using: gateway",
+      "继续使用：网关"
+     ],
+     "steps": [
+      {
+       "on": [
+        "app",
+        "app>gw",
+        "gw"
+       ],
+       "say": [
+        "The apps save files to a normal network share (NFS or SMB). They don’t know that S3 is behind it, so nothing has to be rewritten.",
+        "应用把文件存到普通的网络共享（NFS 或 SMB）。它们不知道背后是 S3，所以不用改写。"
+       ]
+      },
+      {
+       "on": [
+        "gw",
+        "gw>s3",
+        "s3"
+       ],
+       "say": [
+        "The gateway stores the file in its local cache and uploads it in the background. Each file becomes an S3 object.",
+        "网关把文件存入本地缓存，并在后台上传。每个文件成为一个 S3 对象。"
+       ]
+      },
+      {
+       "on": [
+        "app",
+        "app>gw",
+        "gw"
+       ],
+       "say": [
+        "Reading a recent file is fast, because it comes from the cache in the building.",
+        "读取最近的文件很快，因为它来自楼内的缓存。"
+       ]
+      },
+      {
+       "on": [
+        "s3",
+        "s3>gw",
+        "gw",
+        "gw>app",
+        "app"
+       ],
+       "say": [
+        "An old file is no longer in the cache. The gateway fetches it from S3, which takes longer but needs no large local storage.",
+        "旧文件已不在缓存中。网关从 S3 取回，慢一些，但不需要大容量本地存储。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Move away: DataSync",
+      "搬走：DataSync"
+     ],
+     "steps": [
+      {
+       "on": [
+        "ag",
+        "ag>old",
+        "old"
+       ],
+       "say": [
+        "The file server will be switched off. The agent reads its files as a client, while people go on working.",
+        "文件服务器即将关闭。代理以客户端身份读取文件，大家可以照常工作。"
+       ]
+      },
+      {
+       "on": [
+        "ag",
+        "ag>ds",
+        "ds"
+       ],
+       "say": [
+        "It sends the data encrypted to the DataSync service, and you can limit the bandwidth during office hours.",
+        "它把数据加密发送到 DataSync 服务，上班时间可以限制带宽。"
+       ]
+      },
+      {
+       "on": [
+        "ds",
+        "ds>s3",
+        "s3"
+       ],
+       "say": [
+        "DataSync writes to S3 and verifies that source and copy match.",
+        "DataSync 写入 S3，并校验源与副本是否一致。"
+       ]
+      },
+      {
+       "on": [
+        "ag",
+        "ag>old",
+        "old",
+        "ag>ds",
+        "ds"
+       ],
+       "say": [
+        "The next run copies only what has changed. After a last short run you switch over, and the old server can go.",
+        "下一次运行只复制有变化的部分。最后短暂运行一次后切换，旧服务器就可以退役。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Line far too small",
+      "线路太小"
+     ],
+     "steps": [
+      {
+       "on": [
+        "old"
+       ],
+       "say": [
+        "The task: 100 TB in two weeks. Calculate first: 100 TB is 800,000 gigabits.",
+        "任务：两周内搬 100 TB。先计算：100 TB 是 800,000 Gb。"
+       ]
+      },
+      {
+       "on": [
+        "ag",
+        "ag>ds",
+        "ds"
+       ],
+       "bad": true,
+       "say": [
+        "The line has 100 Mbps, of which about 80 are usable. That makes 10 million seconds, about **116 days**. No tool can change that.",
+        "线路是 100 Mbps，其中约 80 可用。需要 1,000 万秒，约 **116 天**。任何工具都改变不了。"
+       ]
+      },
+      {
+       "on": [
+        "old"
+       ],
+       "say": [
+        "With 1 Gbps it would take about 12 days and just fit. With this line, bring drives to a **Data Transfer Terminal** instead.",
+        "如果是 1 Gbps，约 12 天，刚好够。以这条线路，应改为把硬盘带到 **Data Transfer Terminal**。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "decide",
+   "title": [
+    "Keep using it, or move it?",
+    "继续用，还是搬走？"
+   ],
+   "start": "q1",
+   "nodes": {
+    "q1": {
+     "ask": [
+      "Will on-premises programs go on using this storage?",
+      "本地程序还会继续使用这个存储吗？"
+     ],
+     "options": [
+      [
+       [
+        "Yes, permanently",
+        "会，长期使用"
+       ],
+       "q2"
+      ],
+      [
+       [
+        "No, the data moves to AWS",
+        "不会，数据要搬到 AWS"
+       ],
+       "q4"
+      ]
+     ]
+    },
+    "q2": {
+     "ask": [
+      "What must it look like to them?",
+      "在它们看来应该是什么？"
+     ],
+     "options": [
+      [
+       [
+        "A file share",
+        "文件共享"
+       ],
+       "fgw"
+      ],
+      [
+       [
+        "A tape library",
+        "磁带库"
+       ],
+       "tape"
+      ],
+      [
+       [
+        "A disk (iSCSI)",
+        "磁盘（iSCSI）"
+       ],
+       "q3"
+      ]
+     ]
+    },
+    "q3": {
+     "ask": [
+      "Where should the full data set live?",
+      "完整数据应放在哪里？"
+     ],
+     "options": [
+      [
+       [
+        "In AWS, only recent data here",
+        "在 AWS，本地只留最近的数据"
+       ],
+       "cach"
+      ],
+      [
+       [
+        "Here, with backups in AWS",
+        "在本地，备份放在 AWS"
+       ],
+       "stor"
+      ]
+     ]
+    },
+    "q4": {
+     "ask": [
+      "Who sends the data, and does the line suffice?",
+      "谁发送数据？线路够用吗？"
+     ],
+     "options": [
+      [
+       [
+        "Partners send files by SFTP",
+        "合作伙伴通过 SFTP 发文件"
+       ],
+       "tf"
+      ],
+      [
+       [
+        "We do, and the arithmetic fits",
+        "我们自己，算下来来得及"
+       ],
+       "sync"
+      ],
+      [
+       [
+        "We do, but it would take months",
+        "我们自己，但要好几个月"
+       ],
+       "phys"
+      ]
+     ]
+    },
+    "fgw": {
+     "result": [
+      "S3 File Gateway",
+      "S3 File Gateway"
+     ],
+     "why": [
+      "Files written to an NFS or SMB share become S3 objects.",
+      "写入 NFS 或 SMB 共享的文件会成为 S3 对象。"
+     ]
+    },
+    "tape": {
+     "result": [
+      "Tape Gateway",
+      "Tape Gateway"
+     ],
+     "why": [
+      "The backup software keeps working, and the tapes are virtual ones in S3.",
+      "备份软件照常工作，磁带变成 S3 中的虚拟磁带。"
+     ]
+    },
+    "cach": {
+     "result": [
+      "Volume Gateway, cached",
+      "Volume Gateway，缓存模式"
+     ],
+     "why": [
+      "You need little local storage, because AWS holds everything.",
+      "所需的本地存储很少，因为全部数据在 AWS。"
+     ]
+    },
+    "stor": {
+     "result": [
+      "Volume Gateway, stored",
+      "Volume Gateway，存储模式"
+     ],
+     "why": [
+      "All data is read locally without delay, and EBS snapshots are the backup.",
+      "所有数据在本地读取，没有延迟，EBS 快照作为备份。"
+     ]
+    },
+    "tf": {
+     "result": [
+      "AWS Transfer Family",
+      "AWS Transfer Family"
+     ],
+     "why": [
+      "Partners keep their SFTP programs, and the files land in S3 or EFS.",
+      "合作伙伴继续用自己的 SFTP 程序，文件存入 S3 或 EFS。"
+     ]
+    },
+    "sync": {
+     "result": [
+      "AWS DataSync",
+      "AWS DataSync"
+     ],
+     "why": [
+      "It copies in parallel, verifies, and repeats with only the changes.",
+      "它并行复制并校验，之后只复制变化的部分。"
+     ]
+    },
+    "phys": {
+     "result": [
+      "A physical route",
+      "物理运输方式"
+     ],
+     "why": [
+      "Use a Data Transfer Terminal. Older questions offer Snowball, now closed to new customers.",
+      "使用 Data Transfer Terminal。旧题中会出现 Snowball，它已不对新客户开放。"
+     ]
+    }
+   }
+  }
+ ],
+ "edge-6": [
+  {
+   "type": "flow",
+   "title": [
+    "From Oracle to PostgreSQL, still open",
+    "从 Oracle 到 PostgreSQL，不停业"
+   ],
+   "nodes": [
+    {
+     "id": "u",
+     "at": [
+      1,
+      0
+     ],
+     "name": [
+      "Shop application",
+      "商店应用"
+     ]
+    },
+    {
+     "id": "ora",
+     "at": [
+      0,
+      1
+     ],
+     "name": [
+      "Oracle (source)",
+      "源 Oracle"
+     ]
+    },
+    {
+     "id": "pg",
+     "at": [
+      2,
+      1
+     ],
+     "name": [
+      "PostgreSQL (target)",
+      "目标 PostgreSQL"
+     ]
+    },
+    {
+     "id": "sct",
+     "at": [
+      1,
+      1
+     ],
+     "name": [
+      "Schema conversion",
+      "架构转换"
+     ]
+    },
+    {
+     "id": "dms",
+     "at": [
+      1,
+      2
+     ],
+     "name": [
+      "DMS task",
+      "DMS 任务"
+     ]
+    }
+   ],
+   "links": [
+    [
+     "u",
+     "ora"
+    ],
+    [
+     "u",
+     "pg"
+    ],
+    [
+     "ora",
+     "sct"
+    ],
+    [
+     "sct",
+     "pg"
+    ],
+    [
+     "ora",
+     "dms"
+    ],
+    [
+     "dms",
+     "pg"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "Convert, copy, follow",
+      "转换、复制、跟随"
+     ],
+     "steps": [
+      {
+       "on": [
+        "u",
+        "u>ora",
+        "ora"
+       ],
+       "say": [
+        "Customers go on ordering, and every order still lands in Oracle.",
+        "客户继续下单，每个订单仍写入 Oracle。"
+       ]
+      },
+      {
+       "on": [
+        "ora",
+        "ora>sct",
+        "sct",
+        "sct>pg",
+        "pg"
+       ],
+       "say": [
+        "The engines differ, so first the **structure and code** are converted: tables, views and stored procedures. Difficult parts are left for you to fix.",
+        "两个引擎不同，所以先转换**结构和代码**：表、视图和存储过程。难以转换的部分留给你手动修改。"
+       ]
+      },
+      {
+       "on": [
+        "ora",
+        "ora>dms",
+        "dms",
+        "dms>pg",
+        "pg"
+       ],
+       "say": [
+        "DMS copies all existing rows. This is the **full load**. It takes hours, and Oracle stays in use.",
+        "DMS 复制所有现有的行，这叫**全量加载**。需要数小时，期间 Oracle 继续使用。"
+       ]
+      },
+      {
+       "on": [
+        "ora",
+        "ora>dms",
+        "dms",
+        "dms>pg",
+        "pg"
+       ],
+       "say": [
+        "Orders that arrived in the meantime are in Oracle’s log. DMS reads it and applies each change: **change data capture (CDC)**.",
+        "这期间新来的订单记录在 Oracle 的日志中。DMS 读取日志并应用每个变化：**变更数据捕获（CDC）**。"
+       ]
+      },
+      {
+       "on": [
+        "u",
+        "u>pg",
+        "pg"
+       ],
+       "say": [
+        "When the target has caught up, you point the application to PostgreSQL. The interruption lasts minutes.",
+        "目标追上之后，把应用指向 PostgreSQL。中断只有几分钟。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Full load only",
+      "只做全量加载"
+     ],
+     "steps": [
+      {
+       "on": [
+        "ora",
+        "ora>dms",
+        "dms",
+        "dms>pg",
+        "pg"
+       ],
+       "say": [
+        "The copy starts at 8:00 and is finished at 14:00. Every row that existed at 8:00 is there.",
+        "复制 8:00 开始，14:00 完成。8:00 时已有的每一行都在。"
+       ]
+      },
+      {
+       "on": [
+        "u",
+        "u>ora",
+        "ora"
+       ],
+       "say": [
+        "But the shop stayed open. Orders from those six hours exist only in Oracle.",
+        "但商店一直营业。这六小时的订单只存在于 Oracle 中。"
+       ]
+      },
+      {
+       "on": [
+        "u",
+        "u>pg",
+        "pg"
+       ],
+       "bad": true,
+       "say": [
+        "After the switch these orders are missing. Without CDC you must close the shop during the copy, or lose data.",
+        "切换之后这些订单不见了。没有 CDC，要么复制期间关店，要么丢数据。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "No schema conversion",
+      "没有架构转换"
+     ],
+     "off": [
+      "sct"
+     ],
+     "steps": [
+      {
+       "on": [
+        "ora",
+        "ora>dms",
+        "dms",
+        "dms>pg",
+        "pg"
+       ],
+       "say": [
+        "DMS moves the rows and creates simple tables if they are missing. The numbers look right.",
+        "DMS 搬运数据行，缺表时会创建简单的表。行数看起来是对的。"
+       ]
+      },
+      {
+       "on": [
+        "u",
+        "u>pg",
+        "pg"
+       ],
+       "bad": true,
+       "say": [
+        "The application calls a stored procedure, and PostgreSQL doesn’t know it. DMS moves data, not code.",
+        "应用调用一个存储过程，PostgreSQL 却不认识它。DMS 搬的是数据，不是代码。"
+       ]
+      },
+      {
+       "on": [
+        "sct"
+       ],
+       "say": [
+        "Between two databases of the **same** engine this step isn’t needed. With different engines it comes first.",
+        "两边是**相同**引擎时不需要这一步。引擎不同时，它要最先做。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "match",
+   "title": [
+    "Match the job and the AI service",
+    "把任务与 AI 服务配对"
+   ],
+   "pairs": [
+    [
+     [
+      "Read the total and the table from a scanned invoice",
+      "从扫描的发票中读取总额和表格"
+     ],
+     [
+      "Textract",
+      "Textract"
+     ]
+    ],
+    [
+     [
+      "Find out whether 10,000 reviews are angry or happy",
+      "判断一万条评论是生气还是满意"
+     ],
+     [
+      "Comprehend",
+      "Comprehend"
+     ]
+    ],
+    [
+     [
+      "Hide unsafe pictures before a photo goes online",
+      "照片上线前屏蔽不安全的图片"
+     ],
+     [
+      "Rekognition",
+      "Rekognition"
+     ]
+    ],
+    [
+     [
+      "Turn recorded phone calls into text",
+      "把电话录音变成文字"
+     ],
+     [
+      "Transcribe",
+      "Transcribe"
+     ]
+    ],
+    [
+     [
+      "Read news articles aloud in an app",
+      "在应用中朗读新闻文章"
+     ],
+     [
+      "Polly",
+      "Polly"
+     ]
+    ],
+    [
+     [
+      "An assistant that answers from our handbook, with a ready-made model",
+      "用现成模型、根据公司手册回答问题的助手"
+     ],
+     [
+      "Bedrock Knowledge Bases",
+      "Bedrock 知识库"
+     ]
+    ]
+   ]
+  }
+ ]
+}

@@ -1,8 +1,10 @@
 import {
   AREAS, DOMAINS, SAFE_SCORE, TARGET, areaLevel, areaStats, buildCourse, dayOf, daysBetween, dueItems, finishExam,
-  finishLesson, grade, inline, isOpen, isRight, markdown, newState, nextLessons, overall, pickPractice, questionPrompt, readBackup, readiness,
-  shuffle, startExam, todayPlan, tutorPrompt,
+  finishLesson, grade, inline, isOpen, isRight, markdown, newState, nextLessons, overall, pickCards, pickPractice, questionPrompt, readBackup,
+  readiness, search, shuffle, startExam, todayPlan, tutorPrompt,
 } from "./logic.js";
+import { SIMS, simsOf } from "./sims.js";
+import { flowSvg } from "./visuals.js";
 
 const KEY = "saa-study";
 const main = document.getElementById("main");
@@ -10,6 +12,8 @@ let state = load();
 let course;
 let quiz = null; // the running round of cards and questions; lives only until the page is closed
 let lesson = null; // { id, open }
+const shown = {}; // where each diagram, exercise and simulator stands
+let query = "";
 let peek = null; // id of the question shown in the other language
 let saveFailed = false;
 
@@ -79,10 +83,11 @@ function todayView() {
   const ready = readiness(state, course);
   const steps = [];
   if (state.exam) steps.push(["exam/run", "▶", t("Continue your mock exam", "继续模拟考试"), t(`${minutes(state.exam.left)} left`, `剩余 ${minutes(state.exam.left)}`)]);
-  if (plan.due.length) steps.push(["review", "↻", t(`Review ${plural(plan.due.length, "item")}`, `复习 ${plan.due.length} 项`), t("From memory, before anything new", "先凭记忆复习，再学新内容")]);
+  if (plan.due.length) steps.push(["due", "↻", t(`Review ${plural(plan.due.length, "item")}`, `复习 ${plan.due.length} 项`), t("From memory, before anything new", "先凭记忆复习，再学新内容")]);
   for (const id of plan.lessons) steps.push([`lesson/${id}`, "＋", `${t("Lesson: ", "新课：")}${say(course.lessons.get(id).title)}`, areaOf(course.lessons.get(id).area).name[state.lang]]);
   if (plan.exam) steps.push([`exam/${plan.exam}`, "★", t(`Mock exam ${plan.exam}`, `模拟考试 ${plan.exam}`), t("65 questions, 130 minutes, can be paused", "65 题，130 分钟，可暂停")]);
-  if (Object.keys(state.lessons).some((id) => state.lessons[id].done)) steps.push(["mixed", "?", t("10 mixed questions", "10 道混合题"), t("Weak spots first", "薄弱点优先")]);
+  steps.push(["mixed", "?", t("10 mixed questions", "10 道混合题"), t("Weak spots first", "薄弱点优先")]);
+  steps.push(["review", "◷", t("Review earlier topics", "复习之前学过的内容"), t("Your IAM, VPC and compute notes, cards and simulators", "你的 IAM、VPC、计算笔记，卡片与模拟器")]);
   const [first, ...rest] = steps;
 
   const finish = plan.lessonsLeft
@@ -134,10 +139,153 @@ function lessonView(id) {
       <button class="btn main wide" data-act="reveal">${t("Show the answer and the lesson", "显示答案和课文")}</button>
       <p class="small soft">${t("Already know this topic? Take the check now.", "已经掌握？可以直接做测验。")} <button class="btn slim" data-act="check">${t("Go to the check", "直接测验")}</button></p>`}
     </div>
-    ${lesson.open ? `<div class="body">${markdown(l.body[state.lang])}</div>
+    ${lesson.open ? `${visualsOf(id, (v) => v.type === "flow")}<div class="body">${markdown(l.body[state.lang])}</div>
+    ${simsOf(id).map((name) => `<h2>${t("Try it", "动手试一试")}</h2>${simBox(name)}`).join("")}
+    ${visualsOf(id, (v) => v.type !== "flow")}
     <h2>${t("In an exam question", "考题线索")}</h2><div class="table" tabindex="0"><table><thead><tr><th>${t("You read", "看到")}</th><th>${t("Think of", "想到")}</th></tr></thead><tbody>${l.cues.map((c) => `<tr><td>${say(c[0])}</td><td><b>${say(c[1])}</b></td></tr>`).join("")}</tbody></table></div>
     <h2>${t("Traps", "易错点")}</h2><ul>${l.traps.map((x) => `<li>${say(x)}</li>`).join("")}</ul>
     <button class="btn main wide" data-act="check">${saved.done ? t("Take the check again", "再做一次测验") : t("Check yourself to finish the lesson", "做测验并完成本课")}</button>` : ""}`;
+}
+
+/* ---------- Diagrams, exercises, simulators ---------- */
+
+const visualsOf = (id, wanted) => (course.visuals[id] ?? []).map((v, i) => (wanted(v) ? `<section class="card visual" data-box="${id}/${i}">${visualHtml(`${id}/${i}`)}</section>` : "")).join("");
+const simBox = (name) => `<section class="card visual" data-box="sim/${name}">${simHtml(name)}</section>`;
+const small = (act, key, extra, label, more = "") => `<button class="btn slim" data-act="${act}" data-key="${key}" ${extra} ${more}>${label}</button>`;
+
+function visualHtml(key) {
+  const [id, index] = key.split("/");
+  const v = course.visuals[id][index];
+  return { flow: flowHtml, decide: decideHtml, match: matchHtml }[v.type](v, key);
+}
+
+function flowHtml(v, key) {
+  const at = (shown[key] ??= { scenario: 0, step: 0 });
+  const scenario = v.scenarios[at.scenario];
+  const now = scenario.steps[at.step];
+  return `<h3>${say(v.title)}</h3>
+    <div class="segments" role="group" aria-label="${t("Scenario", "场景")}">${v.scenarios.map((s, i) => small("scenario", key, `data-i="${i}" aria-pressed="${i === at.scenario}"`, say(s.name))).join("")}</div>
+    ${flowSvg(v, at.scenario, at.step, state.lang)}
+    <p class="caption ${now.bad ? "bad" : ""}" aria-live="polite"><b>${at.step + 1}/${scenario.steps.length}</b> ${now.bad ? "✕ " : ""}${say(now.say)}</p>
+    <div class="row">${small("flow", key, `data-by="-1"`, t("Back", "上一步"), at.step ? "" : "disabled")}${small("flow", key, `data-by="1"`, t("Next step", "下一步"), at.step < scenario.steps.length - 1 ? "" : "disabled")}</div>`;
+}
+
+function decideHtml(v, key) {
+  const at = (shown[key] ??= { path: [] });
+  let id = v.start;
+  const done = at.path.map((i) => {
+    const node = v.nodes[id];
+    id = node.options[i][1];
+    return `<li><span class="soft">${say(node.ask)}</span> <b>${say(node.options[i][0])}</b></li>`;
+  });
+  const node = v.nodes[id];
+  return `<h3>${say(v.title)}</h3>${done.length ? `<ol class="trail">${done.join("")}</ol>` : ""}
+    <div aria-live="polite">${node.result ? `<p class="answer">${say(node.result)}</p><p>${say(node.why)}</p>` : `<p class="stem">${say(node.ask)}</p>`}</div>
+    <div class="choice">${node.result ? "" : node.options.map(([label], i) => small("decide", key, `data-i="${i}"`, say(label))).join("")}</div>
+    ${done.length ? small("decide", key, `data-i="back"`, t("One step back", "返回一步")) : ""}`;
+}
+
+function matchHtml(v, key) {
+  const at = (shown[key] ??= { left: null, done: [], order: shuffle(v.pairs.map((_, i) => i)), note: "" });
+  const all = at.done.length === v.pairs.length;
+  const mark = (i) => (at.done.includes(i) ? at.done.indexOf(i) + 1 : "");
+  return `<h3>${say(v.title)}</h3><p class="soft small">${t("Tap one on the left, then its partner on the right.", "先点左边一项，再点右边对应的一项。")}</p>
+    <div class="match"><div>${v.pairs.map(([a], i) => `<button data-act="left" data-key="${key}" data-i="${i}" aria-pressed="${at.left === i}" class="${at.done.includes(i) ? "done" : ""}" ${at.done.includes(i) ? "disabled" : ""}><i>${mark(i)}</i>${say(a)}</button>`).join("")}</div>
+    <div>${at.order.map((i) => `<button data-act="right" data-key="${key}" data-i="${i}" class="${at.done.includes(i) ? "done" : ""}" ${at.done.includes(i) ? "disabled" : ""}><i>${mark(i)}</i>${say(v.pairs[i][1])}</button>`).join("")}</div></div>
+    <p class="${all ? "good" : at.note === "wrong" ? "bad" : "soft"}" aria-live="polite">${all ? t("All connected.", "全部配对成功。") : at.note === "wrong" ? t("Not that one. Try again.", "不是这一个，再试试。") : at.note === "right" ? t("Right.", "正确。") : ""}</p>
+    ${all ? small("rematch", key, "", t("Play again", "再来一次")) : ""}`;
+}
+
+const unit = (c) => (Array.isArray(c.unit) ? ` ${c.unit[state.lang]}` : c.unit);
+
+function simHtml(name) {
+  const sim = SIMS[name];
+  const s = (shown[`sim/${name}`] ??= { ...sim.start });
+  const control = (c) => {
+    const label = say(c.label);
+    if (c.type === "switch") return `<button class="switch" role="switch" data-act="switch" data-key="${name}" data-id="${c.id}" aria-checked="${s[c.id]}"><i aria-hidden="true"></i><span>${label}</span></button>`;
+    if (c.type === "range") return `<label class="slider"><span>${label}: <output>${s[c.id]}${unit(c)}</output></span><input type="range" data-range="${name}" data-id="${c.id}" min="${c.min}" max="${c.max}" step="${c.step}" value="${s[c.id]}"></label>`;
+    return `<div class="pick"><span>${label}</span><div class="segments" role="group" aria-label="${c.label[state.lang]}">${c.options.map(([value, text]) => small("simpick", name, `data-id="${c.id}" data-value="${value}" aria-pressed="${s[c.id] === value}"`, say(text))).join("")}</div></div>`;
+  };
+  return `<h3>${say(sim.title)}</h3><p class="soft">${say(sim.intro)}</p><div class="controls">${sim.controls(s).map(control).join("")}</div><div class="sim-out" aria-live="polite">${sim.show(s, sim.run(s), state.lang)}</div>`;
+}
+
+/** Bar widths come from the data; the page's content policy forbids style attributes. */
+const setWidths = (root) => root.querySelectorAll("[data-width]").forEach((el) => { el.style.width = `${el.dataset.width}%`; });
+
+/** Draws one box again, so that the rest of the page stays where it is. */
+function refresh(key, focus) {
+  const box = main.querySelector(`[data-box="${key}"]`);
+  if (!box) return;
+  box.innerHTML = key.startsWith("sim/") ? simHtml(key.slice(4)) : visualHtml(key);
+  setWidths(box);
+  const target = box.querySelector(focus);
+  (target && !target.disabled ? target : box.querySelector("button:not(:disabled)"))?.focus({ preventScroll: true });
+}
+
+/* ---------- Review ---------- */
+
+const scope = { area: "" };
+const areasLearned = () => AREAS.filter((area) => pickCards(state, course, { area: area.id }).length);
+
+function reviewView() {
+  const due = dueItems(state, course, today()).length;
+  const wrong = pickPractice(state, course, { only: "wrong", count: 999, today: today() }).length;
+  return `<h1>${t("Review", "复习")}</h1>
+    <div class="card"><h3>${t("Due today", "今天到期")}</h3><p class="soft">${due ? t(`${plural(due, "item")} chosen by the schedule.`, `按记忆规律安排了 ${due} 项。`) : t("Nothing is due. You can still review anything below.", "今天没有到期内容，仍可复习下面任意内容。")}</p>${due ? `<a class="btn main wide" href="#due">${t("Start", "开始")}</a>` : ""}</div>
+    <div class="card"><h3>${t("Review anything, any time", "随时复习")}</h3>
+      <label class="field">${t("Topic", "主题")}<select data-scope><option value="">${t("Everything I learned", "所有学过的内容")}</option>${areasLearned().map((a) => `<option value="${a.id}" ${scope.area === a.id ? "selected" : ""}>${say(a.name)}</option>`).join("")}</select></label>
+      <div class="choice"><button class="btn main" data-act="cards">${t("Cards from memory", "回忆卡片")}</button><button class="btn" data-act="questions">${t("Questions", "做题")}</button></div>
+      ${wrong ? `<button class="btn wide" data-act="wrong">${t(`Only my wrong and unsure ones (${wrong})`, `只做错题和不确定的题（${wrong}）`)}</button>` : ""}</div>
+    <h2>${t("My earlier notes", "我之前的笔记")}</h2><ul class="plain card">${course.notes.map((n) => {
+      const ticked = n.checklist.filter((_, i) => state.ticks[`${n.area}-${i}`]).length;
+      return `<li><a class="item" href="#notes/${n.area}"><span class="dot ${ticked === n.checklist.length ? "done" : ""}" aria-hidden="true">✎</span><span><b>${say(n.title)}</b><br><span class="soft small">${t(`${n.chapters.length} chapters · ${ticked} of ${n.checklist.length} points ticked`, `${n.chapters.length} 章 · 自查 ${ticked}/${n.checklist.length}`)}</span></span></a></li>`;
+    }).join("")}</ul>
+    <h2>${t("Look things up and try them", "查阅与动手")}</h2><ul class="plain card">
+      <li><a class="item" href="#find"><span class="dot" aria-hidden="true">⌕</span><span><b>${t("Search and exam cues", "搜索与考题线索速查")}</b><br><span class="soft small">${t("All lessons and notes, and what each phrase in a question points to", "全部课程与笔记，以及题目措辞对应的答案")}</span></span></a></li>
+      <li><a class="item" href="#lab"><span class="dot" aria-hidden="true">⚙</span><span><b>${t("Simulators", "模拟器")}</b><br><span class="soft small">${t(`${Object.keys(SIMS).length} small experiments`, `${Object.keys(SIMS).length} 个小实验`)}</span></span></a></li></ul>`;
+}
+
+function notesView(area) {
+  const n = course.notes.find((x) => x.area === area);
+  if (!n) return missing();
+  return `<p class="soft small"><a href="#review">${t("Review", "复习")}</a></p><h1>${say(n.title)}</h1>
+    ${n.cards.length ? `<button class="btn main wide" data-act="noteCards" data-area="${area}">${t(`Practice scenarios as cards (${n.cards.length})`, `练习场景卡片（${n.cards.length}）`)}</button>` : ""}
+    <h2>${t("Chapters", "章节")}</h2><ul class="plain card">${n.chapters.map((c, i) => `<li><a class="item" href="#note/${area}/${i}"><span class="dot" aria-hidden="true">${i + 1}</span><span>${say(c.title)}</span></a></li>`).join("")}</ul>
+    <h2>${t("Checklist", "自查清单")}</h2><p class="soft">${t("Tick only what you can explain without looking.", "只勾选不看笔记也能讲清楚的内容。")}</p>
+    <div class="card">${n.checklist.map((item, i) => `<label class="tick"><input type="checkbox" data-tick="${area}-${i}" ${state.ticks[`${area}-${i}`] ? "checked" : ""}><span>${say(item)}</span></label>`).join("")}</div>`;
+}
+
+function noteView(area, index) {
+  const n = course.notes.find((x) => x.area === area);
+  const c = n?.chapters[index];
+  if (!c) return missing();
+  const next = n.chapters[index + 1];
+  return `<p class="soft small"><a href="#notes/${area}">${say(n.title)}</a></p><h1>${say(c.title)}</h1><div class="body">${markdown(c.body[state.lang])}</div>
+    ${next ? `<a class="btn main wide" href="#note/${area}/${index + 1}">${t("Next: ", "下一章：")}${say(next.title)}</a>` : `<a class="btn main wide" href="#notes/${area}">${t("Back to the chapters", "返回章节")}</a>`}`;
+}
+
+const labView = () => `<p class="soft small"><a href="#review">${t("Review", "复习")}</a></p><h1>${t("Simulators", "模拟器")}</h1><ul class="plain card">${Object.entries(SIMS).map(([name, sim]) => `<li><a class="item" href="#sim/${name}"><span class="dot" aria-hidden="true">⚙</span><span><b>${say(sim.title)}</b><br><span class="soft small">${say(sim.intro)}</span></span></a></li>`).join("")}</ul>`;
+
+function simView(name) {
+  if (!Object.hasOwn(SIMS, name ?? "")) return missing();
+  return `<p class="soft small"><a href="#lab">${t("Simulators", "模拟器")}</a></p><h1>${say(SIMS[name].title)}</h1>${simBox(name)}
+    <h2>${t("Lessons on this", "相关课程")}</h2><ul class="plain card">${SIMS[name].lessons.map((id) => `<li><a class="item" href="#lesson/${id}"><span class="dot" aria-hidden="true">→</span><span>${say(course.lessons.get(id).title)}</span></a></li>`).join("")}</ul>`;
+}
+
+const cueTable = (rows) => `<div class="table" tabindex="0"><table><thead><tr><th>${t("You read", "看到")}</th><th>${t("Think of", "想到")}</th></tr></thead><tbody>${rows.map((c) => `<tr><td>${say(c[0])}</td><td><b>${say(c[1])}</b></td></tr>`).join("")}</tbody></table></div>`;
+
+function findView() {
+  return `<p class="soft small"><a href="#review">${t("Review", "复习")}</a></p><h1>${t("Search and exam cues", "搜索与考题线索")}</h1>
+    <label class="field">${t("Search in English or Chinese", "用中文或英文搜索")}<input type="search" id="query" autocomplete="off"></label><div id="found">${foundHtml()}</div>`;
+}
+
+function foundHtml() {
+  if (query.trim().length < 2) return AREAS.map((area) => `<details class="card"><summary>${say(area.name)}</summary>${cueTable([...course.lessons.values()].filter((l) => l.area === area.id).flatMap((l) => l.cues))}</details>`).join("");
+  const { cues, lessons, chapters } = search(course, query);
+  if (!cues.length && !lessons.length && !chapters.length) return `<p>${t("Nothing found. Try one word, such as a service name.", "没有找到。试试单个词，例如服务名。")}</p>`;
+  const links = (title, list) => (list.length ? `<h2>${title}</h2><ul class="plain card">${list.map(([href, name]) => `<li><a class="item" href="#${href}"><span class="dot" aria-hidden="true">→</span><span>${say(name)}</span></a></li>`).join("")}</ul>` : "");
+  return `${links(t("Lessons", "课程"), lessons.slice(0, 12).map((l) => [`lesson/${l.id}`, l.title]))}${links(t("My earlier notes", "我之前的笔记"), chapters.slice(0, 8).map((c) => [`note/${c.area}/${c.i}`, c.chapter.title]))}${cues.length ? `<h2>${t("Exam cues", "考题线索")}</h2>${cueTable(cues.slice(0, 30).map((c) => c.cue))}` : ""}`;
 }
 
 /* ---------- Rounds of cards and questions ---------- */
@@ -205,18 +353,21 @@ function quizEnd() {
   const { right, asked, missed } = quiz;
   return `<h1>${t("Round finished", "本轮完成")}</h1><div class="card"><p class="big">${right}/${asked}</p><p class="soft">${t("right at the first try", "首次答对")}</p></div>
     ${quiz.lesson ? `<p>${t("Lesson finished. Its cards come up for review tomorrow.", "本课完成，相关卡片明天进入复习。")}</p>` : ""}
-    ${missed.length ? `<h2>${t("Look at these again", "请再看一遍")}</h2><ul class="plain card">${[...new Set(missed)].map((id) => `<li><a class="item" href="#lesson/${id}"><span class="dot" aria-hidden="true">!</span><span>${say(course.lessons.get(id).title)}</span></a></li>`).join("")}</ul>` : ""}
+    ${missed.length ? `<h2>${t("Look at these again", "请再看一遍")}</h2><ul class="plain card">${[...new Set(missed)].map((href) => {
+      const [kind, id] = href.split("/");
+      return `<li><a class="item" href="#${href}"><span class="dot" aria-hidden="true">!</span><span>${say(kind === "notes" ? course.notes.find((n) => n.area === id).title : course.lessons.get(id).title)}</span></a></li>`;
+    }).join("")}</ul>` : ""}
     <a class="btn main wide" href="#today">${t("Back to today", "返回今天")}</a>`;
 }
 
 function record(item, result) {
-  const lessonId = (item.kind === "card" ? course.cards : course.questions).get(item.id).lesson;
+  const source = (item.kind === "card" ? course.cards : course.questions).get(item.id);
   grade(state, item.id, result, today());
   if (!item.again) {
     quiz.asked += 1;
     if (result) quiz.right += 1;
     else {
-      quiz.missed.push(lessonId);
+      quiz.missed.push(source.note ? `notes/${source.area}` : `lesson/${source.lesson}`);
       quiz.items.push({ ...item, again: true }); // once more at the end of the round
     }
   }
@@ -243,6 +394,7 @@ function practiceView() {
   const locked = [...course.questions.values()].filter((q) => !isOpen(state, q)).length;
   const select = (name, list) => `<select data-choice="${name}">${list.map(([value, label]) => `<option value="${value}" ${String(choice[name]) === String(value) ? "selected" : ""}>${label}</option>`).join("")}</select>`;
   return `<h1>${t("Practice", "练习")}</h1>
+    <a class="card item" href="#exams"><span class="dot" aria-hidden="true">★</span><span><b>${t("Mock exams", "模拟考试")}</b><br><span class="soft small">${t("Three exams of 65 questions, like the real one", "三套 65 题，与真实考试相同")}</span></span></a>
     <div class="card">
       <label class="field">${t("Area", "领域")}${select("area", [["", t("All lessons I finished", "所有已学课程")], ...AREAS.map((a) => [a.id, a.name[state.lang]])])}</label>
       <label class="field">${t("Questions", "题目")}${select("only", [["", t("Weak spots first", "薄弱点优先")], ["new", t("Only new ones, all lessons", "只做新题，含未学课程")], ["wrong", t("Only wrong or unsure ones", "只做错题和不确定的题")]])}</label>
@@ -358,7 +510,7 @@ const missing = () => `<h1>${t("Nothing is open here", "这里没有内容")}</h
 
 /** Addresses that start something and then lead on. */
 const starters = {
-  review: () => startQuiz(t("Review", "复习"), dueItems(state, course, today()).slice(0, 40)),
+  due: () => startQuiz(t("Review", "复习"), dueItems(state, course, today()).slice(0, 40)),
   mixed: () => startQuiz(t("Mixed", "混合"), pickPractice(state, course, { today: today(), count: 10 }).map((q) => ({ kind: "question", id: q.id }))),
 };
 
@@ -367,7 +519,7 @@ let shownAt = "";
 function render() {
   if (!course) return;
   const hash = location.hash.slice(1) || "today";
-  const [page, detail] = hash.split("/");
+  const [page, detail, part] = hash.split("/");
   if (starters[page]) {
     history.replaceState(null, "", "#today"); // so that Back doesn't start another round
     return starters[page]();
@@ -376,15 +528,17 @@ function render() {
   const running = page === "exam" && detail === "run" && state.exam;
   document.body.classList.toggle("busy", Boolean(running || (page === "quiz" && quiz)));
   document.getElementById("top").innerHTML = `<b>SAA Study</b><button class="btn slim" data-act="lang">${state.lang ? "English" : "中文"}</button>`;
-  const tab = { quiz: "practice", lesson: "learn", exam: "exams", result: "exams", replace: "progress" }[page] ?? page;
-  document.getElementById("tabs").innerHTML = [["today", "Today", "今天"], ["learn", "Lessons", "课程"], ["practice", "Practice", "练习"], ["exams", "Exams", "模拟考"], ["progress", "Progress", "进度"]]
+  const tab = { quiz: "practice", lesson: "learn", exam: "practice", exams: "practice", result: "practice", replace: "progress", notes: "review", note: "review", find: "review", lab: "review", sim: "review" }[page] ?? page;
+  document.getElementById("tabs").innerHTML = [["today", "Today", "今天"], ["learn", "Lessons", "课程"], ["review", "Review", "复习"], ["practice", "Practice", "练习"], ["progress", "Progress", "进度"]]
     .map(([id, en, zh]) => `<a href="#${id}" ${id === tab ? `aria-current="page"` : ""}>${t(en, zh)}</a>`).join("");
   const views = {
     today: todayView, learn: learnView, practice: practiceView, exams: examsView, progress: progressView, quiz: quizView, replace: confirmView,
+    review: reviewView, find: findView, lab: labView, notes: () => notesView(detail), note: () => noteView(detail, Number(part)), sim: () => simView(detail),
     lesson: () => lessonView(detail), exam: () => (detail === "run" ? examView() : examIntro(Number(detail))), result: () => resultView(Number(detail)),
   };
   main.innerHTML = (views[page] ?? missing)();
-  main.querySelectorAll("[data-width]").forEach((el) => { el.style.width = `${el.dataset.width}%`; });
+  setWidths(main);
+  if (page === "find") document.getElementById("query").value = query;
   const guess = main.querySelector("[data-guess]");
   if (guess) guess.value = state.lessons[guess.dataset.guess]?.guess ?? "";
   const place = `${hash}/${page === "quiz" ? `${quiz?.i}/${quiz?.shown}` : running ? `${state.exam.i}/${Boolean(state.exam.list)}` : page === "lesson" ? lesson?.open : ""}`;
@@ -437,6 +591,25 @@ const actions = {
     startQuiz(t("Practice", "练习"), list.map((q) => ({ kind: "question", id: q.id })));
     return false;
   },
+  cards() { startQuiz(t("Cards", "卡片"), pickCards(state, course, { area: scope.area }).map((c) => ({ kind: "card", id: c.id }))); return false; },
+  noteCards({ area }) { startQuiz(t("Scenarios", "练习场景"), shuffle(course.notes.find((n) => n.area === area).cards).map((c) => ({ kind: "card", id: c.id }))); return false; },
+  questions() { startQuiz(t("Review", "复习"), pickPractice(state, course, { area: scope.area, today: today() }).map((q) => ({ kind: "question", id: q.id }))); return false; },
+  wrong() { startQuiz(t("Mistakes", "错题"), pickPractice(state, course, { only: "wrong", count: 20, today: today() }).map((q) => ({ kind: "question", id: q.id }))); return false; },
+  scenario({ key, i }) { shown[key] = { scenario: Number(i), step: 0 }; refresh(key, `[data-act="scenario"][data-i="${i}"]`); return false; },
+  flow({ key, by }) { shown[key].step += Number(by); refresh(key, `[data-by="${by}"]`); return false; },
+  decide({ key, i }) { if (i === "back") shown[key].path.pop(); else shown[key].path.push(Number(i)); refresh(key, `[data-act="decide"]`); return false; },
+  left({ key, i }) { Object.assign(shown[key], { left: Number(i), note: "" }); refresh(key, `[data-act="left"][data-i="${i}"]`); return false; },
+  right({ key, i }) {
+    const at = shown[key];
+    if (at.left === null) { toast(t("Tap one on the left first.", "请先点左边一项。")); return false; }
+    if (at.left === Number(i)) Object.assign(at, { done: [...at.done, at.left], left: null, note: "right" });
+    else at.note = "wrong";
+    refresh(key, `[data-act="right"][data-i="${i}"]`);
+    return false;
+  },
+  rematch({ key }) { delete shown[key]; refresh(key, "button"); return false; },
+  switch({ key, id }) { const s = shown[`sim/${key}`]; s[id] = !s[id]; refresh(`sim/${key}`, `[data-id="${id}"]`); return false; },
+  simpick({ key, id, value }) { shown[`sim/${key}`][id] = value; refresh(`sim/${key}`, `[data-id="${id}"][data-value="${value}"]`); return false; },
   tutor({ mode }) { copy(tutorPrompt(state, course, mode, today())); return false; },
   begin({ no }) { state.exam = startExam(course, Number(no), state); save(); history.replaceState(null, "", "#exams"); go("exam/run"); return false; },
   step({ by }) {
@@ -494,10 +667,23 @@ document.addEventListener("change", (event) => {
   const el = event.target;
   if (el.dataset.change === "perDay") { state.perDay = Number(el.value); save(); render(); document.querySelector("[data-change]")?.focus(); }
   if (el.dataset.choice) { const name = el.dataset.choice; choice[name] = el.value; render(); document.querySelector(`[data-choice="${name}"]`)?.focus(); }
+  if (el.dataset.scope !== undefined) scope.area = el.value;
+  if (el.dataset.tick) { state.ticks[el.dataset.tick] = el.checked; save(); }
   if (el.type === "file" && el.files[0]) el.files[0].text().then(offer);
 });
 
 document.addEventListener("input", (event) => {
+  if (event.target.id === "query") { query = event.target.value; document.getElementById("found").innerHTML = foundHtml(); }
+  const { range, id: name } = event.target.dataset;
+  if (range) {
+    const sim = SIMS[range];
+    const s = shown[`sim/${range}`];
+    s[name] = Number(event.target.value);
+    const box = event.target.closest("[data-box]");
+    event.target.parentElement.querySelector("output").textContent = `${s[name]}${unit(sim.controls(s).find((c) => c.id === name))}`;
+    box.querySelector(".sim-out").innerHTML = sim.show(s, sim.run(s), state.lang);
+    setWidths(box);
+  }
   const id = event.target.dataset.guess;
   if (id) { state.lessons[id] = { ...state.lessons[id], guess: event.target.value }; save(); }
 });
@@ -536,6 +722,9 @@ async function keepOffline() {
   else if (!("serviceWorker" in navigator)) offline = "failed";
   else {
     try {
+      if (navigator.serviceWorker.controller) {
+        navigator.serviceWorker.addEventListener("controllerchange", () => toast(t("A new version is saved. It opens next time.", "新版本已保存，下次打开时生效。")), { once: true });
+      }
       const registration = await navigator.serviceWorker.register("sw.js");
       const worker = registration.installing ?? registration.waiting;
       if (!registration.active && worker) {
@@ -555,12 +744,15 @@ async function keepOffline() {
 
 async function begin() {
   try {
-    const files = window.SAA_CONTENT ?? Object.fromEntries(await Promise.all(AREAS.map(async ({ id }) => {
-      const response = await fetch(`content/${id}.json`);
-      if (!response.ok) throw new Error(id);
-      return [id, await response.json()];
-    })));
-    course = buildCourse(files);
+    const read = async (file) => {
+      const response = await fetch(file);
+      if (!response.ok) throw new Error(file);
+      return response.json();
+    };
+    const folder = async (name) => Object.fromEntries(await Promise.all(AREAS.map(async ({ id }) => [id, await read(`${name}/${id}.json`)])));
+    const [lessons, visuals, notes] = window.SAA_CONTENT ? [window.SAA_CONTENT.lessons, window.SAA_CONTENT.visuals, window.SAA_CONTENT.notes]
+      : await Promise.all([folder("content"), folder("visuals"), read("content/notes.json")]);
+    course = buildCourse(lessons, { visuals, notes });
   } catch {
     main.innerHTML = `<h1>${t("The lessons didn't load", "课程未能加载")}</h1><p>${t("Check the connection and open the app again.", "请检查网络后重新打开。")}</p>`;
     return;

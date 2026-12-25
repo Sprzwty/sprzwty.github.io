@@ -1,0 +1,1831 @@
+{
+ "security-1": [
+  {
+   "type": "flow",
+   "title": [
+    "Envelope encryption of a 5 GB file",
+    "对 5 GB 文件做信封加密"
+   ],
+   "nodes": [
+    {
+     "id": "app",
+     "at": [
+      0,
+      1
+     ],
+     "name": [
+      "Your app",
+      "你的应用"
+     ]
+    },
+    {
+     "id": "kms",
+     "at": [
+      1,
+      0
+     ],
+     "name": [
+      "KMS key",
+      "KMS 密钥"
+     ]
+    },
+    {
+     "id": "s3",
+     "at": [
+      1,
+      1
+     ],
+     "name": [
+      "S3 service",
+      "S3 服务"
+     ]
+    },
+    {
+     "id": "pk",
+     "at": [
+      2,
+      1
+     ],
+     "name": [
+      "Plain data key",
+      "明文数据密钥"
+     ]
+    },
+    {
+     "id": "file",
+     "at": [
+      0,
+      2
+     ],
+     "name": [
+      "Encrypted file",
+      "加密的文件"
+     ]
+    },
+    {
+     "id": "ek",
+     "at": [
+      1,
+      2
+     ],
+     "name": [
+      "Encrypted data key",
+      "加密的数据密钥"
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "name": [
+      "S3 bucket",
+      "S3 存储桶"
+     ],
+     "from": [
+      0,
+      2
+     ],
+     "to": [
+      1,
+      2
+     ]
+    }
+   ],
+   "links": [
+    [
+     "app",
+     "s3"
+    ],
+    [
+     "s3",
+     "kms"
+    ],
+    [
+     "s3",
+     "pk"
+    ],
+    [
+     "s3",
+     "file"
+    ],
+    [
+     "s3",
+     "ek"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "Store the file",
+      "写入文件"
+     ],
+     "steps": [
+      {
+       "on": [
+        "app",
+        "app>s3",
+        "s3"
+       ],
+       "say": [
+        "The app uploads 5 GB and asks for SSE-KMS. KMS itself accepts only a few kilobytes, so the file can’t be sent there.",
+        "应用上传 5 GB 并要求使用 SSE-KMS。KMS 本身只接受几 KB，所以不能把文件发给它。"
+       ]
+      },
+      {
+       "on": [
+        "s3",
+        "s3>kms",
+        "kms"
+       ],
+       "say": [
+        "S3 asks KMS for a **data key** instead. The KMS key never leaves its hardware. It only does the encrypting there.",
+        "S3 改为向 KMS 申请一个**数据密钥**。KMS 密钥从不离开硬件，只在里面做加密。"
+       ]
+      },
+      {
+       "on": [
+        "kms",
+        "kms>s3",
+        "s3",
+        "s3>pk",
+        "pk"
+       ],
+       "say": [
+        "KMS returns the data key twice: in plain form and encrypted under the KMS key. The plain copy exists only in memory.",
+        "KMS 返回同一数据密钥的两种形式：明文，以及用 KMS 密钥加密后的密文。明文只存在于内存中。"
+       ]
+      },
+      {
+       "on": [
+        "pk",
+        "pk>s3",
+        "s3",
+        "s3>file",
+        "file"
+       ],
+       "say": [
+        "S3 encrypts the whole file with the plain data key. This happens locally, so size is no problem.",
+        "S3 用明文数据密钥加密整个文件。这在本地完成，所以文件多大都没问题。"
+       ]
+      },
+      {
+       "on": [
+        "s3",
+        "s3>ek",
+        "ek"
+       ],
+       "say": [
+        "S3 erases the plain key and keeps the encrypted one beside the file. Whoever steals both still can’t read anything without KMS.",
+        "S3 清除明文密钥，把加密后的密钥放在文件旁边。即使两者都被偷，没有 KMS 也读不了。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Read the file",
+      "读取文件"
+     ],
+     "steps": [
+      {
+       "on": [
+        "app",
+        "app>s3",
+        "s3",
+        "ek",
+        "ek>s3"
+       ],
+       "say": [
+        "The app asks for the file. S3 finds the encrypted data key beside it, but can’t open that key by itself.",
+        "应用请求文件。S3 在旁边找到加密后的数据密钥，但自己打不开它。"
+       ]
+      },
+      {
+       "on": [
+        "s3",
+        "s3>kms",
+        "kms"
+       ],
+       "say": [
+        "S3 sends only this small key to KMS. KMS checks that the caller may use `kms:Decrypt`, and CloudTrail records the use.",
+        "S3 只把这个小密钥发给 KMS。KMS 检查调用者是否有 `kms:Decrypt` 权限，CloudTrail 记录这次使用。"
+       ]
+      },
+      {
+       "on": [
+        "kms",
+        "kms>s3",
+        "s3",
+        "s3>pk",
+        "pk"
+       ],
+       "say": [
+        "KMS returns the plain data key, again only for memory.",
+        "KMS 返回明文数据密钥，同样只放在内存中。"
+       ]
+      },
+      {
+       "on": [
+        "file",
+        "file>s3",
+        "s3",
+        "s3>app",
+        "app"
+       ],
+       "say": [
+        "S3 decrypts the file with it and sends it to the app over HTTPS.",
+        "S3 用它解密文件，并通过 HTTPS 发给应用。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "No right to use the key",
+      "没有使用密钥的权限"
+     ],
+     "off": [
+      "pk"
+     ],
+     "steps": [
+      {
+       "on": [
+        "app",
+        "app>s3",
+        "s3"
+       ],
+       "say": [
+        "This caller has `s3:GetObject`, so S3 accepts the request. The caller has no permission for the key.",
+        "这个调用者有 `s3:GetObject`，S3 接受请求。但它没有密钥的权限。"
+       ]
+      },
+      {
+       "on": [
+        "s3",
+        "s3>kms",
+        "kms"
+       ],
+       "bad": true,
+       "say": [
+        "S3 asks KMS to decrypt the data key on the caller’s behalf. The key policy or IAM policy doesn’t allow it, so KMS refuses.",
+        "S3 代表调用者请 KMS 解密数据密钥。密钥策略或 IAM 策略不允许，KMS 拒绝。"
+       ]
+      },
+      {
+       "on": [
+        "s3",
+        "s3>app",
+        "app"
+       ],
+       "bad": true,
+       "say": [
+        "Without the plain data key the file stays unreadable, and the app gets “access denied”. The key is a second lock, separate from the bucket.",
+        "没有明文数据密钥，文件就无法读取，应用收到“拒绝访问”。密钥是独立于存储桶的第二把锁。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "decide",
+   "title": [
+    "Which S3 encryption option?",
+    "选哪种 S3 加密方式？"
+   ],
+   "start": "q1",
+   "nodes": {
+    "q1": {
+     "ask": [
+      "Is AWS allowed to handle the plain data?",
+      "AWS 可以接触明文数据吗？"
+     ],
+     "options": [
+      [
+       [
+        "No, never",
+        "不可以，绝不"
+       ],
+       "cse"
+      ],
+      [
+       [
+        "Yes",
+        "可以"
+       ],
+       "q2"
+      ]
+     ]
+    },
+    "q2": {
+     "ask": [
+      "Who has to hold the key?",
+      "密钥必须由谁保管？"
+     ],
+     "options": [
+      [
+       [
+        "We do, and we send it with every request",
+        "我们自己，并在每次请求中发送"
+       ],
+       "ssec"
+      ],
+      [
+       [
+        "AWS may hold it",
+        "AWS 可以保管"
+       ],
+       "q3"
+      ]
+     ]
+    },
+    "q3": {
+     "ask": [
+      "Must we control the key’s permissions or audit its use?",
+      "是否要控制密钥权限或审计其使用？"
+     ],
+     "options": [
+      [
+       [
+        "No, just encrypt",
+        "不用，加密即可"
+       ],
+       "sses3"
+      ],
+      [
+       [
+        "Yes",
+        "是"
+       ],
+       "q4"
+      ]
+     ]
+    },
+    "q4": {
+     "ask": [
+      "Does a rule demand two layers of encryption?",
+      "法规是否要求两层加密？"
+     ],
+     "options": [
+      [
+       [
+        "Yes",
+        "是"
+       ],
+       "dsse"
+      ],
+      [
+       [
+        "No",
+        "否"
+       ],
+       "kms"
+      ]
+     ]
+    },
+    "cse": {
+     "result": [
+      "Client-side encryption",
+      "客户端加密"
+     ],
+     "why": [
+      "The app encrypts before the upload, so AWS receives only ciphertext.",
+      "应用在上传前加密，AWS 只收到密文。"
+     ]
+    },
+    "ssec": {
+     "result": [
+      "SSE-C",
+      "SSE-C"
+     ],
+     "why": [
+      "S3 uses your key for the request and doesn’t keep it. Lose the key and the data is lost.",
+      "S3 只在请求中使用你的密钥，不保存它。丢了密钥就丢了数据。"
+     ]
+    },
+    "sses3": {
+     "result": [
+      "SSE-S3",
+      "SSE-S3"
+     ],
+     "why": [
+      "It is the default, costs nothing extra and needs no key management.",
+      "这是默认方式，没有额外费用，也不用管理密钥。"
+     ]
+    },
+    "dsse": {
+     "result": [
+      "DSSE-KMS",
+      "DSSE-KMS"
+     ],
+     "why": [
+      "It applies two independent layers, which only special compliance rules ask for.",
+      "它施加两层独立加密，只有特殊合规要求才需要。"
+     ]
+    },
+    "kms": {
+     "result": [
+      "SSE-KMS, customer managed key",
+      "SSE-KMS，客户托管密钥"
+     ],
+     "why": [
+      "You write the key policy, control rotation, and see every use in CloudTrail.",
+      "你编写密钥策略、控制轮换，并能在 CloudTrail 中看到每次使用。"
+     ]
+    }
+   }
+  }
+ ],
+ "security-2": [
+  {
+   "type": "flow",
+   "title": [
+    "A password that changes by itself",
+    "自动更换的密码"
+   ],
+   "nodes": [
+    {
+     "id": "sm",
+     "at": [
+      1,
+      0
+     ],
+     "name": [
+      "Secrets Manager",
+      "Secrets Manager"
+     ]
+    },
+    {
+     "id": "app",
+     "at": [
+      0,
+      1
+     ],
+     "name": [
+      "App server",
+      "应用服务器"
+     ]
+    },
+    {
+     "id": "fn",
+     "at": [
+      2,
+      1
+     ],
+     "name": [
+      "Rotation function",
+      "轮换函数"
+     ]
+    },
+    {
+     "id": "db",
+     "at": [
+      1,
+      2
+     ],
+     "name": [
+      "RDS database",
+      "RDS 数据库"
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "name": [
+      "VPC",
+      "VPC"
+     ],
+     "from": [
+      0,
+      1
+     ],
+     "to": [
+      2,
+      2
+     ]
+    }
+   ],
+   "links": [
+    [
+     "app",
+     "sm"
+    ],
+    [
+     "sm",
+     "fn"
+    ],
+    [
+     "app",
+     "db"
+    ],
+    [
+     "fn",
+     "db"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "Fetched at run time",
+      "运行时获取"
+     ],
+     "steps": [
+      {
+       "on": [
+        "app",
+        "app>sm",
+        "sm"
+       ],
+       "say": [
+        "The app asks for the password when it needs it. Its **IAM role** proves who it is, so no password sits in code or a file.",
+        "应用在需要时才获取密码。它用 **IAM 角色**证明身份，所以代码和文件里都没有密码。"
+       ]
+      },
+      {
+       "on": [
+        "app",
+        "app>db",
+        "db"
+       ],
+       "say": [
+        "It connects with the current password.",
+        "它用当前密码连接数据库。"
+       ]
+      },
+      {
+       "on": [
+        "sm",
+        "sm>fn",
+        "fn"
+       ],
+       "say": [
+        "Day 30: the schedule starts the rotation function. It creates a new password and stores it in Secrets Manager as “pending”.",
+        "第 30 天：计划启动轮换函数。它生成新密码，并以“待定”状态存入 Secrets Manager。"
+       ]
+      },
+      {
+       "on": [
+        "fn",
+        "fn>db",
+        "db"
+       ],
+       "say": [
+        "The function changes the password **in the database** and tests it.",
+        "函数在**数据库中**修改密码并测试。"
+       ]
+      },
+      {
+       "on": [
+        "fn",
+        "fn>sm",
+        "sm"
+       ],
+       "say": [
+        "Then it marks the new version as current. Database and store now match again.",
+        "然后把新版本标记为当前版本。数据库与存储再次一致。"
+       ]
+      },
+      {
+       "on": [
+        "app",
+        "app>sm",
+        "sm",
+        "app>db",
+        "db"
+       ],
+       "say": [
+        "If a connection is refused, the app fetches the secret again and retries. Nobody has to restart anything.",
+        "如果连接被拒，应用重新获取机密并重试。没有人需要重启任何东西。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Password in a file",
+      "密码写在文件里"
+     ],
+     "off": [
+      "app>sm"
+     ],
+     "steps": [
+      {
+       "on": [
+        "app",
+        "app>db",
+        "db"
+       ],
+       "say": [
+        "The app reads the password from its own file. That works as long as nobody changes it.",
+        "应用从自己的文件读取密码。只要没人修改，就能用。"
+       ]
+      },
+      {
+       "on": [
+        "sm",
+        "sm>fn",
+        "fn",
+        "fn>db",
+        "db"
+       ],
+       "say": [
+        "Rotation runs on day 30 and changes the password in the database and in Secrets Manager.",
+        "第 30 天轮换运行，修改了数据库和 Secrets Manager 中的密码。"
+       ]
+      },
+      {
+       "on": [
+        "app",
+        "app>db",
+        "db"
+       ],
+       "bad": true,
+       "say": [
+        "The file still holds the old password, so the database refuses new connections, and the site is down.",
+        "文件里还是旧密码，数据库拒绝新连接，网站中断。"
+       ]
+      },
+      {
+       "on": [
+        "app",
+        "app>sm",
+        "sm"
+       ],
+       "bad": true,
+       "say": [
+        "Rotation helps only if every user of the password asks the store. The file is a third copy that nobody updates.",
+        "只有每个使用者都向存储获取密码，轮换才有用。文件是没人更新的第三份副本。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "match",
+   "title": [
+    "Match the task and its home",
+    "把任务与存放位置配对"
+   ],
+   "pairs": [
+    [
+     [
+      "A feature switch and a server name, read at start, at no charge",
+      "启动时读取的功能开关和服务器名，不想付费"
+     ],
+     [
+      "Parameter Store, standard tier",
+      "Parameter Store 标准层"
+     ]
+    ],
+    [
+     [
+      "The Aurora master password must change every month",
+      "Aurora 主用户密码每月必须更换"
+     ],
+     [
+      "Secrets Manager",
+      "Secrets Manager"
+     ]
+    ],
+    [
+     [
+      "www.example.com runs on CloudFront, the origin is in Tokyo",
+      "www.example.com 使用 CloudFront，源站在东京"
+     ],
+     [
+      "ACM certificate in us-east-1",
+      "us-east-1 中的 ACM 证书"
+     ]
+    ],
+    [
+     [
+      "An Application Load Balancer in Tokyo needs HTTPS",
+      "东京的 Application Load Balancer 需要 HTTPS"
+     ],
+     [
+      "ACM certificate in Tokyo",
+      "东京区域的 ACM 证书"
+     ]
+    ],
+    [
+     [
+      "Signing software needs PKCS #11 and hardware used by nobody else",
+      "签名软件需要 PKCS #11 和无人共用的硬件"
+     ],
+     [
+      "AWS CloudHSM",
+      "AWS CloudHSM"
+     ]
+    ],
+    [
+     [
+      "EBS encryption, but the keys must stay in our own HSM cluster",
+      "EBS 加密，但密钥必须留在自己的 HSM 集群"
+     ],
+     [
+      "KMS custom key store",
+      "KMS 自定义密钥存储"
+     ]
+    ]
+   ]
+  }
+ ],
+ "security-3": [
+  {
+   "type": "flow",
+   "title": [
+    "Where a bad request is stopped",
+    "恶意请求在哪里被拦下"
+   ],
+   "nodes": [
+    {
+     "id": "u",
+     "at": [
+      2,
+      0
+     ],
+     "name": [
+      "Customer",
+      "客户"
+     ]
+    },
+    {
+     "id": "x",
+     "at": [
+      0,
+      0
+     ],
+     "name": [
+      "Attacker",
+      "攻击者"
+     ]
+    },
+    {
+     "id": "waf",
+     "at": [
+      2,
+      1
+     ],
+     "name": [
+      "WAF web ACL",
+      "WAF web ACL"
+     ]
+    },
+    {
+     "id": "cf",
+     "at": [
+      1,
+      1
+     ],
+     "name": [
+      "Edge location (CloudFront)",
+      "边缘站点 (CloudFront)"
+     ]
+    },
+    {
+     "id": "alb",
+     "at": [
+      0,
+      2
+     ],
+     "name": [
+      "Load balancer",
+      "负载均衡器"
+     ]
+    },
+    {
+     "id": "ec2",
+     "at": [
+      0,
+      3
+     ],
+     "name": [
+      "Web servers",
+      "Web 服务器"
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "name": [
+      "VPC",
+      "VPC"
+     ],
+     "from": [
+      0,
+      2
+     ],
+     "to": [
+      0,
+      3
+     ]
+    }
+   ],
+   "links": [
+    [
+     "u",
+     "cf"
+    ],
+    [
+     "x",
+     "cf"
+    ],
+    [
+     "cf",
+     "waf"
+    ],
+    [
+     "cf",
+     "alb"
+    ],
+    [
+     "alb",
+     "ec2"
+    ],
+    [
+     "x",
+     "alb"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "Normal customer",
+      "正常客户"
+     ],
+     "off": [
+      "x>alb"
+     ],
+     "steps": [
+      {
+       "on": [
+        "u",
+        "u>cf",
+        "cf"
+       ],
+       "say": [
+        "The site’s name points to CloudFront, so the customer lands at a nearby edge location. **Shield Standard** absorbs common floods here.",
+        "网站域名指向 CloudFront，客户到达附近的边缘站点。**Shield Standard** 在这里吸收常见的洪水攻击。"
+       ]
+      },
+      {
+       "on": [
+        "cf",
+        "cf>waf",
+        "waf"
+       ],
+       "say": [
+        "CloudFront lets WAF check the request against the rules of the **web ACL**, in order. Nothing suspicious is found.",
+        "CloudFront 让 WAF 按顺序用 **web ACL** 的规则检查请求。没有发现可疑内容。"
+       ]
+      },
+      {
+       "on": [
+        "cf",
+        "cf>alb",
+        "alb"
+       ],
+       "say": [
+        "CloudFront passes the request on. With a **VPC origin**, the load balancer sits in private subnets and accepts only CloudFront.",
+        "CloudFront 转发请求。使用 **VPC 源**时，负载均衡器位于私有子网，只接受 CloudFront。"
+       ]
+      },
+      {
+       "on": [
+        "alb",
+        "alb>ec2",
+        "ec2"
+       ],
+       "say": [
+        "The servers accept traffic only from the load balancer’s security group. Every layer trusts just the one before it.",
+        "服务器只接受来自负载均衡器安全组的流量。每一层只信任它的前一层。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "SQL injection",
+      "SQL 注入"
+     ],
+     "off": [
+      "x>alb"
+     ],
+     "steps": [
+      {
+       "on": [
+        "x",
+        "x>cf",
+        "cf"
+       ],
+       "say": [
+        "The attacker types database commands into the search box. It is a valid HTTPS request on port 443, so a security group would let it in.",
+        "攻击者在搜索框中输入数据库命令。这是 443 端口上的合法 HTTPS 请求，安全组会放行。"
+       ]
+      },
+      {
+       "on": [
+        "cf",
+        "cf>waf",
+        "waf"
+       ],
+       "say": [
+        "WAF reads the **content** of the request, and a managed rule recognises the SQL pattern.",
+        "WAF 读取请求的**内容**，托管规则识别出 SQL 模式。"
+       ]
+      },
+      {
+       "on": [
+        "cf",
+        "cf>x",
+        "x"
+       ],
+       "say": [
+        "The attacker gets error 403 from the edge. The request never comes near your Region.",
+        "攻击者从边缘收到 403 错误。请求根本没有接近你的区域。"
+       ]
+      },
+      {
+       "on": [
+        "x"
+       ],
+       "say": [
+        "Going around CloudFront doesn’t help either: the load balancer has no public address.",
+        "绕过 CloudFront 也没用：负载均衡器没有公网地址。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Public load balancer",
+      "负载均衡器对外公开"
+     ],
+     "steps": [
+      {
+       "on": [
+        "x",
+        "x>cf",
+        "cf",
+        "cf>waf",
+        "waf"
+       ],
+       "say": [
+        "Through the front door the attack is blocked, as before.",
+        "从正门进来的攻击和之前一样被拦下。"
+       ]
+      },
+      {
+       "on": [
+        "x",
+        "x>alb",
+        "alb"
+       ],
+       "bad": true,
+       "say": [
+        "But this load balancer is public and accepts everyone. The attacker finds its DNS name and connects directly. WAF at CloudFront never sees it.",
+        "但这个负载均衡器是公开的，接受所有人。攻击者找到它的 DNS 名称并直接连接，CloudFront 上的 WAF 完全看不到。"
+       ]
+      },
+      {
+       "on": [
+        "alb",
+        "alb>ec2",
+        "ec2"
+       ],
+       "bad": true,
+       "say": [
+        "The SQL command reaches the servers. The fix isn’t another rule but closing the side door: a VPC origin with an internal load balancer.",
+        "SQL 命令到达服务器。解决办法不是再加规则，而是关上侧门：VPC 源加内部负载均衡器。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "decide",
+   "title": [
+    "Which protection service?",
+    "选哪种防护服务？"
+   ],
+   "start": "q1",
+   "nodes": {
+    "q1": {
+     "ask": [
+      "What is the main wish?",
+      "主要需求是什么？"
+     ],
+     "options": [
+      [
+       [
+        "Stop bad traffic",
+        "拦下恶意流量"
+       ],
+       "q2"
+      ],
+      [
+       [
+        "The same rules in all accounts, new ones too",
+        "所有账户用相同规则，包括新账户"
+       ],
+       "fm"
+      ]
+     ]
+    },
+    "q2": {
+     "ask": [
+      "What does the bad traffic look like?",
+      "恶意流量是什么样的？"
+     ],
+     "options": [
+      [
+       [
+        "Harmful HTTP requests: injection, bots, one busy address",
+        "有害的 HTTP 请求：注入、机器人、某个地址请求过多"
+       ],
+       "waf"
+      ],
+      [
+       [
+        "Our servers contact forbidden domains",
+        "我们的服务器访问被禁止的域名"
+       ],
+       "nf"
+      ],
+      [
+       [
+        "A flood of packets or connections from thousands of machines",
+        "来自数千台机器的大量数据包或连接"
+       ],
+       "q3"
+      ]
+     ]
+    },
+    "q3": {
+     "ask": [
+      "Do you need AWS experts on call or protection from scaling costs?",
+      "需要 AWS 专家随时支援，或避免扩容费用吗？"
+     ],
+     "options": [
+      [
+       [
+        "Yes",
+        "是"
+       ],
+       "adv"
+      ],
+      [
+       [
+        "No",
+        "否"
+       ],
+       "std"
+      ]
+     ]
+    },
+    "fm": {
+     "result": [
+      "AWS Firewall Manager",
+      "AWS Firewall Manager"
+     ],
+     "why": [
+      "It rolls out WAF, Shield and firewall rules through AWS Organizations.",
+      "它通过 AWS Organizations 下发 WAF、Shield 和防火墙规则。"
+     ]
+    },
+    "waf": {
+     "result": [
+      "AWS WAF",
+      "AWS WAF"
+     ],
+     "why": [
+      "It reads each request, which addresses and ports alone can’t show.",
+      "它读取每个请求的内容，只看地址和端口是看不出来的。"
+     ]
+    },
+    "nf": {
+     "result": [
+      "AWS Network Firewall",
+      "AWS Network Firewall"
+     ],
+     "why": [
+      "VPC traffic is routed through it, so it can filter outbound connections by domain name.",
+      "VPC 流量经过它路由，因此可以按域名过滤出站连接。"
+     ]
+    },
+    "adv": {
+     "result": [
+      "Shield Advanced",
+      "Shield Advanced"
+     ],
+     "why": [
+      "You pay for a response team, attack visibility and cost protection.",
+      "付费获得响应团队、攻击可见性和费用保护。"
+     ]
+    },
+    "std": {
+     "result": [
+      "Shield Standard",
+      "Shield Standard"
+     ],
+     "why": [
+      "It is already on for every customer, free of charge.",
+      "它已对所有客户自动启用，而且免费。"
+     ]
+    }
+   }
+  }
+ ],
+ "security-4": [
+  {
+   "type": "flow",
+   "title": [
+    "From a finding to a reaction",
+    "从发现问题到做出反应"
+   ],
+   "nodes": [
+    {
+     "id": "log",
+     "at": [
+      0,
+      0
+     ],
+     "name": [
+      "API, DNS and flow logs",
+      "API、DNS 和流日志"
+     ]
+    },
+    {
+     "id": "wl",
+     "at": [
+      1,
+      0
+     ],
+     "name": [
+      "EC2, images, functions",
+      "服务器、镜像、函数"
+     ]
+    },
+    {
+     "id": "obj",
+     "at": [
+      2,
+      0
+     ],
+     "name": [
+      "S3 objects",
+      "S3 对象"
+     ]
+    },
+    {
+     "id": "gd",
+     "at": [
+      0,
+      1
+     ],
+     "name": [
+      "GuardDuty",
+      "GuardDuty"
+     ]
+    },
+    {
+     "id": "ins",
+     "at": [
+      1,
+      1
+     ],
+     "name": [
+      "Inspector",
+      "Inspector"
+     ]
+    },
+    {
+     "id": "mac",
+     "at": [
+      2,
+      1
+     ],
+     "name": [
+      "Macie",
+      "Macie"
+     ]
+    },
+    {
+     "id": "hub",
+     "at": [
+      1,
+      2
+     ],
+     "name": [
+      "Security Hub",
+      "Security Hub"
+     ]
+    },
+    {
+     "id": "eb",
+     "at": [
+      1,
+      3
+     ],
+     "name": [
+      "EventBridge rule",
+      "规则 (EventBridge)"
+     ]
+    },
+    {
+     "id": "fn",
+     "at": [
+      0,
+      4
+     ],
+     "name": [
+      "Lambda isolates server",
+      "Lambda 隔离"
+     ]
+    },
+    {
+     "id": "sns",
+     "at": [
+      2,
+      4
+     ],
+     "name": [
+      "SNS alerts team",
+      "SNS 通知团队"
+     ]
+    }
+   ],
+   "links": [
+    [
+     "log",
+     "gd"
+    ],
+    [
+     "wl",
+     "ins"
+    ],
+    [
+     "obj",
+     "mac"
+    ],
+    [
+     "gd",
+     "hub"
+    ],
+    [
+     "ins",
+     "hub"
+    ],
+    [
+     "mac",
+     "hub"
+    ],
+    [
+     "hub",
+     "eb"
+    ],
+    [
+     "eb",
+     "fn"
+    ],
+    [
+     "eb",
+     "sns"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "A server mines coins",
+      "服务器在挖矿"
+     ],
+     "steps": [
+      {
+       "on": [
+        "log",
+        "log>gd",
+        "gd"
+       ],
+       "say": [
+        "A server looks up the name of a crypto-mining site. **GuardDuty** sees this in its own copy of the DNS logs, so you needn’t switch any log on.",
+        "一台服务器查询了挖矿网站的域名。**GuardDuty** 在它自己的 DNS 日志副本中看到这一点，你无需先开启任何日志。"
+       ]
+      },
+      {
+       "on": [
+        "gd",
+        "gd>hub",
+        "hub"
+       ],
+       "say": [
+        "It creates a **finding**, a report with a severity. It has only reported: the server is still mining.",
+        "它生成一条**发现结果**，即带严重级别的报告。它只是报告：服务器还在挖矿。"
+       ]
+      },
+      {
+       "on": [
+        "hub",
+        "hub>eb",
+        "eb"
+       ],
+       "say": [
+        "Security Hub collects the finding and sends it on as an event. An EventBridge rule picks out the serious ones.",
+        "Security Hub 收集该结果并作为事件发出。EventBridge 规则挑出严重的那些。"
+       ]
+      },
+      {
+       "on": [
+        "eb",
+        "eb>fn",
+        "fn",
+        "eb>sns",
+        "sns"
+       ],
+       "say": [
+        "The rule starts two reactions: a function gives the server a closed security group, and SNS informs the team. **You** built this part.",
+        "规则触发两个反应：函数给服务器换上封闭的安全组，SNS 通知团队。这部分是**你**搭建的。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Weak spots, no attack yet",
+      "有弱点，尚无攻击"
+     ],
+     "steps": [
+      {
+       "on": [
+        "wl",
+        "wl>ins",
+        "ins"
+       ],
+       "say": [
+        "**Inspector** compares installed packages with lists of known holes (CVEs). It finds an old library, before anyone uses it.",
+        "**Inspector** 把已安装的软件包与已知漏洞（CVE）列表对比，在有人利用之前发现一个旧库。"
+       ]
+      },
+      {
+       "on": [
+        "obj",
+        "obj>mac",
+        "mac"
+       ],
+       "say": [
+        "**Macie** reads the contents of S3 objects and finds card numbers in a forgotten export.",
+        "**Macie** 读取 S3 对象的内容，在一个被遗忘的导出文件中发现银行卡号。"
+       ]
+      },
+      {
+       "on": [
+        "ins",
+        "ins>hub",
+        "hub",
+        "mac",
+        "mac>hub"
+       ],
+       "say": [
+        "GuardDuty would report neither, because nothing suspicious has happened. Three kinds of evidence need three services.",
+        "GuardDuty 两者都不会报告，因为没有发生可疑活动。三种证据需要三种服务。"
+       ]
+      },
+      {
+       "on": [
+        "hub",
+        "hub>eb",
+        "eb",
+        "eb>sns",
+        "sns"
+       ],
+       "say": [
+        "Security Hub shows both in one list, most serious first, and the team gets a message. Macie sends its data findings there only after you switch that on.",
+        "Security Hub 在一个列表中显示两者，最严重的在前，团队收到消息。Macie 的敏感数据发现结果要先由你开启发送，才会到这里。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Nobody built a reaction",
+      "没有搭建响应"
+     ],
+     "off": [
+      "eb",
+      "fn",
+      "sns"
+     ],
+     "steps": [
+      {
+       "on": [
+        "log",
+        "log>gd",
+        "gd"
+       ],
+       "say": [
+        "GuardDuty reports the mining server within minutes, exactly as it should.",
+        "GuardDuty 几分钟内就报告了挖矿的服务器，完全正常。"
+       ]
+      },
+      {
+       "on": [
+        "gd",
+        "gd>hub",
+        "hub"
+       ],
+       "say": [
+        "The finding appears on the dashboard with high severity. It is Saturday, and nobody is looking.",
+        "结果以高严重级别出现在仪表板上。今天是星期六，没有人看。"
+       ]
+      },
+      {
+       "on": [
+        "hub",
+        "hub>eb",
+        "eb"
+       ],
+       "bad": true,
+       "say": [
+        "No rule is waiting for it, so nothing happens and the server mines all weekend. Detection services **detect**, they don’t block.",
+        "没有规则在等它，所以什么都没发生，服务器挖了整个周末。检测服务只**检测**，不会阻止。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "match",
+   "title": [
+    "Match the question and the service",
+    "把问题与服务配对"
+   ],
+   "pairs": [
+    [
+     [
+      "Tell me when a role suddenly calls APIs from an unusual place",
+      "当某个角色突然从异常地点调用 API 时通知我"
+     ],
+     [
+      "GuardDuty",
+      "GuardDuty"
+     ]
+    ],
+    [
+     [
+      "Which container images contain the library with the new CVE?",
+      "哪些容器镜像包含有新 CVE 的库？"
+     ],
+     [
+      "Inspector",
+      "Inspector"
+     ]
+    ],
+    [
+     [
+      "Does any bucket contain passport numbers?",
+      "有没有存储桶里存着护照号码？"
+     ],
+     [
+      "Macie",
+      "Macie"
+     ]
+    ],
+    [
+     [
+      "A finding is confirmed. What did the intruder do before and after?",
+      "发现结果已确认。入侵者前后都做了什么？"
+     ],
+     [
+      "Detective",
+      "Detective"
+     ]
+    ],
+    [
+     [
+      "Can I have one ranked list of all findings from 40 accounts?",
+      "能否把 40 个账户的发现结果排成一个列表？"
+     ],
+     [
+      "Security Hub",
+      "Security Hub"
+     ]
+    ],
+    [
+     [
+      "A customer wants to see AWS’s own ISO certificate",
+      "客户想看 AWS 自己的 ISO 证书"
+     ],
+     [
+      "AWS Artifact",
+      "AWS Artifact"
+     ]
+    ]
+   ]
+  }
+ ],
+ "security-5": [
+  {
+   "type": "flow",
+   "title": [
+    "Where is the traffic decrypted?",
+    "流量在哪里被解密？"
+   ],
+   "nodes": [
+    {
+     "id": "u",
+     "at": [
+      1,
+      0
+     ],
+     "name": [
+      "Browser",
+      "浏览器"
+     ]
+    },
+    {
+     "id": "alb",
+     "at": [
+      0,
+      1
+     ],
+     "name": [
+      "ALB (HTTPS)",
+      "ALB (HTTPS)"
+     ]
+    },
+    {
+     "id": "nlb",
+     "at": [
+      2,
+      1
+     ],
+     "name": [
+      "NLB (TCP)",
+      "NLB (TCP)"
+     ]
+    },
+    {
+     "id": "srv",
+     "at": [
+      1,
+      2
+     ],
+     "name": [
+      "Web servers",
+      "Web 服务器"
+     ]
+    },
+    {
+     "id": "db",
+     "at": [
+      1,
+      3
+     ],
+     "name": [
+      "RDS database",
+      "RDS 数据库"
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "name": [
+      "VPC",
+      "VPC"
+     ],
+     "from": [
+      0,
+      1
+     ],
+     "to": [
+      2,
+      3
+     ]
+    }
+   ],
+   "links": [
+    [
+     "u",
+     "alb"
+    ],
+    [
+     "u",
+     "nlb"
+    ],
+    [
+     "alb",
+     "srv"
+    ],
+    [
+     "nlb",
+     "srv"
+    ],
+    [
+     "srv",
+     "db"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "ALB, then HTTP",
+      "ALB 之后用 HTTP"
+     ],
+     "off": [
+      "nlb"
+     ],
+     "steps": [
+      {
+       "on": [
+        "u",
+        "u>alb",
+        "alb"
+       ],
+       "say": [
+        "The browser opens an HTTPS connection to the ALB. The certificate sits on the ALB, so the encrypted connection **ends there**.",
+        "浏览器与 ALB 建立 HTTPS 连接。证书在 ALB 上，所以加密连接**到此为止**。"
+       ]
+      },
+      {
+       "on": [
+        "alb"
+       ],
+       "say": [
+        "The ALB decrypts the request. It has to, because it reads the path and can let WAF check the content.",
+        "ALB 解密请求。它必须这样做，因为它要读取路径，并可让 WAF 检查内容。"
+       ]
+      },
+      {
+       "on": [
+        "alb",
+        "alb>srv",
+        "srv"
+       ],
+       "bad": true,
+       "say": [
+        "It opens a new connection to the server, and this one is plain HTTP. For “encrypted on every hop” the answer is no.",
+        "它与服务器建立新的连接，而这个连接是明文 HTTP。所以“每一跳都加密”并没有做到。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "ALB, then HTTPS",
+      "ALB 之后用 HTTPS"
+     ],
+     "off": [
+      "nlb"
+     ],
+     "steps": [
+      {
+       "on": [
+        "u",
+        "u>alb",
+        "alb"
+       ],
+       "say": [
+        "The first hop is the same: HTTPS to the ALB, which decrypts and reads the request.",
+        "第一跳相同：用 HTTPS 到 ALB，由它解密并读取请求。"
+       ]
+      },
+      {
+       "on": [
+        "alb",
+        "alb>srv",
+        "srv"
+       ],
+       "say": [
+        "The **HTTPS target group** makes the ALB encrypt again. You keep routing by path and WAF, and the second hop is protected.",
+        "**HTTPS 目标组**让 ALB 重新加密。既保留按路径路由和 WAF，第二跳也受到保护。"
+       ]
+      },
+      {
+       "on": [
+        "srv",
+        "srv>db",
+        "db"
+       ],
+       "say": [
+        "The database hop counts too. `rds.force_ssl` makes PostgreSQL refuse connections without TLS.",
+        "到数据库的一跳也算。`rds.force_ssl` 让 PostgreSQL 拒绝没有 TLS 的连接。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "NLB passes it through",
+      "NLB 直通"
+     ],
+     "off": [
+      "alb"
+     ],
+     "steps": [
+      {
+       "on": [
+        "u",
+        "u>nlb",
+        "nlb"
+       ],
+       "say": [
+        "The rule now is: nothing in the middle may decrypt. The NLB has a plain **TCP** listener on port 443 and no certificate.",
+        "现在的规定是：中间任何环节都不能解密。NLB 在 443 端口只有 **TCP** 侦听器，没有证书。"
+       ]
+      },
+      {
+       "on": [
+        "nlb",
+        "nlb>srv",
+        "srv"
+       ],
+       "say": [
+        "It passes the encrypted packets on without reading them. Only the server has the certificate and key, so only the server decrypts.",
+        "它转发加密的数据包而不读取。证书和密钥只在服务器上，所以只有服务器能解密。"
+       ]
+      },
+      {
+       "on": [
+        "nlb"
+       ],
+       "say": [
+        "The price: the NLB can’t route by path, and WAF can’t check requests, because nobody in the middle sees them.",
+        "代价是：NLB 无法按路径路由，WAF 也无法检查请求，因为中间没有人看得到内容。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "match",
+   "title": [
+    "Match the problem and the control",
+    "把问题与控制手段配对"
+   ],
+   "pairs": [
+    [
+     [
+      "An old script still reads the bucket over plain HTTP",
+      "旧脚本仍用明文 HTTP 读取存储桶"
+     ],
+     [
+      "Bucket policy: aws:SecureTransport",
+      "存储桶策略：aws:SecureTransport"
+     ]
+    ],
+    [
+     [
+      "New volumes should be encrypted without changing any script",
+      "不改脚本，也要让新卷自动加密"
+     ],
+     [
+      "EBS encryption by default",
+      "默认 EBS 加密"
+     ]
+    ],
+    [
+     [
+      "Even an admin of a member account must not create a plain volume",
+      "连成员账户的管理员也不能创建未加密的卷"
+     ],
+     [
+      "Service control policy (SCP)",
+      "服务控制策略（SCP）"
+     ]
+    ],
+    [
+     [
+      "A running RDS database turns out to be unencrypted",
+      "发现运行中的 RDS 数据库没有加密"
+     ],
+     [
+      "Restore from an encrypted snapshot copy",
+      "从加密的快照副本恢复"
+     ]
+    ],
+    [
+     [
+      "Visitors type http:// and should land on the secure site",
+      "访客输入 http://，应转到安全网站"
+     ],
+     [
+      "ALB port 80 listener with redirect",
+      "带重定向的 ALB 80 端口侦听器"
+     ]
+    ],
+    [
+     [
+      "Private servers should read S3 without an internet path, for free",
+      "私有服务器要免费且不经互联网读取 S3"
+     ],
+     [
+      "Gateway endpoint",
+      "网关终端节点"
+     ]
+    ]
+   ]
+  }
+ ]
+}

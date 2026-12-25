@@ -12,7 +12,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test \"scripts/**/*.test.mjs\"",
     "test:browser": "playwright test",
-    "build": "vite build && node scripts/prerender.mjs && node scripts/generate-feeds.mjs",
+    "build": "node scripts/build-saa-notes.mjs && vite build && node scripts/stamp-saa.mjs && node scripts/prerender.mjs && node scripts/generate-feeds.mjs",
     "preview": "node scripts/serve.mjs",
     "sync:diary": "node scripts/fetch-notion-diary.mjs",
     "sync:posts": "node scripts/fetch-notion-posts.mjs",

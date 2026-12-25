@@ -46,11 +46,14 @@ export const LESSON_ORDER = [
 /** How many of the latest attempts decide a level. */
 const RECENT = 30;
 
+/** Lessons whose topic the tutoring covered before this app existed. They can be reviewed from the first day. */
+export const EARLIER = ["iam-1", "iam-2", "iam-3", "vpc-1", "vpc-2", "vpc-3", "vpc-4", "compute-3", "compute-4", "cost-1"];
+
 /** Days until an item comes back, by box. Short at first: the whole course fits in a few weeks. */
 const INTERVALS = [0, 1, 3, 6, 12, 25];
 
 export function newState(today) {
-  return { v: 1, lang: 0, perDay: 5, start: today, lessons: {}, items: {}, days: {}, log: {}, exam: null, exams: [], backup: null };
+  return { v: 1, lang: 0, perDay: 5, start: today, lessons: {}, items: {}, days: {}, log: {}, ticks: {}, exam: null, exams: [], backup: null };
 }
 
 export function dayOf(date = new Date()) {
@@ -109,17 +112,22 @@ export function finishLesson(state, id, today) {
   (state.days[today] ??= { a: 0, r: 0, l: 0 }).l += 1;
 }
 
-export function buildCourse(files) {
+export function buildCourse(files, { notes = [], visuals = {} } = {}) {
   const course = { lessons: new Map(), cards: new Map(), questions: new Map() };
   for (const [area, file] of Object.entries(files)) {
     for (const lesson of file.lessons) course.lessons.set(lesson.id, { ...lesson, area });
     for (const card of file.cards) course.cards.set(card.id, { ...card, area });
     for (const question of file.questions) course.questions.set(question.id, { ...question, area });
   }
+  for (const note of notes) for (const card of note.cards) course.cards.set(card.id, { ...card, area: note.area, note: true });
+  course.notes = notes;
+  course.visuals = Object.assign({}, ...Object.values(visuals));
   const known = LESSON_ORDER.filter((id) => course.lessons.has(id));
   course.order = [...known, ...[...course.lessons.keys()].filter((id) => !known.includes(id))];
   return course;
 }
+
+export const isLearned = (state, lesson) => Boolean(state.lessons[lesson]?.done) || EARLIER.includes(lesson);
 
 /** Mock questions stay out of practice until their exam is finished. */
 export function isOpen(state, question) {
@@ -130,9 +138,10 @@ export function isOpen(state, question) {
 export function dueItems(state, course, today) {
   const due = [];
   for (const card of course.cards.values()) {
-    if (!state.lessons[card.lesson]?.done) continue;
-    const at = state.items[card.id]?.due ?? addDays(state.lessons[card.lesson].done, 1);
-    if (at <= today) due.push({ kind: "card", id: card.id, at });
+    const learned = state.lessons[card.lesson]?.done;
+    // Cards of earlier topics join the schedule once they were answered in the review area.
+    const at = state.items[card.id]?.due ?? (learned && addDays(learned, 1));
+    if (at && at <= today) due.push({ kind: "card", id: card.id, at });
   }
   for (const question of course.questions.values()) {
     const at = state.items[question.id]?.due;
@@ -165,14 +174,33 @@ export function pickPractice(state, course, { area = "", count = 10, only = "", 
     && (only !== "new" || !state.items[q.id])
     && (only !== "wrong" || (state.items[q.id] && (!state.items[q.id].ok || !state.items[q.id].sure)))
     // A mixed round asks only about what was taught, unless an area was chosen on purpose.
-    && (area || only || state.lessons[q.lesson]?.done)
+    && (area || only || isLearned(state, q.lesson))
   ));
   return shuffle(pool, random).sort((a, b) => rank(a) - rank(b)).slice(0, count);
 }
 
+/** Cards for a free review at any time: what was learned here or before, weakest first. */
+export function pickCards(state, course, { area = "", count = 20, random = Math.random }) {
+  const rank = (c) => { const item = state.items[c.id]; return item ? (item.ok ? 2 + item.b : 0) : 1; };
+  const pool = [...course.cards.values()].filter((c) => (!area || c.area === area) && (c.note || isLearned(state, c.lesson)));
+  return shuffle(pool, random).sort((a, b) => rank(a) - rank(b)).slice(0, count);
+}
+
+/** Finds a word in the lessons, the notes and the exam cues, in both languages. */
+export function search(course, query) {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const has = (...texts) => { const all = texts.flat(3).join("\n").toLowerCase(); return words.every((w) => all.includes(w)); };
+  const lessons = [...course.lessons.values()];
+  return {
+    cues: lessons.flatMap((l) => l.cues.filter((c) => has(c)).map((c) => ({ lesson: l, cue: c }))),
+    lessons: lessons.filter((l) => has(l.title, l.body, l.traps, l.answer)).sort((a, b) => has(b.title) - has(a.title)),
+    chapters: course.notes.flatMap((n) => n.chapters.map((c, i) => ({ area: n.area, i, chapter: c })).filter(({ chapter }) => has(chapter.title, chapter.body))),
+  };
+}
+
 export function areaStats(state, course, area) {
   const lessons = [...course.lessons.values()].filter((l) => l.area === area.id);
-  const cards = [...course.cards.values()].filter((c) => c.area === area.id);
+  const cards = [...course.cards.values()].filter((c) => c.area === area.id && !c.note);
   const answered = [...course.questions.values()].filter((q) => q.area === area.id && state.items[q.id])
     .map((q) => ({ ...state.items[q.id], hard: q.level === 3 }));
   const recent = [...(state.log?.[area.id] ?? "")];
@@ -342,13 +370,16 @@ I chose: ${letters(picked)}. The answer key says: ${letters(question.options.fla
 Don't lecture me. Ask me one question at a time until I can explain myself why the right answer fits and mine doesn't. If you think the answer key is wrong, say so and why. ${lang ? "Answer in Simplified Chinese and keep AWS service names in English." : ""}`.trim();
 }
 
-const escape = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+export const escape = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 export function inline(text) {
+  // Code is set aside first: nothing inside it is markup, but bold text may contain it.
+  const codes = [];
   return escape(text)
-    .split(/(`[^`]+`)/)
-    .map((part) => (part.length > 2 && part.startsWith("`") ? `<code>${part.slice(1, -1)}</code>` : part.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")))
-    .join("");
+    .replace(/`([^`]+)`/g, (_, code) => `\u0000${codes.push(code) - 1}\u0000`)
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/(^|[^\w*])\*([^\s*][^*]*)\*(?![\w*])/g, "$1<em>$2</em>")
+    .replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[i]}</code>`);
 }
 
 /** The small part of Markdown that the lessons use. Everything is escaped first. */
