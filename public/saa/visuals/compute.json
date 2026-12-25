@@ -1,0 +1,2381 @@
+{
+ "compute-1": [
+  {
+   "type": "flow",
+   "title": [
+    "What is left when a server stops",
+    "服务器停止后还剩下什么"
+   ],
+   "nodes": [
+    {
+     "id": "ami",
+     "at": [
+      1,
+      0
+     ],
+     "name": [
+      "AMI",
+      "AMI"
+     ]
+    },
+    {
+     "id": "mem",
+     "at": [
+      0,
+      1
+     ],
+     "name": [
+      "Memory",
+      "内存"
+     ]
+    },
+    {
+     "id": "ec2",
+     "at": [
+      1,
+      1
+     ],
+     "name": [
+      "EC2 instance",
+      "EC2 实例"
+     ]
+    },
+    {
+     "id": "eip",
+     "at": [
+      2,
+      1
+     ],
+     "name": [
+      "Elastic IP",
+      "Elastic IP"
+     ]
+    },
+    {
+     "id": "ebs",
+     "at": [
+      1,
+      2
+     ],
+     "name": [
+      "EBS root disk",
+      "EBS 根磁盘"
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "name": [
+      "AZ",
+      "AZ"
+     ],
+     "from": [
+      0,
+      1
+     ],
+     "to": [
+      1,
+      2
+     ]
+    }
+   ],
+   "links": [
+    [
+     "ami",
+     "ec2"
+    ],
+    [
+     "ec2",
+     "mem"
+    ],
+    [
+     "ec2",
+     "ebs"
+    ],
+    [
+     "eip",
+     "ec2"
+    ],
+    [
+     "mem",
+     "ebs"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "Stop for the night",
+      "夜间停止"
+     ],
+     "off": [
+      "ec2",
+      "mem"
+     ],
+     "steps": [
+      {
+       "on": [
+        "ec2"
+       ],
+       "say": [
+        "You stop the test server at 19:00. It no longer uses a processor, so the compute charge ends.",
+        "你在 19:00 停止测试服务器。它不再占用处理器，所以计算费用停止。"
+       ]
+      },
+      {
+       "on": [
+        "mem"
+       ],
+       "bad": true,
+       "say": [
+        "Memory needs power. Everything that was only in memory is gone, and the programs must start again tomorrow.",
+        "内存需要通电。只存在内存里的内容都没有了，程序明天要重新启动。"
+       ]
+      },
+      {
+       "on": [
+        "ebs"
+       ],
+       "say": [
+        "The root disk is network storage that outlives the machine. Your data still takes up space there, so it is still billed.",
+        "根磁盘是网络存储，不随机器消失。数据仍然占用空间，所以继续计费。"
+       ]
+      },
+      {
+       "on": [
+        "eip"
+       ],
+       "say": [
+        "The fixed public address stays reserved for you, so it is billed too, until you **release** it.",
+        "固定公网地址仍然为你保留，所以也计费，直到你**释放**它。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Hibernate",
+      "休眠"
+     ],
+     "off": [
+      "ec2"
+     ],
+     "steps": [
+      {
+       "on": [
+        "mem",
+        "mem>ebs",
+        "ebs"
+       ],
+       "say": [
+        "Hibernation writes the memory to the root disk before the server goes off. The disk must be encrypted and have room for it.",
+        "休眠会在关机前把内存写入根磁盘。磁盘必须加密，并留有足够空间。"
+       ]
+      },
+      {
+       "on": [
+        "ebs",
+        "eip"
+       ],
+       "say": [
+        "Overnight you pay for the disk and the address, the same as after a stop. There is no compute charge.",
+        "夜里你要为磁盘和地址付费，与停止时相同，没有计算费用。"
+       ]
+      },
+      {
+       "on": [
+        "ebs",
+        "ebs>mem",
+        "mem"
+       ],
+       "say": [
+        "In the morning the memory is loaded back. A program with a long warm-up continues where it was.",
+        "早上内存被读回来。预热时间长的程序从原来的位置继续运行。"
+       ]
+      },
+      {
+       "on": [
+        "ami"
+       ],
+       "say": [
+        "You must enable hibernation when you launch the instance. It can't be switched on later.",
+        "必须在启动（launch）实例时就启用休眠，之后不能再打开。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Terminate and rebuild",
+      "终止并重建"
+     ],
+     "steps": [
+      {
+       "on": [
+        "ec2",
+        "ec2>ebs",
+        "ebs"
+       ],
+       "bad": true,
+       "say": [
+        "Terminating removes the instance for good. By default its root disk is deleted with it, so copy anything you need first.",
+        "终止会永久删除实例。默认情况下根磁盘也一起删除，所以要先复制需要的内容。"
+       ]
+      },
+      {
+       "on": [
+        "eip"
+       ],
+       "say": [
+        "The Elastic IP isn't deleted. It keeps costing money until you release it, which is easy to forget.",
+        "Elastic IP 不会被删除。在释放之前它会一直计费，这很容易忘记。"
+       ]
+      },
+      {
+       "on": [
+        "ami",
+        "ami>ec2",
+        "ec2"
+       ],
+       "say": [
+        "A new server starts from the AMI, the template with your software. The AMI belongs to one Region, so copy it for another Region.",
+        "新服务器从 AMI 启动，它是包含你软件的模板。AMI 只属于一个 Region，在其他 Region 使用要先复制。"
+       ]
+      },
+      {
+       "on": [
+        "eip",
+        "eip>ec2",
+        "ec2"
+       ],
+       "say": [
+        "Attach the same Elastic IP to the new server, and visitors still find it at the old address.",
+        "把同一个 Elastic IP 绑定到新服务器，访客仍然能用原来的地址找到它。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "match",
+   "title": [
+    "Match workload and choice",
+    "把工作负载与选择配对"
+   ],
+   "pairs": [
+    [
+     [
+      "A small team wiki, idle most of the day with short bursts",
+      "小团队的 wiki，大部分时间空闲，偶尔有短暂高峰"
+     ],
+     [
+      "T family",
+      "T 系列"
+     ]
+    ],
+    [
+     [
+      "Video encoding that keeps the CPU at 90%",
+      "视频编码，CPU 一直在 90%"
+     ],
+     [
+      "C family",
+      "C 系列"
+     ]
+    ],
+    [
+     [
+      "A cache that holds 400 GB in memory",
+      "在内存中保存 400 GB 数据的缓存"
+     ],
+     [
+      "R family",
+      "R 系列"
+     ]
+    ],
+    [
+     [
+      "Training an image recognition model",
+      "训练图像识别模型"
+     ],
+     [
+      "P or G family",
+      "P 或 G 系列"
+     ]
+    ],
+    [
+     [
+      "A search index that needs very fast local disks",
+      "需要极快本地磁盘的搜索索引"
+     ],
+     [
+      "I family",
+      "I 系列"
+     ]
+    ],
+    [
+     [
+      "Continue tomorrow with the same memory contents",
+      "明天带着同样的内存内容继续运行"
+     ],
+     [
+      "Hibernation",
+      "休眠"
+     ]
+    ]
+   ]
+  }
+ ],
+ "compute-2": [
+  {
+   "type": "flow",
+   "title": [
+    "Close together or far apart?",
+    "靠近还是分开？"
+   ],
+   "nodes": [
+    {
+     "id": "c1",
+     "at": [
+      0,
+      0
+     ],
+     "name": [
+      "Compute node 1",
+      "计算节点 1"
+     ]
+    },
+    {
+     "id": "c2",
+     "at": [
+      2,
+      0
+     ],
+     "name": [
+      "Compute node 2",
+      "计算节点 2"
+     ]
+    },
+    {
+     "id": "c3",
+     "at": [
+      1,
+      1
+     ],
+     "name": [
+      "Compute node 3",
+      "计算节点 3"
+     ]
+    },
+    {
+     "id": "cl",
+     "at": [
+      1,
+      2
+     ],
+     "name": [
+      "Client app",
+      "客户端应用"
+     ]
+    },
+    {
+     "id": "s1",
+     "at": [
+      0,
+      3
+     ],
+     "name": [
+      "Server 1 on rack 1",
+      "机架 1 的服务器"
+     ]
+    },
+    {
+     "id": "s2",
+     "at": [
+      1,
+      3
+     ],
+     "name": [
+      "Server 2 on rack 2",
+      "机架 2 的服务器"
+     ]
+    },
+    {
+     "id": "s3",
+     "at": [
+      2,
+      3
+     ],
+     "name": [
+      "Server 3 on rack 3",
+      "机架 3 的服务器"
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "name": [
+      "One Availability Zone",
+      "一个可用区"
+     ],
+     "from": [
+      0,
+      0
+     ],
+     "to": [
+      2,
+      3
+     ]
+    },
+    {
+     "name": [
+      "Cluster placement group",
+      "Cluster 置放群组"
+     ],
+     "from": [
+      0,
+      0
+     ],
+     "to": [
+      2,
+      1
+     ]
+    }
+   ],
+   "links": [
+    [
+     "c1",
+     "c2"
+    ],
+    [
+     "c2",
+     "c3"
+    ],
+    [
+     "c3",
+     "c1"
+    ],
+    [
+     "cl",
+     "s1"
+    ],
+    [
+     "cl",
+     "s2"
+    ],
+    [
+     "cl",
+     "s3"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "Cluster: fast",
+      "Cluster：速度快"
+     ],
+     "steps": [
+      {
+       "on": [
+        "c1",
+        "c2",
+        "c3"
+       ],
+       "say": [
+        "Three nodes solve one physics problem together. Each must wait for the others' results, so every microsecond of delay counts.",
+        "三个节点一起求解一个物理问题。每个节点都要等其他节点的结果，所以每一微秒的延迟都有影响。"
+       ]
+      },
+      {
+       "on": [
+        "c1",
+        "c1>c2",
+        "c2",
+        "c2>c3",
+        "c3",
+        "c3>c1"
+       ],
+       "say": [
+        "The cluster strategy puts them close together in one AZ. Messages travel a very short way, and EFA lets MPI programs bypass the operating system.",
+        "Cluster 策略把它们放在一个可用区内彼此靠近的位置。消息路程很短，EFA 还能让 MPI 程序绕过操作系统。"
+       ]
+      },
+      {
+       "on": [
+        "c1",
+        "c2",
+        "c3"
+       ],
+       "say": [
+        "Launch all nodes in one request with one instance type. Adding some later can fail, because there may be no room left nearby.",
+        "用一次请求、同一种实例类型启动所有节点。以后再添加可能失败，因为附近也许没有空位了。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Cluster: hardware fails",
+      "Cluster：硬件故障"
+     ],
+     "off": [
+      "c1",
+      "c2",
+      "c3"
+     ],
+     "steps": [
+      {
+       "on": [
+        "c1",
+        "c2",
+        "c3"
+       ],
+       "say": [
+        "Being close also means sharing: nodes may sit on the same rack, with the same power and network.",
+        "靠近也意味着共用：节点可能在同一个机架上，使用同一路电源和网络。"
+       ]
+      },
+      {
+       "on": [
+        "c1",
+        "c1>c2",
+        "c2",
+        "c2>c3",
+        "c3",
+        "c3>c1"
+       ],
+       "bad": true,
+       "say": [
+        "One fault in that place can stop all nodes at once. A cluster group is fast, not highly available.",
+        "那里的一次故障就可能让所有节点同时停止。Cluster 群组速度快，但不是高可用。"
+       ]
+      },
+      {
+       "on": [
+        "s1",
+        "s2",
+        "s3"
+       ],
+       "say": [
+        "For servers that must never fail together, choose the opposite strategy: spread.",
+        "对于绝不能一起故障的服务器，要选相反的策略：Spread。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Spread: a rack fails",
+      "Spread：一个机架故障"
+     ],
+     "off": [
+      "s2"
+     ],
+     "steps": [
+      {
+       "on": [
+        "s1",
+        "s2",
+        "s3"
+       ],
+       "say": [
+        "The spread strategy puts each server on its own rack, with separate power and network. The limit is 7 running instances per AZ in a group.",
+        "Spread 策略把每台服务器放在单独的机架上，电源和网络各自独立。每个群组在每个可用区最多 7 个运行中的实例。"
+       ]
+      },
+      {
+       "on": [
+        "cl",
+        "cl>s2",
+        "s2"
+       ],
+       "bad": true,
+       "say": [
+        "Rack 2 loses power, and Server 2 is gone.",
+        "机架 2 断电，上面的服务器不可用。"
+       ]
+      },
+      {
+       "on": [
+        "cl",
+        "cl>s1",
+        "s1",
+        "cl>s3",
+        "s3"
+       ],
+       "say": [
+        "The other two share nothing with it and keep serving. A spread group may also use several AZs, to survive a whole AZ failure.",
+        "另外两台与它没有共用任何东西，继续提供服务。Spread 群组还可以跨多个可用区，以承受整个可用区故障。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "decide",
+   "title": [
+    "Which placement or host?",
+    "选哪种置放方式或主机？"
+   ],
+   "start": "q1",
+   "nodes": {
+    "q1": {
+     "ask": [
+      "What does the scenario care about?",
+      "题目最关心什么？"
+     ],
+     "options": [
+      [
+       [
+        "Lowest delay between the nodes",
+        "节点之间延迟最低"
+       ],
+       "clu"
+      ],
+      [
+       [
+        "Instances must not fail together",
+        "实例不能一起故障"
+       ],
+       "q2"
+      ],
+      [
+       [
+        "Hardware used by us alone",
+        "硬件只给我们使用"
+       ],
+       "q3"
+      ],
+      [
+       [
+        "The fastest temporary disk",
+        "最快的临时磁盘"
+       ],
+       "ist"
+      ]
+     ]
+    },
+    "q2": {
+     "ask": [
+      "How many instances are there?",
+      "有多少实例？"
+     ],
+     "options": [
+      [
+       [
+        "A few critical ones",
+        "少量关键实例"
+       ],
+       "spr"
+      ],
+      [
+       [
+        "Many, in a system that copies its own data, like Kafka",
+        "很多，而且系统自己会复制数据，例如 Kafka"
+       ],
+       "par"
+      ]
+     ]
+    },
+    "q3": {
+     "ask": [
+      "Are there licences counted per socket or core?",
+      "有按插槽或核心计算的许可证吗？"
+     ],
+     "options": [
+      [
+       [
+        "Yes",
+        "有"
+       ],
+       "host"
+      ],
+      [
+       [
+        "No, only a rule about separate hardware",
+        "没有，只有硬件隔离的规定"
+       ],
+       "ded"
+      ]
+     ]
+    },
+    "clu": {
+     "result": [
+      "Cluster placement group",
+      "Cluster 置放群组"
+     ],
+     "why": [
+      "The nodes sit close together in one AZ. Add EFA for MPI programs.",
+      "节点在一个可用区内彼此靠近。MPI 程序再加上 EFA。"
+     ]
+    },
+    "spr": {
+     "result": [
+      "Spread placement group",
+      "Spread 置放群组"
+     ],
+     "why": [
+      "Every instance gets its own rack, up to 7 per AZ in a group.",
+      "每个实例都有自己的机架，每个群组每个可用区最多 7 个。"
+     ]
+    },
+    "par": {
+     "result": [
+      "Partition placement group",
+      "Partition 置放群组"
+     ],
+     "why": [
+      "Groups of racks share no hardware, so one failure hits only one partition and the other copies survive.",
+      "各组机架不共用硬件，所以一次故障只影响一个分区，其他副本仍然存在。"
+     ]
+    },
+    "host": {
+     "result": [
+      "Dedicated Host",
+      "Dedicated Host"
+     ],
+     "why": [
+      "Only a host shows you sockets and cores, which such licences are counted by.",
+      "只有 Dedicated Host 能让你看到插槽和核心，这类许可证正是按它们计算的。"
+     ]
+    },
+    "ded": {
+     "result": [
+      "Dedicated Instance",
+      "Dedicated Instance"
+     ],
+     "why": [
+      "The hardware is yours alone, and you still pay per instance.",
+      "硬件只供你的账户使用，仍然按实例付费。"
+     ]
+    },
+    "ist": {
+     "result": [
+      "Instance store",
+      "实例存储"
+     ],
+     "why": [
+      "It sits inside the server and survives a reboot, but not a stop. Keep only data there that you can rebuild.",
+      "它在物理服务器内部，重启后还在，停止后就丢失。只存放可以重新生成的数据。"
+     ]
+    }
+   }
+  }
+ ],
+ "compute-3": [
+  {
+   "type": "flow",
+   "title": [
+    "Two balancers read different things",
+    "两种均衡器看的内容不同"
+   ],
+   "nodes": [
+    {
+     "id": "par",
+     "at": [
+      0,
+      0
+     ],
+     "name": [
+      "Partner company",
+      "合作公司"
+     ]
+    },
+    {
+     "id": "game",
+     "at": [
+      1,
+      0
+     ],
+     "name": [
+      "Game player",
+      "游戏玩家"
+     ]
+    },
+    {
+     "id": "vis",
+     "at": [
+      2,
+      0
+     ],
+     "name": [
+      "Shop visitor",
+      "商店访客"
+     ]
+    },
+    {
+     "id": "nlb",
+     "at": [
+      0,
+      1
+     ],
+     "name": [
+      "NLB",
+      "NLB"
+     ]
+    },
+    {
+     "id": "gs",
+     "at": [
+      0,
+      2
+     ],
+     "name": [
+      "Game servers",
+      "游戏服务器"
+     ]
+    },
+    {
+     "id": "alb",
+     "at": [
+      1,
+      2
+     ],
+     "name": [
+      "ALB",
+      "ALB"
+     ]
+    },
+    {
+     "id": "chk",
+     "at": [
+      0,
+      3
+     ],
+     "name": [
+      "Checkout servers",
+      "结账服务器"
+     ]
+    },
+    {
+     "id": "img",
+     "at": [
+      2,
+      3
+     ],
+     "name": [
+      "Image servers",
+      "图片服务器"
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "name": [
+      "VPC",
+      "VPC"
+     ],
+     "from": [
+      0,
+      1
+     ],
+     "to": [
+      2,
+      3
+     ]
+    }
+   ],
+   "links": [
+    [
+     "par",
+     "nlb"
+    ],
+    [
+     "game",
+     "nlb"
+    ],
+    [
+     "game",
+     "alb"
+    ],
+    [
+     "vis",
+     "alb"
+    ],
+    [
+     "nlb",
+     "gs"
+    ],
+    [
+     "nlb",
+     "alb"
+    ],
+    [
+     "alb",
+     "chk"
+    ],
+    [
+     "alb",
+     "img"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "Shop: route by path",
+      "商店：按路径路由"
+     ],
+     "off": [
+      "game>alb"
+     ],
+     "steps": [
+      {
+       "on": [
+        "vis",
+        "vis>alb",
+        "alb"
+       ],
+       "say": [
+        "A visitor asks for `/images/shoe.jpg`. The ALB reads the web request itself. (The internet gateway is on this path too, but isn't drawn.)",
+        "访客请求 `/images/shoe.jpg`。ALB 会读懂 Web 请求本身。（这条路径上也有互联网网关，图中没有画。）"
+       ]
+      },
+      {
+       "on": [
+        "alb",
+        "alb>img",
+        "img"
+       ],
+       "say": [
+        "A listener rule says that `/images/*` belongs to the image target group. The ALB picks a healthy server there.",
+        "监听器规则写明 `/images/*` 属于图片目标组。ALB 从中选择一台健康的服务器。"
+       ]
+      },
+      {
+       "on": [
+        "alb",
+        "alb>chk",
+        "chk"
+       ],
+       "say": [
+        "`/checkout/*` goes to a different group with its own health check. Each group can grow by itself.",
+        "`/checkout/*` 进入另一个目标组，有自己的健康检查。每个组可以独立扩容。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Game: UDP traffic",
+      "游戏：UDP 流量"
+     ],
+     "off": [
+      "game>alb"
+     ],
+     "steps": [
+      {
+       "on": [
+        "game",
+        "game>alb"
+       ],
+       "bad": true,
+       "say": [
+        "The game sends raw UDP packets. An ALB understands only web requests, and there is none here to read, so it can't be used.",
+        "游戏发送原始 UDP 数据包。ALB 只懂 Web 请求，而这里没有 Web 请求可读，所以不能用它。"
+       ]
+      },
+      {
+       "on": [
+        "game",
+        "game>nlb",
+        "nlb"
+       ],
+       "say": [
+        "An NLB doesn't read the content. It looks at the port and the connection, so it handles UDP with very low delay.",
+        "NLB 不读取内容，只看端口和连接，所以能以极低的延迟处理 UDP。"
+       ]
+      },
+      {
+       "on": [
+        "nlb",
+        "nlb>gs",
+        "gs"
+       ],
+       "say": [
+        "The packets reach the game servers. The NLB copes with millions of requests per second.",
+        "数据包到达游戏服务器。NLB 每秒能处理数百万个请求。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Partner: fixed IPs",
+      "合作方：固定 IP"
+     ],
+     "off": [
+      "game>alb"
+     ],
+     "steps": [
+      {
+       "on": [
+        "alb"
+       ],
+       "bad": true,
+       "say": [
+        "The partner's firewall allows only fixed IP addresses. An ALB has a DNS name, and the addresses behind it change.",
+        "合作方的防火墙只允许固定 IP 地址。ALB 只有 DNS 名称，背后的地址会变化。"
+       ]
+      },
+      {
+       "on": [
+        "par",
+        "par>nlb",
+        "nlb"
+       ],
+       "say": [
+        "An NLB has one static address per AZ, and it can be an Elastic IP. The partner adds these to its firewall.",
+        "NLB 在每个可用区有一个静态地址，可以是 Elastic IP。合作方把它们加入防火墙。"
+       ]
+      },
+      {
+       "on": [
+        "nlb",
+        "nlb>alb",
+        "alb",
+        "alb>chk",
+        "chk"
+       ],
+       "say": [
+        "The NLB has the ALB as its target. So the partner gets fixed addresses, and you keep the path rules.",
+        "NLB 把 ALB 作为目标。这样合作方得到固定地址，你也保留了路径规则。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "match",
+   "title": [
+    "Which balancer or setting?",
+    "哪种均衡器或设置？"
+   ],
+   "pairs": [
+    [
+     [
+      "api.shop.com and www.shop.com should share one balancer",
+      "api.shop.com 和 www.shop.com 共用一个均衡器"
+     ],
+     [
+      "ALB host rules",
+      "ALB 主机规则"
+     ]
+    ],
+    [
+     [
+      "Voice chat sends UDP packets and needs very low delay",
+      "语音聊天发送 UDP 数据包，需要极低延迟"
+     ],
+     [
+      "NLB",
+      "NLB"
+     ]
+    ],
+    [
+     [
+      "A purchased intrusion detection appliance must see all packets",
+      "购买的入侵检测设备必须看到所有数据包"
+     ],
+     [
+      "Gateway Load Balancer",
+      "Gateway Load Balancer"
+     ]
+    ],
+    [
+     [
+      "Downloads break off whenever a server is removed",
+      "每次移除服务器时下载都会中断"
+     ],
+     [
+      "Deregistration delay",
+      "注销延迟"
+     ]
+    ],
+    [
+     [
+      "The server log shows only the balancer's address",
+      "服务器日志只显示均衡器的地址"
+     ],
+     [
+      "X-Forwarded-For header",
+      "X-Forwarded-For 标头"
+     ]
+    ],
+    [
+     [
+      "Only 5% of visitors should get the new version",
+      "只让 5% 的访客使用新版本"
+     ],
+     [
+      "Weighted target groups",
+      "加权目标组"
+     ]
+    ]
+   ]
+  }
+ ],
+ "compute-4": [
+  {
+   "type": "flow",
+   "title": [
+    "The web program crashes at night",
+    "Web 程序在夜里崩溃"
+   ],
+   "nodes": [
+    {
+     "id": "vis",
+     "at": [
+      1,
+      0
+     ],
+     "name": [
+      "Visitors",
+      "访客"
+     ]
+    },
+    {
+     "id": "alb",
+     "at": [
+      1,
+      1
+     ],
+     "name": [
+      "Load balancer",
+      "负载均衡器"
+     ]
+    },
+    {
+     "id": "a",
+     "at": [
+      0,
+      2
+     ],
+     "name": [
+      "Server A",
+      "服务器 A"
+     ]
+    },
+    {
+     "id": "chk",
+     "at": [
+      1,
+      2
+     ],
+     "name": [
+      "ASG health check",
+      "ASG 健康检查"
+     ]
+    },
+    {
+     "id": "b",
+     "at": [
+      2,
+      2
+     ],
+     "name": [
+      "Server B",
+      "服务器 B"
+     ]
+    },
+    {
+     "id": "neu",
+     "at": [
+      1,
+      3
+     ],
+     "name": [
+      "New server",
+      "新服务器"
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "name": [
+      "ASG",
+      "ASG"
+     ],
+     "from": [
+      0,
+      2
+     ],
+     "to": [
+      2,
+      3
+     ]
+    }
+   ],
+   "links": [
+    [
+     "vis",
+     "alb"
+    ],
+    [
+     "alb",
+     "a"
+    ],
+    [
+     "alb",
+     "b"
+    ],
+    [
+     "alb",
+     "chk"
+    ],
+    [
+     "chk",
+     "b"
+    ],
+    [
+     "chk",
+     "neu"
+    ],
+    [
+     "neu",
+     "b"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "Check type EC2",
+      "检查类型为 EC2"
+     ],
+     "off": [
+      "alb>chk"
+     ],
+     "steps": [
+      {
+       "on": [
+        "alb",
+        "alb>b",
+        "b"
+       ],
+       "bad": true,
+       "say": [
+        "The web program on Server B crashes, but the machine still runs. The load balancer's page check fails, so it sends B no more visitors.",
+        "服务器 B 上的 Web 程序崩溃了，但机器还在运行。负载均衡器的页面检查失败，所以不再把访客发给 B。"
+       ]
+      },
+      {
+       "on": [
+        "chk",
+        "chk>b",
+        "b"
+       ],
+       "say": [
+        "The Auto Scaling group (ASG) uses the default type **EC2**. It asks only \"does the machine run?\" The answer is yes, so B counts as healthy.",
+        "Auto Scaling 组（ASG）使用默认类型 **EC2**。它只问“机器在运行吗？”答案是肯定的，所以 B 算健康。"
+       ]
+      },
+      {
+       "on": [
+        "vis",
+        "vis>alb",
+        "alb",
+        "alb>a",
+        "a"
+       ],
+       "bad": true,
+       "say": [
+        "B is never replaced. Server A carries all visitors alone, while you still pay for B.",
+        "B 永远不会被替换。服务器 A 独自承担所有访客，而你还在为 B 付费。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Check type ELB",
+      "检查类型为 ELB"
+     ],
+     "steps": [
+      {
+       "on": [
+        "b",
+        "alb>b",
+        "alb"
+       ],
+       "bad": true,
+       "say": [
+        "The web program on B crashes again. The load balancer asks for a page and gets no good answer.",
+        "B 上的 Web 程序又崩溃了。负载均衡器请求页面，得不到正常回答。"
+       ]
+      },
+      {
+       "on": [
+        "alb",
+        "alb>chk",
+        "chk"
+       ],
+       "say": [
+        "With type **ELB**, the group also listens to the load balancer's result. Now it knows that B is useless, although the machine runs.",
+        "类型为 **ELB** 时，该组还会采用负载均衡器的检查结果。现在它知道 B 虽然在运行，却已经没有用。"
+       ]
+      },
+      {
+       "on": [
+        "chk",
+        "chk>neu",
+        "neu"
+       ],
+       "say": [
+        "The group terminates B and starts a new server from the launch template.",
+        "该组终止 B，并用启动模板启动一台新服务器。"
+       ]
+      },
+      {
+       "on": [
+        "neu",
+        "neu>b",
+        "b",
+        "alb>b",
+        "alb"
+       ],
+       "say": [
+        "The new server takes B's place. When it passes the page check, it gets visitors.",
+        "新服务器接替 B 的位置。通过页面检查后，就开始接收访客。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Grace period too short",
+      "宽限期太短"
+     ],
+     "steps": [
+      {
+       "on": [
+        "chk",
+        "chk>neu",
+        "neu"
+       ],
+       "say": [
+        "The type is ELB, and the group starts a new server. Its app needs 5 minutes to start, but the grace period is only 1 minute.",
+        "类型是 ELB，该组启动一台新服务器。应用需要 5 分钟才能启动，但宽限期只有 1 分钟。"
+       ]
+      },
+      {
+       "on": [
+        "alb",
+        "alb>chk",
+        "chk"
+       ],
+       "say": [
+        "After 1 minute the group starts to use the check results. The app isn't ready, so the page check fails.",
+        "1 分钟后，该组开始采用检查结果。应用还没准备好，所以页面检查失败。"
+       ]
+      },
+      {
+       "on": [
+        "chk",
+        "chk>neu",
+        "neu"
+       ],
+       "bad": true,
+       "say": [
+        "The group terminates a server that was only starting, then starts another one. This repeats without end.",
+        "该组终止了一台只是还在启动的服务器，然后再启动一台。如此反复，没有尽头。"
+       ]
+      },
+      {
+       "on": [
+        "chk"
+       ],
+       "say": [
+        "Set the grace period longer than the app's start time, here more than 5 minutes.",
+        "把宽限期设得比应用的启动时间长，这里要超过 5 分钟。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "decide",
+   "title": [
+    "Which scaling tool?",
+    "选哪种伸缩工具？"
+   ],
+   "start": "q1",
+   "nodes": {
+    "q1": {
+     "ask": [
+      "What is the problem?",
+      "问题是什么？"
+     ],
+     "options": [
+      [
+       [
+        "Capacity must follow the load",
+        "容量要跟随负载"
+       ],
+       "q2"
+      ],
+      [
+       [
+        "New instances take too long to start",
+        "新实例启动太慢"
+       ],
+       "warm"
+      ],
+      [
+       [
+        "Logs are lost when instances end",
+        "实例终止时日志丢失"
+       ],
+       "hook"
+      ]
+     ]
+    },
+    "q2": {
+     "ask": [
+      "How well do you know the load?",
+      "你对负载了解多少？"
+     ],
+     "options": [
+      [
+       [
+        "The exact time is known, like a sale at 9:00",
+        "时间确定，例如 9:00 开始促销"
+       ],
+       "sch"
+      ],
+      [
+       [
+        "It repeats daily or weekly, a little differently each time",
+        "每天或每周重复，每次略有不同"
+       ],
+       "pre"
+      ],
+      [
+       [
+        "It can't be predicted",
+        "无法预测"
+       ],
+       "q3"
+      ]
+     ]
+    },
+    "q3": {
+     "ask": [
+      "What do the servers do?",
+      "服务器做什么工作？"
+     ],
+     "options": [
+      [
+       [
+        "They take messages from a queue",
+        "从队列中取消息处理"
+       ],
+       "back"
+      ],
+      [
+       [
+        "They answer web requests",
+        "响应 Web 请求"
+       ],
+       "tt"
+      ]
+     ]
+    },
+    "warm": {
+     "result": [
+      "Warm pool",
+      "暖池"
+     ],
+     "why": [
+      "Prepared instances wait, usually stopped, so you pay for their disks and not for compute.",
+      "准备好的实例在等待，通常处于停止状态，所以只付磁盘费用，不付计算费用。"
+     ]
+    },
+    "hook": {
+     "result": [
+      "Lifecycle hook",
+      "生命周期钩子"
+     ],
+     "why": [
+      "It pauses the instance before it ends, so a script can upload the last logs.",
+      "它在实例终止前暂停，让脚本上传最后的日志。"
+     ]
+    },
+    "sch": {
+     "result": [
+      "Scheduled scaling",
+      "计划伸缩"
+     ],
+     "why": [
+      "A clock changes the capacity just before the known moment.",
+      "在已知时刻之前按时钟调整容量。"
+     ]
+    },
+    "pre": {
+     "result": [
+      "Predictive scaling",
+      "预测性伸缩"
+     ],
+     "why": [
+      "It forecasts from past load and starts instances before the rise. Keep target tracking for surprises.",
+      "它根据历史负载预测，在上升之前启动实例。意外情况仍用目标跟踪。"
+     ]
+    },
+    "back": {
+     "result": [
+      "Target tracking on backlog per instance",
+      "按每台实例积压量做目标跟踪"
+     ],
+     "why": [
+      "CPU can be low while messages pile up, so measure the waiting messages for each worker.",
+      "CPU 可能很低而消息却在堆积，所以要衡量每台实例等待处理的消息数。"
+     ]
+    },
+    "tt": {
+     "result": [
+      "Target tracking",
+      "目标跟踪"
+     ],
+     "why": [
+      "The default choice. It keeps a metric, such as CPU or requests per target, near a value.",
+      "默认选择。它让某个指标（例如 CPU 或每个目标的请求数）保持在设定值附近。"
+     ]
+    }
+   }
+  }
+ ],
+ "compute-5": [
+  {
+   "type": "flow",
+   "title": [
+    "A Lambda function that needs a VPC",
+    "需要访问 VPC 的 Lambda 函数"
+   ],
+   "nodes": [
+    {
+     "id": "api",
+     "at": [
+      1,
+      0
+     ],
+     "name": [
+      "Payment site",
+      "支付网站"
+     ]
+    },
+    {
+     "id": "igw",
+     "at": [
+      1,
+      1
+     ],
+     "name": [
+      "Internet gateway",
+      "互联网网关"
+     ]
+    },
+    {
+     "id": "nat",
+     "at": [
+      0,
+      2
+     ],
+     "name": [
+      "NAT gateway",
+      "NAT 网关"
+     ]
+    },
+    {
+     "id": "bad",
+     "at": [
+      2,
+      2
+     ],
+     "name": [
+      "Function, wrong subnet",
+      "子网选错的函数"
+     ]
+    },
+    {
+     "id": "fn",
+     "at": [
+      0,
+      3
+     ],
+     "name": [
+      "Lambda function",
+      "Lambda 函数"
+     ]
+    },
+    {
+     "id": "px",
+     "at": [
+      1,
+      3
+     ],
+     "name": [
+      "RDS Proxy",
+      "RDS Proxy"
+     ]
+    },
+    {
+     "id": "db",
+     "at": [
+      2,
+      3
+     ],
+     "name": [
+      "RDS database",
+      "RDS 数据库"
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "name": [
+      "VPC",
+      "VPC"
+     ],
+     "from": [
+      0,
+      2
+     ],
+     "to": [
+      2,
+      3
+     ]
+    },
+    {
+     "name": [
+      "Public subnet",
+      "公有子网"
+     ],
+     "from": [
+      0,
+      2
+     ],
+     "to": [
+      2,
+      2
+     ]
+    },
+    {
+     "name": [
+      "Private",
+      "私有"
+     ],
+     "from": [
+      0,
+      3
+     ],
+     "to": [
+      2,
+      3
+     ]
+    }
+   ],
+   "links": [
+    [
+     "fn",
+     "nat"
+    ],
+    [
+     "nat",
+     "igw"
+    ],
+    [
+     "igw",
+     "api"
+    ],
+    [
+     "fn",
+     "px"
+    ],
+    [
+     "px",
+     "db"
+    ],
+    [
+     "bad",
+     "igw"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "Private subnet and NAT",
+      "私有子网加 NAT"
+     ],
+     "off": [
+      "bad"
+     ],
+     "steps": [
+      {
+       "on": [
+        "fn"
+       ],
+       "say": [
+        "Lambda runs your code outside your VPC. When you attach the function, it gets a network interface with a private address in your private subnet.",
+        "Lambda 在你的 VPC 之外运行代码。附加到 VPC 后，函数会在你的私有子网中得到一个带私有地址的网络接口。"
+       ]
+      },
+      {
+       "on": [
+        "fn",
+        "fn>px",
+        "px",
+        "px>db",
+        "db"
+       ],
+       "say": [
+        "Now it can reach the database. RDS Proxy shares a few connections among many parallel functions, so the database isn't flooded.",
+        "现在它能访问数据库。RDS Proxy 让许多并行的函数共用少量连接，避免压垮数据库。"
+       ]
+      },
+      {
+       "on": [
+        "fn",
+        "fn>nat",
+        "nat"
+       ],
+       "say": [
+        "The function also calls a payment site. With only a private address, it must go through the NAT gateway.",
+        "函数还要调用支付网站。它只有私有地址，所以必须经过 NAT 网关。"
+       ]
+      },
+      {
+       "on": [
+        "nat",
+        "nat>igw",
+        "igw",
+        "igw>api",
+        "api"
+       ],
+       "say": [
+        "NAT uses its own public address, and the packet leaves through the internet gateway.",
+        "NAT 使用自己的公网地址，数据包从互联网网关出去。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Public subnet",
+      "公有子网"
+     ],
+     "steps": [
+      {
+       "on": [
+        "bad"
+       ],
+       "say": [
+        "Someone attaches the function to a public subnet, hoping for internet access. It still gets only a **private** address.",
+        "有人把函数附加到公有子网，希望这样就能上网。它得到的仍然只是**私有**地址。"
+       ]
+      },
+      {
+       "on": [
+        "bad",
+        "bad>igw",
+        "igw"
+       ],
+       "bad": true,
+       "say": [
+        "The internet gateway serves only resources with a public address of their own. The call to the payment site hangs until it times out.",
+        "互联网网关只为自己有公网地址的资源服务。对支付网站的调用一直等待，直到超时。"
+       ]
+      },
+      {
+       "on": [
+        "fn",
+        "fn>nat",
+        "nat"
+       ],
+       "say": [
+        "So a function in a VPC gets internet access the usual way: a private subnet plus a NAT gateway.",
+        "所以 VPC 中的函数要上网，常规做法是私有子网加 NAT 网关。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "No NAT gateway",
+      "没有 NAT 网关"
+     ],
+     "off": [
+      "nat",
+      "bad"
+     ],
+     "steps": [
+      {
+       "on": [
+        "fn",
+        "fn>px",
+        "px",
+        "px>db",
+        "db"
+       ],
+       "say": [
+        "The function is in the right subnet, and the database works. The `local` route is enough for traffic inside the VPC.",
+        "函数在正确的子网中，数据库访问正常。VPC 内部的流量有 `local` 路由就够了。"
+       ]
+      },
+      {
+       "on": [
+        "fn",
+        "fn>nat",
+        "nat"
+       ],
+       "bad": true,
+       "say": [
+        "The call to the payment site fails. Before it was attached to the VPC, the function had internet access, so this surprises many people.",
+        "调用支付网站失败。附加到 VPC 之前函数可以上网，所以很多人对此感到意外。"
+       ]
+      },
+      {
+       "on": [
+        "fn"
+       ],
+       "say": [
+        "If the function needs only AWS services such as S3 or SQS, VPC endpoints can replace NAT.",
+        "如果函数只需要 S3 或 SQS 等 AWS 服务，可以用 VPC 终端节点代替 NAT。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "match",
+   "title": [
+    "Match situation and Lambda choice",
+    "把情况与 Lambda 的做法配对"
+   ],
+   "pairs": [
+    [
+     [
+      "Every price lookup must be fast, even after a quiet night",
+      "每次查价都必须很快，即使整晚没有请求"
+     ],
+     [
+      "Provisioned concurrency",
+      "预置并发"
+     ]
+    ],
+    [
+     [
+      "A report function may never run more than 50 times at once",
+      "报表函数同时运行的数量不能超过 50"
+     ],
+     [
+      "Reserved concurrency",
+      "预留并发"
+     ]
+    ],
+    [
+     [
+      "A Java function starts slowly, and a shorter delay is enough",
+      "Java 函数启动慢，只要缩短延迟就够了"
+     ],
+     [
+      "SnapStart",
+      "SnapStart"
+     ]
+    ],
+    [
+     [
+      "An image filter is limited by its CPU",
+      "图片滤镜函数受 CPU 限制"
+     ],
+     [
+      "More memory",
+      "增加内存"
+     ]
+    ],
+    [
+     [
+      "A simulation runs for nine hours",
+      "一个模拟要运行九小时"
+     ],
+     [
+      "AWS Batch or Fargate",
+      "AWS Batch 或 Fargate"
+     ]
+    ],
+    [
+     [
+      "400 parallel functions open 400 database connections",
+      "400 个并行函数打开 400 个数据库连接"
+     ],
+     [
+      "RDS Proxy",
+      "RDS Proxy"
+     ]
+    ]
+   ]
+  }
+ ],
+ "compute-6": [
+  {
+   "type": "flow",
+   "title": [
+    "A container app on ECS and Fargate",
+    "ECS 与 Fargate 上的容器应用"
+   ],
+   "nodes": [
+    {
+     "id": "vis",
+     "at": [
+      1,
+      0
+     ],
+     "name": [
+      "Visitors",
+      "访客"
+     ]
+    },
+    {
+     "id": "alb",
+     "at": [
+      1,
+      1
+     ],
+     "name": [
+      "Load balancer",
+      "负载均衡器"
+     ]
+    },
+    {
+     "id": "t1",
+     "at": [
+      0,
+      2
+     ],
+     "name": [
+      "Task 1 on Fargate",
+      "Fargate 任务 1"
+     ]
+    },
+    {
+     "id": "ecs",
+     "at": [
+      1,
+      2
+     ],
+     "name": [
+      "Amazon ECS",
+      "Amazon ECS"
+     ]
+    },
+    {
+     "id": "t2",
+     "at": [
+      2,
+      2
+     ],
+     "name": [
+      "Task 2 on Fargate",
+      "Fargate 任务 2"
+     ]
+    },
+    {
+     "id": "ecr",
+     "at": [
+      0,
+      3
+     ],
+     "name": [
+      "Amazon ECR",
+      "Amazon ECR"
+     ]
+    },
+    {
+     "id": "s3",
+     "at": [
+      1,
+      3
+     ],
+     "name": [
+      "Amazon S3",
+      "Amazon S3"
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "name": [
+      "AZ a",
+      "AZ a"
+     ],
+     "from": [
+      0,
+      1
+     ],
+     "to": [
+      0,
+      2
+     ]
+    },
+    {
+     "name": [
+      "AZ b",
+      "AZ b"
+     ],
+     "from": [
+      2,
+      1
+     ],
+     "to": [
+      2,
+      2
+     ]
+    }
+   ],
+   "links": [
+    [
+     "vis",
+     "alb"
+    ],
+    [
+     "alb",
+     "t1"
+    ],
+    [
+     "alb",
+     "t2"
+    ],
+    [
+     "ecs",
+     "t1"
+    ],
+    [
+     "ecs",
+     "t2"
+    ],
+    [
+     "t1",
+     "ecr"
+    ],
+    [
+     "t1",
+     "s3"
+    ],
+    [
+     "t2",
+     "s3"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "Normal start",
+      "正常启动"
+     ],
+     "steps": [
+      {
+       "on": [
+        "ecs",
+        "ecs>t1",
+        "t1",
+        "ecs>t2",
+        "t2"
+       ],
+       "say": [
+        "ECS decides **what** runs: the service wants two copies in two AZs. Fargate provides **where** it runs, so you have no server to patch.",
+        "ECS 决定运行**什么**：服务要求在两个可用区各有一份。Fargate 提供运行的**地方**，所以你没有服务器要打补丁。"
+       ]
+      },
+      {
+       "on": [
+        "t1",
+        "t1>ecr",
+        "ecr",
+        "t1>s3",
+        "s3"
+       ],
+       "say": [
+        "Each task fetches the container image; Task 1 shows how. ECR holds the image's description, and the large image layers come from S3.",
+        "每个任务都要拉取容器镜像，这里以任务 1 为例。ECR 保存镜像的描述信息，体积大的镜像层来自 S3。"
+       ]
+      },
+      {
+       "on": [
+        "vis",
+        "vis>alb",
+        "alb",
+        "alb>t1",
+        "t1",
+        "alb>t2",
+        "t2"
+       ],
+       "say": [
+        "The tasks pass the health check, and the load balancer spreads the visitors over both.",
+        "任务通过健康检查，负载均衡器把访客分配到两个任务。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "AZ b fails",
+      "可用区 b 故障"
+     ],
+     "off": [
+      "t2"
+     ],
+     "steps": [
+      {
+       "on": [
+        "alb",
+        "alb>t2",
+        "t2"
+       ],
+       "bad": true,
+       "say": [
+        "AZ b loses power, and Task 2 is gone. The load balancer notices the failed health check.",
+        "可用区 b 断电，任务 2 消失。负载均衡器发现健康检查失败。"
+       ]
+      },
+      {
+       "on": [
+        "vis",
+        "vis>alb",
+        "alb",
+        "alb>t1",
+        "t1"
+       ],
+       "say": [
+        "All visitors now go to Task 1. The app stays online, because the service was spread over two AZs.",
+        "所有访客现在都由任务 1 处理。应用仍然在线，因为服务分布在两个可用区。"
+       ]
+      },
+      {
+       "on": [
+        "ecs",
+        "ecs>t1",
+        "t1"
+       ],
+       "say": [
+        "ECS sees one copy instead of two and starts another in the healthy AZ. Nobody has to log in.",
+        "ECS 发现只剩一份而不是两份，于是在正常的可用区再启动一份。不需要任何人登录处理。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "S3 path missing",
+      "缺少到 S3 的路径"
+     ],
+     "off": [
+      "t1>s3",
+      "t2>s3"
+     ],
+     "steps": [
+      {
+       "on": [
+        "ecs",
+        "ecs>t1",
+        "t1"
+       ],
+       "say": [
+        "The tasks run in private subnets without any internet route. The team added two interface endpoints for ECR.",
+        "任务运行在没有互联网路由的私有子网中。团队添加了两个 ECR 接口终端节点。"
+       ]
+      },
+      {
+       "on": [
+        "t1",
+        "t1>ecr",
+        "ecr"
+       ],
+       "say": [
+        "So the task reaches ECR and reads the image's description.",
+        "所以任务能访问 ECR，读取镜像的描述信息。"
+       ]
+      },
+      {
+       "on": [
+        "t1",
+        "t1>s3",
+        "s3"
+       ],
+       "bad": true,
+       "say": [
+        "The image layers are stored in S3, and there is no path to it. The task never starts. Add an **S3 gateway endpoint**.",
+        "镜像层存放在 S3，而这里没有通往它的路径，任务始终无法启动。要添加 **S3 网关终端节点**。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "decide",
+   "title": [
+    "Where should this code run?",
+    "这段代码应该在哪里运行？"
+   ],
+   "start": "q1",
+   "nodes": {
+    "q1": {
+     "ask": [
+      "How does the work run?",
+      "工作以什么方式运行？"
+     ],
+     "options": [
+      [
+       [
+        "Seconds at a time, started by events",
+        "由事件触发，每次几秒"
+       ],
+       "lam"
+      ],
+      [
+       [
+        "Long jobs in a queue that finish",
+        "队列中的长时间任务，做完就结束"
+       ],
+       "bat"
+      ],
+      [
+       [
+        "Always on, like a website",
+        "一直运行，例如网站"
+       ],
+       "q2"
+      ]
+     ]
+    },
+    "q2": {
+     "ask": [
+      "Is the app packed as a container?",
+      "应用已经打包成容器吗？"
+     ],
+     "options": [
+      [
+       [
+        "No, developers just want to upload code",
+        "没有，开发者只想上传代码"
+       ],
+       "eb"
+      ],
+      [
+       [
+        "Yes",
+        "是"
+       ],
+       "q3"
+      ]
+     ]
+    },
+    "q3": {
+     "ask": [
+      "Does the team already use Kubernetes, or must it be able to change clouds?",
+      "团队已经在用 Kubernetes，或者需要能更换云平台吗？"
+     ],
+     "options": [
+      [
+       [
+        "Yes",
+        "是"
+       ],
+       "eks"
+      ],
+      [
+       [
+        "No",
+        "不是"
+       ],
+       "q4"
+      ]
+     ]
+    },
+    "q4": {
+     "ask": [
+      "Does it need a GPU, or is the load dense and steady?",
+      "需要 GPU，或者负载密集而稳定吗？"
+     ],
+     "options": [
+      [
+       [
+        "Yes",
+        "是"
+       ],
+       "ec2"
+      ],
+      [
+       [
+        "No, least work matters most",
+        "不是，最重要的是减少运维"
+       ],
+       "far"
+      ]
+     ]
+    },
+    "lam": {
+     "result": [
+      "AWS Lambda",
+      "AWS Lambda"
+     ],
+     "why": [
+      "You pay only while the function runs, and there is nothing to manage in between.",
+      "只在函数运行时付费，其余时间没有任何东西要管理。"
+     ]
+    },
+    "bat": {
+     "result": [
+      "AWS Batch",
+      "AWS Batch"
+     ],
+     "why": [
+      "It starts capacity for the queued jobs and removes it when they are done.",
+      "它为排队的任务启动容量，完成后就移除。"
+     ]
+    },
+    "eb": {
+     "result": [
+      "AWS Elastic Beanstalk",
+      "AWS Elastic Beanstalk"
+     ],
+     "why": [
+      "It builds the instances, load balancer and Auto Scaling from the code. You can still log in to the instances.",
+      "它根据代码创建实例、负载均衡器和 Auto Scaling，你仍然可以登录实例。"
+     ]
+    },
+    "eks": {
+     "result": [
+      "Amazon EKS",
+      "Amazon EKS"
+     ],
+     "why": [
+      "It runs the open standard Kubernetes, so existing files keep working. Its containers can run on EC2 or Fargate.",
+      "它运行开放标准 Kubernetes，已有的配置文件可以继续使用。容器可以运行在 EC2 或 Fargate 上。"
+     ]
+    },
+    "ec2": {
+     "result": [
+      "ECS on EC2",
+      "EC2 上的 ECS"
+     ],
+     "why": [
+      "Fargate has no GPUs, and well-filled instances of your own can cost less. You must patch them.",
+      "Fargate 没有 GPU，而且利用率高的自有实例可能更便宜，但需要你自己打补丁。"
+     ]
+    },
+    "far": {
+     "result": [
+      "ECS on Fargate",
+      "Fargate 上的 ECS"
+     ],
+     "why": [
+      "You have no servers and pay for the CPU and memory of each running task.",
+      "没有服务器要管理，按每个运行中任务的 CPU 和内存付费。"
+     ]
+    }
+   }
+  }
+ ]
+}

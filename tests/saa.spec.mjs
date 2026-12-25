@@ -85,7 +85,7 @@ test("progress can be saved as a file and loaded elsewhere", async ({ page, brow
   await other.context().close();
 });
 
-for (const place of ["today", "learn", "practice", "exams", "progress", "lesson/vpc-1", "lesson/storage-2", "exam/2"]) {
+for (const place of ["today", "learn", "review", "practice", "exams", "progress", "find", "lab", "notes/vpc", "note/vpc/2", "lesson/vpc-1", "lesson/storage-2", "exam/2", "sim/packet", "sim/queue", "sim/recovery"]) {
   test(`${place} fits the screen in both languages`, async ({ page }) => {
     await page.goto(`/saa/#${place}`);
     for (const language of ["中文", "English"]) {
@@ -98,6 +98,46 @@ for (const place of ["today", "learn", "practice", "exams", "progress", "lesson/
   });
 }
 
+test("a diagram plays step by step and shows the failure", async ({ page }) => {
+  await page.goto("/saa/#lesson/vpc-1");
+  await button(page, "Show the answer and the lesson").click();
+  const diagram = page.locator('[data-box="vpc-1/0"]');
+  await expect(diagram.getByText(/^1\/\d/)).toBeVisible();
+  await diagram.getByRole("button", { name: "Next step" }).click();
+  await expect(diagram.getByText(/^2\/\d/)).toBeVisible();
+  await diagram.locator('[data-act="scenario"]').nth(1).click();
+  await expect(diagram.getByText(/^1\/\d/)).toBeVisible();
+  await expect(diagram.locator("svg.flow")).toBeVisible();
+});
+
+test("a simulator answers each change at once", async ({ page }) => {
+  await page.goto("/saa/#sim/packet");
+  await expect(page.getByText("The page loads.")).toBeVisible();
+  await page.getByRole("switch", { name: "Security group has an outbound rule" }).click();
+  await expect(page.getByText("The page loads.")).toBeVisible();
+  await page.getByRole("switch", { name: "NACL outbound allows 1024-65535" }).click();
+  await expect(page.getByText("The packet stops here.")).toBeInViewport();
+  await page.goto("/saa/#sim/purchase");
+  await page.getByRole("slider").fill("4");
+  await expect(page.getByText("The lowest cost")).toBeVisible();
+});
+
+test("earlier topics can be read, ticked, looked up and recalled", async ({ page }) => {
+  await page.goto("/saa/#notes/iam");
+  await page.getByRole("checkbox").first().check();
+  await page.reload();
+  await expect(page.getByRole("checkbox").first()).toBeChecked();
+  await page.goto("/saa/#find");
+  await page.getByRole("searchbox").fill("trust policy");
+  await expect(page.locator("#found a").first()).toBeVisible();
+  await page.goto("/saa/#review");
+  await page.locator("[data-scope]").selectOption("vpc");
+  await button(page, "Cards from memory").click();
+  await button(page, "Show the answer").click();
+  await button(page, "Got it").click();
+  await expect(page.getByText("Cards · 2/20")).toBeVisible();
+});
+
 test("the whole app works without a connection", async ({ page, context, browserName }) => {
   test.skip(browserName !== "chromium", "only Chrome can go offline here with a service worker");
   await page.goto("/saa/");
@@ -105,6 +145,8 @@ test("the whole app works without a connection", async ({ page, context, browser
   await context.setOffline(true);
   await page.reload();
   await expect(heading(page, "What to do today")).toBeVisible();
+  await page.goto("/saa/#sim/policy");
+  await expect(page.getByText("✓ Allowed")).toBeVisible();
   await page.goto("/saa/#lesson/edge-6");
   await button(page, "Go to the check").click();
   await expect(page.locator("button.option").first()).toBeVisible();

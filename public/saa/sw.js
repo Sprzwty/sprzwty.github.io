@@ -1,9 +1,10 @@
 /** Keeps the whole study app on the device. Only answers for /saa/. */
-const CACHE = "saa-study-v1";
+const CACHE = "saa-study-dev"; // scripts/stamp-saa.mjs puts the version here when the site is built
 const AREAS = ["iam", "vpc", "compute", "storage", "db", "resil", "decouple", "security", "cost", "edge"];
 const FILES = [
-  "./", "style.css", "app.js", "logic.js", "manifest.webmanifest", "icon-192.png", "icon-512.png",
-  ...AREAS.map((area) => `content/${area}.json`),
+  "./", "style.css", "app.js", "logic.js", "visuals.js", "sims.js", "manifest.webmanifest", "icon-192.png", "icon-512.png",
+  "content/notes.json",
+  ...AREAS.flatMap((area) => [`content/${area}.json`, `visuals/${area}.json`]),
 ];
 
 self.addEventListener("install", (event) => {
@@ -22,15 +23,13 @@ self.addEventListener("activate", (event) => {
   })());
 });
 
-/** Answers from the device at once, and fetches a newer copy for the next visit when there is a connection. */
+/**
+ * Answers from the device, and only from there: one version is never mixed with another. A new version
+ * arrives as a changed sw.js, which first downloads everything and then takes over.
+ */
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET" || new URL(request.url).origin !== location.origin) return;
   const key = request.mode === "navigate" ? new URL("./", location).href : request.url;
-  const fresh = fetch(request.mode === "navigate" ? key : request, { cache: "no-cache" }).then(async (response) => {
-    if (response.ok) await (await caches.open(CACHE)).put(key, response.clone());
-    return response;
-  });
-  event.waitUntil(fresh.catch(() => {}));
-  event.respondWith(caches.open(CACHE).then((cache) => cache.match(key)).then((saved) => saved ?? fresh));
+  event.respondWith(caches.open(CACHE).then((cache) => cache.match(key)).then((saved) => saved ?? fetch(request)));
 });

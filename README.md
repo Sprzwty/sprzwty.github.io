@@ -56,10 +56,11 @@ The browser tests need `npm run build` first and, once, `npx playwright install 
 
 ## Study app
 
-`public/saa/` is an offline course for the AWS SAA-C03 exam, served at `/saa/`. It is plain HTML and JavaScript without a build step, and no page links to it. Lessons and questions are in `public/saa/content/`, one file per area; the study rules are in `logic.js`.
+`public/saa/` is an offline course for the AWS SAA-C03 exam, served at `/saa/`. It is plain HTML and JavaScript without a build step, and no page links to it. Lessons and questions are in `public/saa/content/`, one file per area; the study rules are in `logic.js`, the diagrams in `visuals/`, the simulators in `sims.js`. The review area shows the notes in `notion-sync/study/aws-saa-*.md`; the build copies them (`scripts/build-saa-notes.mjs`) and gives the offline copy its version (`scripts/stamp-saa.mjs`).
 
 ```bash
 node scripts/check-saa.mjs                    # checks the content
+node scripts/check-saa-visuals.mjs            # checks the diagrams and exercises
 node scripts/build-saa-file.mjs saa.html      # packs everything into one file
 ```
 

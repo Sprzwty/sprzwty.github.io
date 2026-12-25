@@ -1,0 +1,2122 @@
+{
+ "storage-1": [
+  {
+   "type": "flow",
+   "title": [
+    "What happens inside when you change a file",
+    "修改一个文件时，内部发生了什么"
+   ],
+   "nodes": [
+    {
+     "id": "b1",
+     "at": [
+      0,
+      0
+     ],
+     "name": [
+      "Block 1",
+      "块 1"
+     ]
+    },
+    {
+     "id": "b2",
+     "at": [
+      1,
+      0
+     ],
+     "name": [
+      "Block 2",
+      "块 2"
+     ]
+    },
+    {
+     "id": "b3",
+     "at": [
+      2,
+      0
+     ],
+     "name": [
+      "Block 3",
+      "块 3"
+     ]
+    },
+    {
+     "id": "s1",
+     "at": [
+      0,
+      1
+     ],
+     "name": [
+      "Server 1",
+      "服务器 1"
+     ]
+    },
+    {
+     "id": "s2",
+     "at": [
+      1,
+      1
+     ],
+     "name": [
+      "Server 2",
+      "服务器 2"
+     ]
+    },
+    {
+     "id": "ph",
+     "at": [
+      2,
+      1
+     ],
+     "name": [
+      "Phone",
+      "手机"
+     ]
+    },
+    {
+     "id": "dir",
+     "at": [
+      0,
+      2
+     ],
+     "name": [
+      "File in a folder",
+      "文件夹里的文件"
+     ]
+    },
+    {
+     "id": "log",
+     "at": [
+      1,
+      2
+     ],
+     "name": [
+      "logs/a.txt",
+      "logs/a.txt"
+     ]
+    },
+    {
+     "id": "cat",
+     "at": [
+      2,
+      2
+     ],
+     "name": [
+      "photos/cat.jpg",
+      "photos/cat.jpg"
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "name": [
+      "EBS volume: a raw disk",
+      "EBS 卷：一块裸磁盘"
+     ],
+     "from": [
+      0,
+      0
+     ],
+     "to": [
+      2,
+      0
+     ]
+    },
+    {
+     "name": [
+      "EFS",
+      "EFS"
+     ],
+     "from": [
+      0,
+      2
+     ],
+     "to": [
+      0,
+      2
+     ]
+    },
+    {
+     "name": [
+      "S3 bucket: whole objects",
+      "S3 存储桶：完整的对象"
+     ],
+     "from": [
+      1,
+      2
+     ],
+     "to": [
+      2,
+      2
+     ]
+    }
+   ],
+   "links": [
+    [
+     "s1",
+     "b1"
+    ],
+    [
+     "s1",
+     "b2"
+    ],
+    [
+     "s1",
+     "dir"
+    ],
+    [
+     "s2",
+     "dir"
+    ],
+    [
+     "s2",
+     "cat"
+    ],
+    [
+     "ph",
+     "cat",
+     [
+      "HTTPS",
+      "HTTPS"
+     ]
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "Block: EBS",
+      "块存储：EBS"
+     ],
+     "steps": [
+      {
+       "on": [
+        "s1",
+        "s1>b1",
+        "b1"
+       ],
+       "say": [
+        "To the server, EBS is only a row of numbered blocks. Its own file system reads the first blocks to learn where each file sits.",
+        "在服务器看来，EBS 只是一排带编号的块。服务器自己的文件系统先读取开头的块，得知每个文件在哪里。"
+       ]
+      },
+      {
+       "on": [
+        "s1",
+        "s1>b2",
+        "b2"
+       ],
+       "say": [
+        "A database changes one row, so the server rewrites block 2 only. Blocks 1 and 3 stay untouched. Small changes in place are fast.",
+        "数据库改了一行，所以服务器只重写块 2，块 1 和块 3 不动。这种就地的小修改很快。"
+       ]
+      },
+      {
+       "on": [
+        "s2"
+       ],
+       "bad": true,
+       "say": [
+        "Server 2 can't see any of this. A volume is normally attached to one server, like a disk screwed into it.",
+        "服务器 2 完全看不到这些数据。一个卷通常只挂在一台服务器上，就像拧在机箱里的硬盘。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "File: EFS",
+      "文件存储：EFS"
+     ],
+     "steps": [
+      {
+       "on": [
+        "s1",
+        "s1>dir",
+        "dir"
+       ],
+       "say": [
+        "Server 1 saves a file in a mounted folder. The file server behind EFS looks after the blocks, so server 1 only sees names and folders.",
+        "服务器 1 把文件存进挂载的文件夹。块由 EFS 背后的文件服务器管理，服务器 1 只看到文件名和文件夹。"
+       ]
+      },
+      {
+       "on": [
+        "s2",
+        "s2>dir",
+        "dir"
+       ],
+       "say": [
+        "Server 2 mounted the same folder, so it sees the new file at once. Either server can change just a part of it.",
+        "服务器 2 挂载了同一个文件夹，所以马上能看到新文件。两台服务器都可以只修改文件的一部分。"
+       ]
+      },
+      {
+       "on": [
+        "ph"
+       ],
+       "bad": true,
+       "say": [
+        "A phone can't mount this folder: it is a network drive for servers, not a web address.",
+        "手机无法挂载这个文件夹：它是给服务器用的网络盘，不是网址。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Object: S3",
+      "对象存储：S3"
+     ],
+     "steps": [
+      {
+       "on": [
+        "ph",
+        "ph>cat",
+        "cat"
+       ],
+       "say": [
+        "The phone asks for the key photos/cat.jpg over HTTPS and gets the whole file. There is no real folder: \"photos/\" is just part of the name.",
+        "手机通过 HTTPS 请求键 photos/cat.jpg，得到整个文件。并没有真正的文件夹：“photos/”只是名称的一部分。"
+       ]
+      },
+      {
+       "on": [
+        "s2",
+        "s2>cat",
+        "cat"
+       ],
+       "say": [
+        "To change the picture, server 2 uploads a complete new object under the same key. S3 can't edit a few bytes in the middle.",
+        "要修改图片，服务器 2 用同一个键上传一个完整的新对象。S3 不能只改中间的几个字节。"
+       ]
+      },
+      {
+       "on": [
+        "cat",
+        "cat>ph",
+        "ph"
+       ],
+       "say": [
+        "The next read returns the new picture. Any number of phones and servers can read it, because nobody has to attach or mount anything.",
+        "下一次读取就得到新图片。再多的手机和服务器都能读，因为谁都不需要挂载任何东西。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "decide",
+   "title": [
+    "Which kind of storage?",
+    "用哪一类存储？"
+   ],
+   "start": "q1",
+   "nodes": {
+    "q1": {
+     "ask": [
+      "Is it a boot disk, or a disk for a database that runs on one server?",
+      "它是启动盘，或者某台服务器上数据库用的磁盘吗？"
+     ],
+     "options": [
+      [
+       [
+        "Yes",
+        "是"
+       ],
+       "ebs"
+      ],
+      [
+       [
+        "No, it holds files",
+        "不是，存的是文件"
+       ],
+       "q2"
+      ]
+     ]
+    },
+    "q2": {
+     "ask": [
+      "Can the application fetch whole files by name through an API or URL?",
+      "应用能否通过 API 或 URL 按名称取回整个文件？"
+     ],
+     "options": [
+      [
+       [
+        "Yes",
+        "能"
+       ],
+       "s3"
+      ],
+      [
+       [
+        "No, it needs a normal mounted folder",
+        "不能，它需要普通的挂载文件夹"
+       ],
+       "q3"
+      ]
+     ]
+    },
+    "q3": {
+     "ask": [
+      "Which servers mount the folder?",
+      "哪些服务器挂载这个文件夹？"
+     ],
+     "options": [
+      [
+       [
+        "Linux servers",
+        "Linux 服务器"
+       ],
+       "efs"
+      ],
+      [
+       [
+        "Windows servers",
+        "Windows 服务器"
+       ],
+       "fsx"
+      ]
+     ]
+    },
+    "ebs": {
+     "result": [
+      "Amazon EBS",
+      "Amazon EBS"
+     ],
+     "why": [
+      "Boot disks and databases rewrite small blocks in place, which only block storage allows.",
+      "启动盘和数据库要就地改写小块数据，只有块存储能做到。"
+     ]
+    },
+    "s3": {
+     "result": [
+      "Amazon S3",
+      "Amazon S3"
+     ],
+     "why": [
+      "Whole files read by key fit object storage. It has no size limit and costs least per GB.",
+      "按键整体读取文件正适合对象存储。它没有容量上限，每 GB 也最便宜。"
+     ]
+    },
+    "efs": {
+     "result": [
+      "Amazon EFS",
+      "Amazon EFS"
+     ],
+     "why": [
+      "It is a shared Linux folder that grows by itself and works across Availability Zones.",
+      "它是会自动增长的 Linux 共享文件夹，可跨多个可用区使用。"
+     ]
+    },
+    "fsx": {
+     "result": [
+      "Amazon FSx for Windows File Server",
+      "Amazon FSx for Windows File Server"
+     ],
+     "why": [
+      "Windows shares use the SMB protocol, which EFS doesn't speak.",
+      "Windows 共享使用 SMB 协议，而 EFS 不支持它。"
+     ]
+    }
+   }
+  }
+ ],
+ "storage-2": [
+  {
+   "type": "flow",
+   "title": [
+    "An invoice gets older",
+    "一张发票逐渐变旧"
+   ],
+   "nodes": [
+    {
+     "id": "std",
+     "at": [
+      0,
+      0
+     ],
+     "name": [
+      "Standard",
+      "Standard"
+     ]
+    },
+    {
+     "id": "gir",
+     "at": [
+      0,
+      1
+     ],
+     "name": [
+      "Glacier Instant Retrieval",
+      "Glacier Instant Retrieval"
+     ]
+    },
+    {
+     "id": "gda",
+     "at": [
+      0,
+      2
+     ],
+     "name": [
+      "Glacier Deep Archive",
+      "Glacier Deep Archive"
+     ]
+    },
+    {
+     "id": "del",
+     "at": [
+      0,
+      3
+     ],
+     "name": [
+      "Deleted",
+      "已删除"
+     ]
+    },
+    {
+     "id": "app",
+     "at": [
+      1,
+      1
+     ],
+     "name": [
+      "Invoice app",
+      "发票应用"
+     ]
+    },
+    {
+     "id": "t1",
+     "at": [
+      2,
+      0
+     ],
+     "name": [
+      "Frequent tier",
+      "频繁访问层"
+     ]
+    },
+    {
+     "id": "t2",
+     "at": [
+      2,
+      1
+     ],
+     "name": [
+      "Infrequent tier",
+      "不频繁访问层"
+     ]
+    },
+    {
+     "id": "t3",
+     "at": [
+      2,
+      2
+     ],
+     "name": [
+      "Archive Instant tier",
+      "归档即时访问层"
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "name": [
+      "Lifecycle rule",
+      "生命周期规则"
+     ],
+     "from": [
+      0,
+      0
+     ],
+     "to": [
+      0,
+      2
+     ]
+    },
+    {
+     "name": [
+      "Intelligent-Tiering",
+      "Intelligent-Tiering"
+     ],
+     "from": [
+      2,
+      0
+     ],
+     "to": [
+      2,
+      2
+     ]
+    }
+   ],
+   "links": [
+    [
+     "std",
+     "gir",
+     [
+      "day 30",
+      "第30天"
+     ]
+    ],
+    [
+     "gir",
+     "gda",
+     [
+      "day 365",
+      "第365天"
+     ]
+    ],
+    [
+     "gda",
+     "del",
+     [
+      "7 years",
+      "7年"
+     ]
+    ],
+    [
+     "app",
+     "std"
+    ],
+    [
+     "app",
+     "gir"
+    ],
+    [
+     "app",
+     "gda"
+    ],
+    [
+     "app",
+     "t1"
+    ],
+    [
+     "app",
+     "t3"
+    ],
+    [
+     "t1",
+     "t2",
+     [
+      "30 days",
+      "30天"
+     ]
+    ],
+    [
+     "t2",
+     "t3",
+     [
+      "90 days",
+      "90天"
+     ]
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "Known pattern: a rule",
+      "规律已知：用规则"
+     ],
+     "steps": [
+      {
+       "on": [
+        "app",
+        "app>std",
+        "std"
+       ],
+       "say": [
+        "A new invoice is opened many times this month. Standard costs most per GB but charges nothing extra to read, so it fits.",
+        "新发票这个月会被打开很多次。Standard 每 GB 最贵，但读取不另收取回费，所以合适。"
+       ]
+      },
+      {
+       "on": [
+        "std",
+        "std>gir",
+        "gir"
+       ],
+       "say": [
+        "On day 30 the rule moves the object to a colder class. Its key stays the same, so the app notices no difference.",
+        "第 30 天，规则把对象移到更冷的类别。它的键不变，应用察觉不到区别。"
+       ]
+      },
+      {
+       "on": [
+        "app",
+        "app>gir",
+        "gir"
+       ],
+       "say": [
+        "A few times a year someone opens it. It still answers in milliseconds, and the retrieval fee is small because reads are rare.",
+        "一年有几次有人打开它。它仍在毫秒内响应，而且读得少，取回费也就很少。"
+       ]
+      },
+      {
+       "on": [
+        "gir",
+        "gir>gda",
+        "gda"
+       ],
+       "say": [
+        "After a year almost nobody asks for it, so the rule moves it to the cheapest class of all.",
+        "一年后几乎没人再需要它，规则把它移到最便宜的类别。"
+       ]
+      },
+      {
+       "on": [
+        "gda",
+        "gda>del",
+        "del"
+       ],
+       "say": [
+        "After seven years the rule deletes it. You pay nothing more, and nobody had to remember.",
+        "七年后规则将它删除。不再产生费用，也不需要谁记着这件事。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Too cold, too early",
+      "太冷、太早"
+     ],
+     "steps": [
+      {
+       "on": [
+        "std",
+        "std>gir",
+        "gir",
+        "gir>gda",
+        "gda"
+       ],
+       "say": [
+        "Suppose the rule sends invoices to Deep Archive long before people stop opening them, because its price per GB is the lowest.",
+        "假设因为每 GB 单价最低，规则在人们还常打开发票时，就早早把它们送进 Deep Archive。"
+       ]
+      },
+      {
+       "on": [
+        "app",
+        "app>gda",
+        "gda"
+       ],
+       "bad": true,
+       "say": [
+        "A customer calls and the app asks for the file. It can't be read directly: a restore takes up to 12 or 48 hours.",
+        "客户来电，应用请求这个文件。它不能直接读取：恢复最长需要 12 或 48 小时。"
+       ]
+      },
+      {
+       "on": [
+        "gda"
+       ],
+       "bad": true,
+       "say": [
+        "Each restore costs a fee, and leaving before 180 days is still billed for 180. A lifecycle rule can't move it back to Standard either.",
+        "每次恢复都要付费，未满 180 天就移走也按 180 天收费。生命周期规则也不能把它移回 Standard。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Unknown pattern",
+      "规律未知"
+     ],
+     "steps": [
+      {
+       "on": [
+        "app",
+        "app>t1",
+        "t1"
+       ],
+       "say": [
+        "You can't predict who opens what, so you upload into Intelligent-Tiering. Every object starts in the frequent tier.",
+        "你无法预测谁会打开什么，于是上传到 Intelligent-Tiering。每个对象都从频繁访问层开始。"
+       ]
+      },
+      {
+       "on": [
+        "t1",
+        "t1>t2",
+        "t2"
+       ],
+       "say": [
+        "S3 watches each object. Thirty days without a read, and it moves to a cheaper tier by itself.",
+        "S3 会观察每个对象。30 天没有被读取，它就自动移到更便宜的层。"
+       ]
+      },
+      {
+       "on": [
+        "t2",
+        "t2>t3",
+        "t3"
+       ],
+       "say": [
+        "After 90 days in a row without a read, it moves to a tier that is cheaper still. Reading it still takes only milliseconds.",
+        "连续 90 天没有被读取，它会移到更便宜的一层。读取仍然只需毫秒。"
+       ]
+      },
+      {
+       "on": [
+        "app",
+        "app>t3",
+        "t3",
+        "t1"
+       ],
+       "say": [
+        "Someone opens it. There is no retrieval fee, and the object goes straight back to the frequent tier. The only extra is a small monitoring fee.",
+        "有人打开了它。没有取回费，对象直接回到频繁访问层。你只多付一点监控费。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "decide",
+   "title": [
+    "Which S3 storage class?",
+    "选哪个 S3 存储类别？"
+   ],
+   "start": "q1",
+   "nodes": {
+    "q1": {
+     "ask": [
+      "Do you know how often the objects will be read?",
+      "你知道对象多久被读取一次吗？"
+     ],
+     "options": [
+      [
+       [
+        "No, or it changes",
+        "不知道，或会变化"
+       ],
+       "it"
+      ],
+      [
+       [
+        "Yes, often",
+        "知道，经常读"
+       ],
+       "std"
+      ],
+      [
+       [
+        "Yes, rarely",
+        "知道，很少读"
+       ],
+       "q2"
+      ]
+     ]
+    },
+    "q2": {
+     "ask": [
+      "When someone does ask, how long may they wait?",
+      "真有人要读时，可以等多久？"
+     ],
+     "options": [
+      [
+       [
+        "Not at all: milliseconds",
+        "不能等：毫秒级"
+       ],
+       "q3"
+      ],
+      [
+       [
+        "Minutes to a few hours",
+        "几分钟到几小时"
+       ],
+       "gfr"
+      ],
+      [
+       [
+        "Half a day or longer",
+        "半天或更久"
+       ],
+       "gda"
+      ]
+     ]
+    },
+    "q3": {
+     "ask": [
+      "Which description fits the data?",
+      "哪种描述符合这些数据？"
+     ],
+     "options": [
+      [
+       [
+        "Can easily be created again",
+        "很容易重新生成"
+       ],
+       "oz"
+      ],
+      [
+       [
+        "Only copy, read about monthly",
+        "唯一副本，大约每月读一次"
+       ],
+       "ia"
+      ],
+      [
+       [
+        "Only copy, read about quarterly",
+        "唯一副本，大约每季度读一次"
+       ],
+       "gir"
+      ]
+     ]
+    },
+    "it": {
+     "result": [
+      "S3 Intelligent-Tiering",
+      "S3 Intelligent-Tiering"
+     ],
+     "why": [
+      "It watches each object and moves it both ways, with no retrieval fee.",
+      "它观察每个对象并双向移动，没有取回费。"
+     ]
+    },
+    "std": {
+     "result": [
+      "S3 Standard",
+      "S3 Standard"
+     ],
+     "why": [
+      "Frequent reads would make the retrieval fees of a colder class cost more than you save.",
+      "频繁读取时，冷类别的取回费会超过省下的钱。"
+     ]
+    },
+    "gfr": {
+     "result": [
+      "S3 Glacier Flexible Retrieval",
+      "S3 Glacier Flexible Retrieval"
+     ],
+     "why": [
+      "An archive with restores from 1-5 minutes up to 12 hours, depending on what you pay.",
+      "这是归档类别，恢复时间从 1-5 分钟到 12 小时不等，取决于你付多少钱。"
+     ]
+    },
+    "gda": {
+     "result": [
+      "S3 Glacier Deep Archive",
+      "S3 Glacier Deep Archive"
+     ],
+     "why": [
+      "The lowest price per GB, for data that can wait 12 to 48 hours.",
+      "每 GB 价格最低，适合能等 12 到 48 小时的数据。"
+     ]
+    },
+    "oz": {
+     "result": [
+      "S3 One Zone-IA",
+      "S3 One Zone-IA"
+     ],
+     "why": [
+      "One Availability Zone costs less. Losing it hurts little if you can make the data again.",
+      "只存一个可用区更便宜。数据能重新生成，丢了损失也不大。"
+     ]
+    },
+    "ia": {
+     "result": [
+      "S3 Standard-IA",
+      "S3 Standard-IA"
+     ],
+     "why": [
+      "Cheaper to keep than Standard, still immediate, and copied across at least three zones.",
+      "保存比 Standard 便宜，仍可立即读取，并且复制到至少三个可用区。"
+     ]
+    },
+    "gir": {
+     "result": [
+      "S3 Glacier Instant Retrieval",
+      "S3 Glacier Instant Retrieval"
+     ],
+     "why": [
+      "Even cheaper to keep and still immediate; the higher read fee is fine for rare reads.",
+      "保存更便宜，仍可立即读取；读取费较高，但很少读就没关系。"
+     ]
+    }
+   }
+  }
+ ],
+ "storage-3": [
+  {
+   "type": "flow",
+   "title": [
+    "A faulty script overwrites a file",
+    "出错的脚本覆盖了文件"
+   ],
+   "nodes": [
+    {
+     "id": "bad",
+     "at": [
+      1,
+      0
+     ],
+     "name": [
+      "Faulty script or attacker",
+      "脚本或攻击者"
+     ]
+    },
+    {
+     "id": "a",
+     "at": [
+      0,
+      1
+     ],
+     "name": [
+      "Copy in AZ a",
+      "AZ a 的副本"
+     ]
+    },
+    {
+     "id": "b",
+     "at": [
+      1,
+      1
+     ],
+     "name": [
+      "Copy in AZ b",
+      "AZ b 的副本"
+     ]
+    },
+    {
+     "id": "c",
+     "at": [
+      2,
+      1
+     ],
+     "name": [
+      "Copy in AZ c",
+      "AZ c 的副本"
+     ]
+    },
+    {
+     "id": "old",
+     "at": [
+      1,
+      2
+     ],
+     "name": [
+      "Previous version",
+      "上一个版本"
+     ]
+    },
+    {
+     "id": "you",
+     "at": [
+      1,
+      3
+     ],
+     "name": [
+      "Account admin",
+      "账户管理员"
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "name": [
+      "S3 bucket",
+      "S3 存储桶"
+     ],
+     "from": [
+      0,
+      1
+     ],
+     "to": [
+      2,
+      2
+     ]
+    },
+    {
+     "name": [
+      "Latest version",
+      "当前版本"
+     ],
+     "from": [
+      0,
+      1
+     ],
+     "to": [
+      2,
+      1
+     ]
+    }
+   ],
+   "links": [
+    [
+     "bad",
+     "a"
+    ],
+    [
+     "bad",
+     "b"
+    ],
+    [
+     "bad",
+     "c"
+    ],
+    [
+     "old",
+     "b"
+    ],
+    [
+     "you",
+     "old"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "No versioning",
+      "没有版本控制"
+     ],
+     "off": [
+      "old"
+     ],
+     "steps": [
+      {
+       "on": [
+        "a",
+        "b",
+        "c"
+       ],
+       "say": [
+        "S3 Standard keeps every object in at least three Availability Zones. If one data centre burns down, the file survives.",
+        "S3 Standard 把每个对象存放在至少三个可用区。即使一个数据中心烧毁，文件也还在。"
+       ]
+      },
+      {
+       "on": [
+        "bad",
+        "bad>a",
+        "a",
+        "bad>b",
+        "b",
+        "bad>c",
+        "c"
+       ],
+       "bad": true,
+       "say": [
+        "Then a script writes rubbish to the same key. To S3 this is a valid command, so all three copies are faithfully replaced.",
+        "后来脚本往同一个键写入了垃圾数据。对 S3 来说这是合法命令，所以三份副本都被忠实地替换。"
+       ]
+      },
+      {
+       "on": [
+        "you",
+        "you>old",
+        "old"
+       ],
+       "bad": true,
+       "say": [
+        "The administrator looks for the good file, but nothing was kept. Copies protect against broken hardware, not against wrong commands.",
+        "管理员想找回好的文件，但什么都没留下。副本防的是硬件损坏，不是错误的命令。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Versioning on",
+      "开启版本控制"
+     ],
+     "steps": [
+      {
+       "on": [
+        "bad",
+        "bad>a",
+        "a",
+        "bad>b",
+        "b",
+        "bad>c",
+        "c"
+       ],
+       "say": [
+        "The script overwrites the file again. This time S3 stores the rubbish as a new version on top.",
+        "脚本再次覆盖文件。这一次，S3 把垃圾数据作为一个新版本放在最上面。"
+       ]
+      },
+      {
+       "on": [
+        "old"
+       ],
+       "say": [
+        "The good file is still there as the previous version, also stored in several zones. A delete would only have added a delete marker.",
+        "好的文件仍作为上一个版本保留着，同样存放在多个可用区。如果是删除，也只是加上一个删除标记。"
+       ]
+      },
+      {
+       "on": [
+        "you",
+        "you>old",
+        "old",
+        "old>b",
+        "b"
+       ],
+       "say": [
+        "The administrator copies the old version back on top, and it becomes the current one. The damage is undone in minutes.",
+        "管理员把旧版本复制回最上面，它又成为当前版本。几分钟就恢复了。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Object Lock added",
+      "再加上 Object Lock"
+     ],
+     "steps": [
+      {
+       "on": [
+        "you"
+       ],
+       "say": [
+        "Now an attacker steals the administrator's login. With versioning alone, an administrator may delete old versions for good.",
+        "现在攻击者偷到了管理员的登录信息。如果只有版本控制，管理员可以彻底删除旧版本。"
+       ]
+      },
+      {
+       "on": [
+        "you",
+        "you>old",
+        "old"
+       ],
+       "bad": true,
+       "say": [
+        "Object Lock in compliance mode refuses this delete until the retention date. No permission helps, not even the root user's.",
+        "合规模式的 Object Lock 在保留期结束前拒绝这次删除。任何权限都没用，root 用户也不行。"
+       ]
+      },
+      {
+       "on": [
+        "old",
+        "old>b",
+        "b"
+       ],
+       "say": [
+        "The locked version is still intact, so the data can be restored. That is what \"write once, read many\" (WORM) means.",
+        "被锁定的版本完好无损，数据可以恢复。这就是“一次写入，多次读取”（WORM）的含义。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "match",
+   "title": [
+    "Match the situation and the S3 feature",
+    "把场景与 S3 功能配对"
+   ],
+   "pairs": [
+    [
+     [
+      "A customer without an AWS account may download one invoice for the next 10 minutes",
+      "没有 AWS 账户的客户可在接下来 10 分钟内下载一张发票"
+     ],
+     [
+      "Presigned URL",
+      "预签名 URL"
+     ]
+    ],
+    [
+     [
+      "Replication was switched on today, but last year's files are missing in the second bucket",
+      "今天开启了复制，但第二个存储桶里没有去年的文件"
+     ],
+     [
+      "S3 Batch Replication",
+      "S3 Batch Replication"
+     ]
+    ],
+    [
+     [
+      "Resize every picture right after it is uploaded",
+      "每张图片上传后立即调整尺寸"
+     ],
+     [
+      "Event notification to Lambda",
+      "发往 Lambda 的事件通知"
+     ]
+    ],
+    [
+     [
+      "Files must be frozen for a court case, and nobody knows for how long",
+      "文件因诉讼必须冻结，但没人知道要多久"
+     ],
+     [
+      "Object Lock legal hold",
+      "Object Lock 依法保留（legal hold）"
+     ]
+    ],
+    [
+     [
+      "A 60 GB upload over a weak line starts from zero after each break",
+      "60 GB 的上传走不稳定的线路，每次中断都要从头开始"
+     ],
+     [
+      "Multipart upload",
+      "分段上传（multipart upload）"
+     ]
+    ],
+    [
+     [
+      "Auditors want to see who used the encryption key and when",
+      "审计员想看谁在什么时候用过加密密钥"
+     ],
+     [
+      "SSE-KMS",
+      "SSE-KMS"
+     ]
+    ]
+   ]
+  }
+ ],
+ "storage-4": [
+  {
+   "type": "flow",
+   "title": [
+    "Moving a disk to another zone",
+    "把磁盘搬到另一个可用区"
+   ],
+   "nodes": [
+    {
+     "id": "e1",
+     "at": [
+      0,
+      0
+     ],
+     "name": [
+      "Server 1",
+      "服务器 1"
+     ]
+    },
+    {
+     "id": "is",
+     "at": [
+      1,
+      0
+     ],
+     "name": [
+      "Instance store",
+      "实例存储"
+     ]
+    },
+    {
+     "id": "e2",
+     "at": [
+      2,
+      0
+     ],
+     "name": [
+      "Server 2",
+      "服务器 2"
+     ]
+    },
+    {
+     "id": "v1",
+     "at": [
+      0,
+      1
+     ],
+     "name": [
+      "EBS volume",
+      "EBS 卷"
+     ]
+    },
+    {
+     "id": "v2",
+     "at": [
+      2,
+      1
+     ],
+     "name": [
+      "New EBS volume",
+      "新的 EBS 卷"
+     ]
+    },
+    {
+     "id": "s1",
+     "at": [
+      0,
+      2
+     ],
+     "name": [
+      "Snapshot 1: all blocks",
+      "快照 1：全部块"
+     ]
+    },
+    {
+     "id": "s2",
+     "at": [
+      1,
+      2
+     ],
+     "name": [
+      "Snapshot 2: changes",
+      "快照 2：仅变化"
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "name": [
+      "Region",
+      "Region"
+     ],
+     "from": [
+      0,
+      0
+     ],
+     "to": [
+      2,
+      2
+     ]
+    },
+    {
+     "name": [
+      "AZ a",
+      "AZ a"
+     ],
+     "from": [
+      0,
+      0
+     ],
+     "to": [
+      1,
+      1
+     ]
+    },
+    {
+     "name": [
+      "AZ b",
+      "AZ b"
+     ],
+     "from": [
+      2,
+      0
+     ],
+     "to": [
+      2,
+      1
+     ]
+    }
+   ],
+   "links": [
+    [
+     "e1",
+     "v1"
+    ],
+    [
+     "e1",
+     "is"
+    ],
+    [
+     "v1",
+     "s1"
+    ],
+    [
+     "v1",
+     "s2"
+    ],
+    [
+     "s2",
+     "v2"
+    ],
+    [
+     "e2",
+     "v2"
+    ],
+    [
+     "e2",
+     "v1"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "Copy by snapshot",
+      "用快照复制"
+     ],
+     "off": [
+      "e2>v1"
+     ],
+     "steps": [
+      {
+       "on": [
+        "e1",
+        "e1>v1",
+        "v1"
+       ],
+       "say": [
+        "Server 1 writes to its EBS volume. The volume is a network disk that lives in one Availability Zone, here AZ a.",
+        "服务器 1 写入它的 EBS 卷。卷是一块网络磁盘，只存在于一个可用区，这里是 AZ a。"
+       ]
+      },
+      {
+       "on": [
+        "v1",
+        "v1>s1",
+        "s1"
+       ],
+       "say": [
+        "The first snapshot saves every used block to storage that belongs to the whole Region, not to one zone.",
+        "第一个快照把所有用过的块保存到属于整个 Region 的存储，而不是某一个可用区。"
+       ]
+      },
+      {
+       "on": [
+        "v1",
+        "v1>s2",
+        "s2",
+        "s1"
+       ],
+       "say": [
+        "The next snapshot saves only the blocks that changed. It points to snapshot 1 for the rest, so daily backups stay small.",
+        "下一个快照只保存变化过的块，其余的指向快照 1，所以每天备份也不大。"
+       ]
+      },
+      {
+       "on": [
+        "s2",
+        "s2>v2",
+        "v2"
+       ],
+       "say": [
+        "You create a new volume in AZ b from snapshot 2. It holds the full disk, not only the changes.",
+        "你用快照 2 在 AZ b 创建新卷。它包含整块磁盘的内容，而不只是变化的部分。"
+       ]
+      },
+      {
+       "on": [
+        "e2",
+        "e2>v2",
+        "v2"
+       ],
+       "say": [
+        "Server 2 attaches the new volume, because both are in AZ b. The original volume never moved.",
+        "服务器 2 挂载新卷，因为两者都在 AZ b。原来的卷从未移动过。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Attach across zones",
+      "跨可用区挂载"
+     ],
+     "off": [
+      "s1",
+      "s2",
+      "v2"
+     ],
+     "steps": [
+      {
+       "on": [
+        "e1",
+        "e1>v1",
+        "v1"
+       ],
+       "say": [
+        "Server 1 breaks, and its data sits on a volume in AZ a.",
+        "服务器 1 坏了，它的数据在 AZ a 的一个卷上。"
+       ]
+      },
+      {
+       "on": [
+        "e2",
+        "e2>v1",
+        "v1"
+       ],
+       "bad": true,
+       "say": [
+        "Someone tries to attach that volume to server 2 in AZ b. AWS refuses: a volume attaches only inside its own zone.",
+        "有人想把这个卷挂到 AZ b 的服务器 2。AWS 会拒绝：卷只能在自己的可用区内挂载。"
+       ]
+      },
+      {
+       "on": [
+        "e2"
+       ],
+       "bad": true,
+       "say": [
+        "Without a snapshot you must start a server in AZ a instead. If the whole zone is down, you can only wait.",
+        "没有快照，就只能在 AZ a 另开一台服务器。如果整个可用区都停了，就只能等。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Server 1 stops",
+      "服务器 1 停止"
+     ],
+     "off": [
+      "e2>v1"
+     ],
+     "steps": [
+      {
+       "on": [
+        "e1",
+        "e1>v1",
+        "v1"
+       ],
+       "say": [
+        "Server 1 keeps its database on EBS, which is reached over the network and exists apart from the server.",
+        "服务器 1 把数据库放在 EBS 上。EBS 通过网络访问，独立于服务器存在。"
+       ]
+      },
+      {
+       "on": [
+        "e1",
+        "e1>is",
+        "is"
+       ],
+       "say": [
+        "It keeps temporary files on the instance store. That disk sits inside the physical machine, so it is very fast.",
+        "它把临时文件放在实例存储上。这块磁盘就在物理机里，所以非常快。"
+       ]
+      },
+      {
+       "on": [
+        "is"
+       ],
+       "bad": true,
+       "say": [
+        "You stop the server, and it gives up that machine. Everything on the instance store is gone. A simple reboot would have kept it.",
+        "你停止服务器，它就让出那台物理机，实例存储上的内容全部丢失。如果只是重启，内容会保留。"
+       ]
+      },
+      {
+       "on": [
+        "v1"
+       ],
+       "say": [
+        "The EBS volume keeps its data and is there again when the server starts, perhaps on different hardware.",
+        "EBS 卷的数据还在。服务器再次启动时（可能在另一台硬件上），卷依然可用。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "decide",
+   "title": [
+    "Which disk for this server?",
+    "这台服务器用哪种磁盘？"
+   ],
+   "start": "q1",
+   "nodes": {
+    "q1": {
+     "ask": [
+      "May the data disappear when the server stops?",
+      "服务器停止时，数据可以丢失吗？"
+     ],
+     "options": [
+      [
+       [
+        "Yes, it is a cache or scratch data",
+        "可以，是缓存或临时数据"
+       ],
+       "is"
+      ],
+      [
+       [
+        "No",
+        "不可以"
+       ],
+       "q2"
+      ]
+     ]
+    },
+    "q2": {
+     "ask": [
+      "What does most of the work look like?",
+      "主要的读写是什么样的？"
+     ],
+     "options": [
+      [
+       [
+        "Many small random reads and writes",
+        "大量小的随机读写"
+       ],
+       "q3"
+      ],
+      [
+       [
+        "Large files read from start to end",
+        "从头到尾读大文件"
+       ],
+       "q4"
+      ]
+     ]
+    },
+    "q3": {
+     "ask": [
+      "Is it a critical database that needs extreme IOPS or the lowest latency?",
+      "它是需要极高 IOPS 或最低延迟的关键数据库吗？"
+     ],
+     "options": [
+      [
+       [
+        "Yes",
+        "是"
+       ],
+       "io2"
+      ],
+      [
+       [
+        "No, or not stated",
+        "不是，或题目没说"
+       ],
+       "gp3"
+      ]
+     ]
+    },
+    "q4": {
+     "ask": [
+      "How often is it read?",
+      "多久读取一次？"
+     ],
+     "options": [
+      [
+       [
+        "Regularly",
+        "经常"
+       ],
+       "st1"
+      ],
+      [
+       [
+        "Hardly ever, cost matters most",
+        "几乎不读，成本最重要"
+       ],
+       "sc1"
+      ]
+     ]
+    },
+    "is": {
+     "result": [
+      "Instance store",
+      "Instance store（实例存储）"
+     ],
+     "why": [
+      "The fastest disk, inside the host and included in the price, but not lasting.",
+      "最快的磁盘，就在宿主机内，已含在实例价格里，但不持久。"
+     ]
+    },
+    "io2": {
+     "result": [
+      "EBS io2",
+      "EBS io2"
+     ],
+     "why": [
+      "You buy the IOPS you need, with very low latency and 99.999% durability.",
+      "按需购买 IOPS，延迟很低，持久性达 99.999%。"
+     ]
+    },
+    "gp3": {
+     "result": [
+      "EBS gp3",
+      "EBS gp3"
+     ],
+     "why": [
+      "The sensible default for boot disks and most databases; more IOPS doesn't require a bigger disk.",
+      "启动盘和多数数据库的合理默认选择；提高 IOPS 不需要加大磁盘。"
+     ]
+    },
+    "st1": {
+     "result": [
+      "EBS st1",
+      "EBS st1"
+     ],
+     "why": [
+      "Hard disks move large sequential data well at a low price. They can't be boot disks.",
+      "机械硬盘能以低价很好地传输大量连续数据。它不能作启动盘。"
+     ]
+    },
+    "sc1": {
+     "result": [
+      "EBS sc1",
+      "EBS sc1"
+     ],
+     "why": [
+      "The cheapest EBS disk, for data that is rarely touched.",
+      "最便宜的 EBS 磁盘，用于很少访问的数据。"
+     ]
+    }
+   }
+  }
+ ],
+ "storage-5": [
+  {
+   "type": "flow",
+   "title": [
+    "One folder for servers in two zones",
+    "两个可用区的服务器共用一个文件夹"
+   ],
+   "nodes": [
+    {
+     "id": "w1",
+     "at": [
+      0,
+      0
+     ],
+     "name": [
+      "Linux server 1",
+      "Linux 服务器 1"
+     ]
+    },
+    {
+     "id": "w2",
+     "at": [
+      2,
+      0
+     ],
+     "name": [
+      "Linux server 2",
+      "Linux 服务器 2"
+     ]
+    },
+    {
+     "id": "m1",
+     "at": [
+      0,
+      1
+     ],
+     "name": [
+      "Mount target a",
+      "挂载目标 a"
+     ]
+    },
+    {
+     "id": "m2",
+     "at": [
+      2,
+      1
+     ],
+     "name": [
+      "Mount target b",
+      "挂载目标 b"
+     ]
+    },
+    {
+     "id": "fs",
+     "at": [
+      1,
+      2
+     ],
+     "name": [
+      "EFS file system",
+      "EFS 文件系统"
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "name": [
+      "VPC",
+      "VPC"
+     ],
+     "from": [
+      0,
+      0
+     ],
+     "to": [
+      2,
+      1
+     ]
+    },
+    {
+     "name": [
+      "AZ a",
+      "AZ a"
+     ],
+     "from": [
+      0,
+      0
+     ],
+     "to": [
+      0,
+      1
+     ]
+    },
+    {
+     "name": [
+      "AZ b",
+      "AZ b"
+     ],
+     "from": [
+      2,
+      0
+     ],
+     "to": [
+      2,
+      1
+     ]
+    }
+   ],
+   "links": [
+    [
+     "w1",
+     "m1",
+     [
+      "NFS",
+      "NFS"
+     ]
+    ],
+    [
+     "w2",
+     "m2",
+     [
+      "NFS",
+      "NFS"
+     ]
+    ],
+    [
+     "m1",
+     "fs"
+    ],
+    [
+     "m2",
+     "fs"
+    ],
+    [
+     "w2",
+     "m1"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "EFS Regional",
+      "EFS 区域型"
+     ],
+     "off": [
+      "w2>m1"
+     ],
+     "steps": [
+      {
+       "on": [
+        "w1",
+        "w1>m1",
+        "m1"
+       ],
+       "say": [
+        "Server 1 saves an upload in its mounted folder. The request goes over NFS to the mount target, a local address in its own zone.",
+        "服务器 1 把上传的文件存进挂载的文件夹。请求通过 NFS 到达挂载目标，也就是它所在可用区里的一个本地地址。"
+       ]
+      },
+      {
+       "on": [
+        "m1",
+        "m1>fs",
+        "fs"
+       ],
+       "say": [
+        "The mount target is only a door. The file itself is stored in the EFS file system, spread over several zones.",
+        "挂载目标只是一扇门。文件本身存放在 EFS 文件系统里，分布在多个可用区。"
+       ]
+      },
+      {
+       "on": [
+        "w2",
+        "w2>m2",
+        "m2",
+        "m2>fs",
+        "fs"
+       ],
+       "say": [
+        "Server 2 opens the same path through the door in its own zone.",
+        "服务器 2 通过自己可用区的那扇门打开同一个路径。"
+       ]
+      },
+      {
+       "on": [
+        "fs",
+        "fs>m2",
+        "m2",
+        "m2>w2",
+        "w2"
+       ],
+       "say": [
+        "It gets the file that server 1 has just saved. Nothing had to be copied from server to server.",
+        "它读到服务器 1 刚保存的文件，不需要在服务器之间复制任何东西。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "AZ a is lost",
+      "AZ a 故障"
+     ],
+     "off": [
+      "w1",
+      "m1"
+     ],
+     "steps": [
+      {
+       "on": [
+        "w1",
+        "w1>m1",
+        "m1"
+       ],
+       "bad": true,
+       "say": [
+        "A power failure stops AZ a. Server 1 and its mount target are gone.",
+        "停电使 AZ a 停止工作，服务器 1 和它的挂载目标都不可用了。"
+       ]
+      },
+      {
+       "on": [
+        "fs"
+       ],
+       "say": [
+        "The files are safe, because Regional EFS keeps them in several zones.",
+        "文件是安全的，因为区域型 EFS 把它们存放在多个可用区。"
+       ]
+      },
+      {
+       "on": [
+        "w2",
+        "w2>m2",
+        "m2",
+        "m2>fs",
+        "fs"
+       ],
+       "say": [
+        "Server 2 never used AZ a: it has its own mount target. It keeps reading and writing as before.",
+        "服务器 2 从来不经过 AZ a：它有自己的挂载目标，照常读写。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "EFS One Zone",
+      "EFS 单区型"
+     ],
+     "off": [
+      "m2"
+     ],
+     "steps": [
+      {
+       "on": [
+        "w1",
+        "w1>m1",
+        "m1",
+        "m1>fs",
+        "fs"
+       ],
+       "say": [
+        "To save money the team picks EFS One Zone in AZ a. Files are kept only there, and there is only one mount target.",
+        "为了省钱，团队在 AZ a 选用了 EFS One Zone。文件只存放在那里，挂载目标也只有一个。"
+       ]
+      },
+      {
+       "on": [
+        "w2",
+        "w2>m1",
+        "m1",
+        "m1>fs",
+        "fs"
+       ],
+       "say": [
+        "Server 2 can still mount it, but every byte crosses between zones. That is slower and adds transfer charges.",
+        "服务器 2 仍然可以挂载，但每个字节都要跨可用区，速度更慢，还多出传输费。"
+       ]
+      },
+      {
+       "on": [
+        "w2",
+        "w2>m1",
+        "m1",
+        "fs"
+       ],
+       "bad": true,
+       "say": [
+        "If AZ a fails, server 2 is healthy but has no files. One Zone suits data that you can create again.",
+        "如果 AZ a 故障，服务器 2 虽然正常，却读不到文件。One Zone 适合能重新生成的数据。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "match",
+   "title": [
+    "Match the situation and the file system",
+    "把场景与文件系统配对"
+   ],
+   "pairs": [
+    [
+     [
+      "A WordPress site on Linux servers in three zones shares its uploads folder",
+      "三个可用区的 Linux 服务器上的 WordPress 网站共用上传目录"
+     ],
+     [
+      "EFS Regional",
+      "EFS 区域型"
+     ]
+    ],
+    [
+     [
+      "Office staff open drive H: on Windows PCs with their Active Directory login",
+      "办公室员工用 Active Directory 账号在 Windows 电脑上打开 H: 盘"
+     ],
+     [
+      "FSx for Windows File Server",
+      "FSx for Windows File Server"
+     ]
+    ],
+    [
+     [
+      "Hundreds of machines train a model for two days on files from an S3 bucket",
+      "数百台机器用 S3 存储桶里的文件训练模型，持续两天"
+     ],
+     [
+      "FSx for Lustre (scratch)",
+      "FSx for Lustre（scratch 临时型）"
+     ]
+    ],
+    [
+     [
+      "A NetApp appliance moves to AWS; Linux and Windows users open the same files",
+      "NetApp 设备迁移到 AWS；Linux 和 Windows 用户打开同样的文件"
+     ],
+     [
+      "FSx for NetApp ONTAP",
+      "FSx for NetApp ONTAP"
+     ]
+    ],
+    [
+     [
+      "A Linux file server built on ZFS must move with few changes",
+      "基于 ZFS 的 Linux 文件服务器要以很少的改动迁移"
+     ],
+     [
+      "FSx for OpenZFS",
+      "FSx for OpenZFS"
+     ]
+    ],
+    [
+     [
+      "Linux test servers share files that can be rebuilt any day, as cheaply as EFS allows",
+      "Linux 测试服务器共享随时可重建的文件，在 EFS 中越便宜越好"
+     ],
+     [
+      "EFS One Zone",
+      "EFS One Zone（单区型）"
+     ]
+    ]
+   ]
+  }
+ ]
+}

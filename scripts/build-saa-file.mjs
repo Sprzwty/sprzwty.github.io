@@ -13,7 +13,9 @@ const target = process.argv[2];
 if (!target) throw new Error("Give the file to write");
 
 const read = (file) => fs.readFileSync(path.join(DIR, file), "utf8");
-const content = Object.fromEntries(fs.readdirSync(path.join(DIR, "content")).map((file) => [path.basename(file, ".json"), JSON.parse(read(`content/${file}`))]));
+const folder = (name) => Object.fromEntries(fs.readdirSync(path.join(DIR, name)).map((file) => [path.basename(file, ".json"), JSON.parse(read(`${name}/${file}`))]));
+const { notes, ...lessons } = folder("content");
+const content = { lessons, notes, visuals: folder("visuals") };
 const { outputFiles } = await build({ entryPoints: [path.join(DIR, "app.js")], bundle: true, format: "iife", charset: "utf8", write: false });
 const safe = (code) => code.replace(/<\/(script)/gi, "<\\/$1").replace(/<!--/g, "<\\!--");
 
