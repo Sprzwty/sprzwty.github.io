@@ -10,7 +10,7 @@ export function CategoryBadge({ category }: CategoryBadgeProps) {
   if (!isPublicCategory(category)) return null;
   const color = labelColorForCategory(category);
   return (
-    <Badge variant="outline" style={{ color, borderColor: color }}>
+    <Badge variant="outline" lang="en" style={{ color, borderColor: color }}>
       {category}
     </Badge>
   );

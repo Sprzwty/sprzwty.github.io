@@ -20,13 +20,13 @@
   --secondary: oklch(0.95 0.0058 264.53);
   --secondary-foreground: #030213;
   --muted: #ececf0;
-  --muted-foreground: #717182;
+  --muted-foreground: #666675; /* 4.5:1 or more, also on --muted and --accent */
   --accent: #e9ebef;
   --accent-foreground: #030213;
   --destructive: #d4183d;
   --destructive-foreground: #ffffff;
   --border: rgba(0, 0, 0, 0.1);
-  --input: transparent;
+  --input: #8a8a99; /* border of form fields, 3:1 or more */
   --input-background: #f3f3f5;
   --switch-background: #cbced4;
   --font-weight-medium: 500;
@@ -76,10 +76,11 @@
   --muted-foreground: oklch(0.708 0 0);
   --accent: oklch(0.269 0 0);
   --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.396 0.141 25.723);
+  --destructive: oklch(0.704 0.191 22.216);
   --destructive-foreground: oklch(0.637 0.237 25.331);
   --border: oklch(0.269 0 0);
-  --input: oklch(0.269 0 0);
+  --input: oklch(0.53 0.004 260);
+  --input-background: oklch(0.196 0.004 260);
   --ring: var(--brand);
   --category-research: #E4B8EF;
   --category-thought: #5FD0B0;
@@ -269,11 +270,13 @@
     padding-inline: var(--page-gutter);
   }
 
+  /* For reading: a narrower column that starts at the same left edge as the header and the other pages. */
   .site-container-editorial {
     width: 100%;
-    max-width: var(--container-editorial);
+    max-width: var(--container-wide);
     margin-inline: auto;
-    padding-inline: var(--page-gutter);
+    padding-left: var(--page-gutter);
+    padding-right: max(var(--page-gutter), min(100%, var(--container-wide)) - var(--container-editorial) + var(--page-gutter));
   }
 
   .site-container-reading {

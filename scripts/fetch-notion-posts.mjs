@@ -136,7 +136,7 @@ async function main() {
 
   posts.sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt));
   const written = emitPosts(posts, ROOT);
-  console.log(`Wrote ${written.posts} posts (${written.bodies} bodies) under src/app/data/`);
+  console.log(`Wrote ${written.posts} posts under src/app/data/`);
 }
 
 main().catch((error) => {

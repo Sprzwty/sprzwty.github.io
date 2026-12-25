@@ -27,18 +27,18 @@ export function Timeline({ events }: TimelineProps) {
           defaultOpen={defaultOpen}
           forceOpen={forceOpen}
           header={({ open }) => (
-            <div className="relative flex items-center justify-start md:justify-center gap-2 mb-6 pl-10 md:pl-0">
+            <span className="relative flex items-center justify-start md:justify-center gap-2 mb-6 pl-10 md:pl-0">
               <span
                 className="inline-flex items-center gap-2 px-4 py-1 rounded-full text-sm z-10 transition-opacity hover:opacity-80"
                 style={{ background: 'var(--foreground)', color: 'var(--background)', fontWeight: 'var(--font-weight-medium)' }}
               >
                 {label}
-                <span style={{ opacity: 0.6 }}>· {t.life.entryCount(entries.length)}</span>
+                <span className="opacity-75">· {t.life.entryCount(entries.length)}</span>
                 <motion.span animate={{ rotate: open ? 180 : 0 }} transition={{ duration: 0.25 }} className="flex">
                   <ChevronDown className="size-3.5" />
                 </motion.span>
               </span>
-            </div>
+            </span>
           )}
         >
           {entries.map((event) => {

@@ -1,29 +1,38 @@
-import React, { useState } from 'react'
-import { imageDimensions, withImageSize } from '../../lib/imageSize'
+import { useState, type ImgHTMLAttributes } from 'react';
+import { ImageOff } from 'lucide-react';
+import { useI18n } from '../../context/i18n';
+import { imageDimensions, withImageSize } from '../../lib/imageSize';
+import { cn } from '../ui/utils';
 
-const ERROR_IMG_SRC =
-  'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iODgiIGhlaWdodD0iODgiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgc3Ryb2tlPSIjMDAwIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBvcGFjaXR5PSIuMyIgZmlsbD0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIzLjciPjxyZWN0IHg9IjE2IiB5PSIxNiIgd2lkdGg9IjU2IiBoZWlnaHQ9IjU2IiByeD0iNiIvPjxwYXRoIGQ9Im0xNiA1OCAxNi0xOCAzMiAzMiIvPjxjaXJjbGUgY3g9IjUzIiBjeT0iMzUiIHI9IjciLz48L3N2Zz4KCg=='
+export function ImageWithFallback({ src, alt, style, className, loading = 'lazy', ...rest }: ImgHTMLAttributes<HTMLImageElement>) {
+  const { t } = useI18n();
+  const [failedSrc, setFailedSrc] = useState<string>();
 
-export function ImageWithFallback(props: React.ImgHTMLAttributes<HTMLImageElement>) {
-  const [didError, setDidError] = useState(false)
-
-  const handleError = () => {
-    setDidError(true)
+  // A span, because images in articles are inside paragraphs.
+  if (src && failedSrc === src) {
+    return (
+      <span
+        role="img"
+        aria-label={alt ? `${t.imageError}: ${alt}` : t.imageError}
+        className={cn('relative block min-h-40 bg-muted text-muted-foreground', className)}
+        style={style}
+      >
+        <ImageOff className="absolute inset-0 m-auto size-8" aria-hidden="true" />
+      </span>
+    );
   }
 
-  const { src, alt, style, className, loading = 'lazy', ...rest } = props
-  const sizedSrc = withImageSize(src)
-
-  return didError ? (
-    <div
-      className={`inline-block bg-gray-100 text-center align-middle ${className ?? ''}`}
+  return (
+    <img
+      src={withImageSize(src)}
+      {...imageDimensions(src)}
+      alt={alt}
+      className={className}
       style={style}
-    >
-      <div className="flex items-center justify-center w-full h-full">
-        <img src={ERROR_IMG_SRC} alt="Error loading image" {...rest} data-original-url={src} />
-      </div>
-    </div>
-  ) : (
-    <img src={sizedSrc} {...imageDimensions(src)} alt={alt} className={className} style={style} loading={loading} decoding="async" {...rest} onError={handleError} />
-  )
+      loading={loading}
+      decoding="async"
+      {...rest}
+      onError={() => setFailedSrc(src)}
+    />
+  );
 }

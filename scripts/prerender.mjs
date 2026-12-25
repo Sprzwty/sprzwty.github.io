@@ -62,7 +62,7 @@ function languageChoice(languages) {
  * The files a page needs, so that the browser loads them together instead of one after the other.
  * Low priority: the text is there already and only waits for the styles.
  */
-function pageFiles(manifest, name) {
+function pageFiles(manifest, name, text) {
   const files = new Set();
   const styles = new Set();
   const visit = (key) => {
@@ -74,6 +74,7 @@ function pageFiles(manifest, name) {
   };
   visit(`src/app/pages/${name}.tsx`);
   if (files.size === 0) throw new Error(`No build output for ${name}`);
+  if (text) visit(`src/app/data/${text}.json`);
   return [
     ...[...styles].map((file) => `<link rel="stylesheet" crossorigin href="/${file}">`),
     ...[...files].map((file) => `<link rel="modulepreload" fetchpriority="low" crossorigin href="/${file}">`),
@@ -190,7 +191,7 @@ try {
       title: pageTitle(title),
       type: "article",
       languages,
-      head: `${pageFiles(manifest, "PostDetailPage")}\n    ${articleData(post, meta)}`,
+      head: `${pageFiles(manifest, "PostDetailPage", `post-bodies/${post.slug}`)}\n    ${articleData(post, meta)}`,
       content: await render(encodeURI(`/${address}`), languages, meta),
     }));
   }

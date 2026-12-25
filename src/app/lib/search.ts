@@ -1,11 +1,12 @@
 import type { Locale } from '../context/i18n';
 import type { LifeEvent } from '../data/life-events';
 import type { Post } from '../data/posts';
+import { loadAllArticles, type ArticleText } from './articles';
 import { displayTitle, pick, type LocalizedText } from './localized';
 
 export interface SearchData {
   posts: Post[];
-  postBodies: Record<string, LocalizedText>;
+  articles: Record<string, ArticleText | undefined>;
   events: LifeEvent[];
   lifeBodies: Record<string, LocalizedText>;
 }
@@ -22,13 +23,13 @@ export interface Hit {
 
 /** Everything that can be found. Loaded when the search box opens, not with every page. */
 export async function loadSearchData(): Promise<SearchData> {
-  const [{ posts }, { postBodies }, { lifeEvents }, { lifeBodies }] = await Promise.all([
+  const [{ posts }, articles, { lifeEvents }, { lifeBodies }] = await Promise.all([
     import('../data/posts'),
-    import('../data/post-bodies'),
+    loadAllArticles(),
     import('../data/life-events'),
     import('../data/life-bodies'),
   ]);
-  return { posts, postBodies, events: lifeEvents, lifeBodies };
+  return { posts, articles, events: lifeEvents, lifeBodies };
 }
 
 export function highlight(text: string, query: string) {
@@ -66,12 +67,12 @@ function matches(query: string, parts: string[]): boolean {
 }
 
 /** `query` is trimmed and in lower case. */
-export function search({ posts, postBodies, events, lifeBodies }: SearchData, query: string, locale: Locale): Hit[] {
+export function search({ posts, articles, events, lifeBodies }: SearchData, query: string, locale: Locale): Hit[] {
   const hits: Hit[] = [];
   for (const post of posts) {
     const title = displayTitle(post.title, locale);
     const excerpt = pick(post.excerpt, locale);
-    const body = pick(postBodies[post.slug] ?? {}, locale);
+    const body = pick(articles[post.slug]?.body ?? {}, locale);
     if (!matches(query, [title, excerpt, body, post.category])) continue;
     hits.push({
       id: post.id,

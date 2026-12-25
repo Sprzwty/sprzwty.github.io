@@ -7,17 +7,11 @@ import { CollapsibleSection } from './CollapsibleSection';
 import { ExpandToggleLabel, CollapseFooter } from './ExpandToggle';
 import { useDiaryEntry } from './useDiaryEntry';
 import { useDiaryYears } from './useDiaryYears';
-import { useI18n, type Locale } from '../../context/i18n';
+import { useI18n } from '../../context/i18n';
 import { contentLanguage, displayTitle, pick } from '../../lib/localized';
 import { excerptFromMarkdown } from '../../lib/excerpt';
+import { formatMonth, isoDate } from '../../lib/formatDate';
 import type { LifeEvent } from '../../data/life-events';
-
-function formatMonth(year: number, month: number, day: number, locale: Locale) {
-  const d = new Date(year, month - 1, day);
-  if (locale === 'zh') return { day: String(day).padStart(2, '0'), month: d.toLocaleDateString('zh-CN', { month: 'long' }) };
-  if (locale === 'ja') return { day: String(day), month: d.toLocaleDateString('ja-JP', { month: 'long' }) };
-  return { day: String(day).padStart(2, '0'), month: d.toLocaleDateString('en-US', { month: 'long' }) };
-}
 
 interface ImpactEntryProps {
   event: LifeEvent;
@@ -27,47 +21,44 @@ interface ImpactEntryProps {
 function ImpactEntry({ event, isLast }: ImpactEntryProps) {
   const { locale, t } = useI18n();
   const { linked, open, toggleRef, toggle, closeFromBelow } = useDiaryEntry(event.id);
-  const { day, month } = formatMonth(event.year, event.month, event.day, locale);
+  const date = isoDate(event);
   const title = displayTitle(event.title, locale);
   const description = event.description ? pick(event.description, locale) : '';
 
   return (
     <article id={event.id} className="group">
-      <div className="py-10 sm:py-14">
-        {/* Toggle button holds only text — no nested links/images, so it stays valid + fully clickable. */}
-        <button ref={toggleRef} type="button" onClick={toggle} aria-expanded={open} className="block w-full text-left cursor-pointer">
-          <div className="flex items-baseline gap-3 mb-6">
-            <span
-              className="text-7xl sm:text-8xl tabular-nums select-none transition-colors"
-              style={{ color: 'var(--brand)', fontWeight: 'var(--font-weight-medium)', lineHeight: 1, opacity: 0.35 }}
-            >
-              {day}
-            </span>
-            <span className="text-xl sm:text-2xl" style={{ color: 'var(--muted-foreground)', fontWeight: 'var(--font-weight-medium)', lineHeight: 1 }}>
-              {month}
-            </span>
-          </div>
+      <div className="py-8 sm:py-10">
+        {/* The button is only the title, so that is all it is called. Its ::after covers the block, so a click anywhere works. */}
+        <div className="relative">
+          <time dateTime={date} className="mb-5 flex items-baseline gap-3 font-medium leading-none">
+            <span className="text-5xl sm:text-6xl tabular-nums text-brand">{locale === 'ja' ? event.day : date.slice(-2)}</span>
+            <span className="text-xl sm:text-2xl text-muted-foreground">{formatMonth(date, locale)}</span>
+          </time>
 
-          <h2
-            lang={contentLanguage(title)}
-            className="text-3xl sm:text-4xl mb-3"
-            style={{ color: 'var(--foreground)', fontWeight: 'var(--font-weight-medium)', lineHeight: 1.2, letterSpacing: '-0.02em' }}
-          >
-            {title}
-          </h2>
+          <h3 lang={contentLanguage(title)} className="mb-3">
+            <button
+              ref={toggleRef}
+              type="button"
+              onClick={toggle}
+              aria-expanded={open}
+              className="cursor-pointer text-left text-2xl sm:text-3xl leading-tight tracking-[-0.02em] text-foreground transition-colors hover:text-brand after:absolute after:inset-0"
+            >
+              {title}
+            </button>
+          </h3>
 
           {!open && (
-            <p lang={contentLanguage(description)} className="max-w-3xl text-base sm:text-lg mb-2" style={{ color: 'var(--muted-foreground)', lineHeight: 1.7 }}>
+            <p lang={contentLanguage(description)} className="max-w-3xl text-base sm:text-lg mb-2 text-muted-foreground leading-[1.7]">
               {excerptFromMarkdown(description, 160)}
             </p>
           )}
 
           <ExpandToggleLabel open={open} expandLabel={t.life.expand} collapseLabel={t.life.collapse} className="text-sm" />
-        </button>
+        </div>
 
         <Collapse open={open} instant={linked}>
           <div className="pt-5">
-            <MarkdownContent content={description} className="max-w-3xl text-base sm:text-lg" />
+            <MarkdownContent content={description} headingLevel={4} className="max-w-3xl text-base sm:text-lg" />
 
             {event.imageUrl && (
               <div className="mt-8 rounded-2xl overflow-hidden">
@@ -100,21 +91,14 @@ export function ImpactView({ events }: ImpactViewProps) {
           defaultOpen={defaultOpen}
           forceOpen={forceOpen}
           header={({ open }) => (
-            <div className="flex items-center gap-4 py-6 sticky top-14 sm:top-16 z-10 transition-opacity hover:opacity-80" style={{ background: 'var(--background)' }}>
-              <span
-                className="text-5xl sm:text-6xl"
-                style={{ color: 'var(--foreground)', fontWeight: 'var(--font-weight-medium)', letterSpacing: '-0.03em', lineHeight: 1 }}
-              >
-                {label}
-              </span>
-              <span className="text-sm" style={{ color: 'var(--muted-foreground)' }}>
-                {t.life.entryCount(entries.length)}
-              </span>
-              <div className="flex-1 h-px" style={{ background: 'var(--border)' }} />
-              <motion.span animate={{ rotate: open ? 180 : 0 }} transition={{ duration: 0.25 }} className="flex shrink-0" style={{ color: 'var(--muted-foreground)' }}>
+            <span className="flex items-center gap-4 py-6 transition-opacity hover:opacity-80">
+              <span className="text-5xl sm:text-6xl leading-none tracking-[-0.03em] text-foreground">{label}</span>
+              <span className="text-sm font-normal text-muted-foreground">{t.life.entryCount(entries.length)}</span>
+              <span className="flex-1 h-px bg-border" />
+              <motion.span animate={{ rotate: open ? 180 : 0 }} transition={{ duration: 0.25 }} className="flex shrink-0 text-muted-foreground">
                 <ChevronDown className="size-5" />
               </motion.span>
-            </div>
+            </span>
           )}
         >
           {entries.map((event, i) => (

@@ -50,7 +50,7 @@ export function buildGiscusTheme(fontFamily: string): string {
   const brand = token('--brand');
   const brandSoft = token('--brand-soft');
   const brandHover = `color-mix(in srgb,${brand} 90%,${token('--background')})`;
-  const danger = isDark ? token('--destructive-foreground') : token('--destructive');
+  const danger = token('--destructive');
 
   const vars: Record<string, string> = {
     'fg-default': fg,

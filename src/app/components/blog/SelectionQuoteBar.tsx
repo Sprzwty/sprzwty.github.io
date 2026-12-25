@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
 import { Check, Copy, Quote } from 'lucide-react';
 import { toast } from 'sonner';
+import { cn } from '../ui/utils';
 import { useI18n, type Locale } from '../../context/i18n';
 
 interface SelectionQuoteBarProps {
@@ -18,7 +18,6 @@ interface ToolbarState {
   placement: 'top' | 'bottom';
 }
 
-const AUTO_CITATION_MIN_CHARS = 40;
 const HEADER_CLEARANCE_PX = 88;
 
 function formatCitation(text: string, title: string, author: string, url: string, locale: Locale): string {
@@ -137,36 +136,6 @@ export function SelectionQuoteBar({ title, author, url, children }: SelectionQuo
     };
   }, [updateFromSelection, dismiss]);
 
-  // Enhance native Ctrl+C / Cmd+C for long prose excerpts inside the article body.
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
-
-    const handleCopy = (e: ClipboardEvent) => {
-      const selection = window.getSelection();
-      if (!selection || selection.isCollapsed || selection.rangeCount === 0) return;
-
-      const range = selection.getRangeAt(0);
-      if (
-        !container.contains(range.commonAncestorContainer)
-        || isInsideIgnoredElement(range.startContainer)
-        || isInsideIgnoredElement(range.endContainer)
-      ) {
-        return;
-      }
-
-      const selectedText = selection.toString().trim();
-      if (selectedText.length < AUTO_CITATION_MIN_CHARS || !e.clipboardData) return;
-
-      e.preventDefault();
-      e.clipboardData.setData('text/plain', formatCitation(selectedText, title, author, url, locale));
-      toast(t.excerpt.toastAutoCitation);
-    };
-
-    container.addEventListener('copy', handleCopy);
-    return () => container.removeEventListener('copy', handleCopy);
-  }, [title, author, url, locale, t.excerpt.toastAutoCitation]);
-
   const handleQuoteCopy = async () => {
     if (!toolbar) return;
     const formatted = formatCitation(toolbar.text, title, author, url, locale);
@@ -201,62 +170,60 @@ export function SelectionQuoteBar({ title, author, url, children }: SelectionQuo
     <div ref={containerRef} className="relative">
       {children}
 
-      <AnimatePresence>
-        {toolbar && (
+      {toolbar && (
+        <div
+          style={{
+            position: 'fixed',
+            left: toolbar.x,
+            top: toolbar.y,
+            transform: toolbar.placement === 'top' ? 'translate(-50%, -100%)' : 'translate(-50%, 0)',
+            zIndex: 60,
+          }}
+        >
           <div
+            ref={toolbarRef}
+            role="toolbar"
+            aria-label={t.excerpt.quote}
             style={{
-              position: 'fixed',
-              left: toolbar.x,
-              top: toolbar.y,
-              transform: toolbar.placement === 'top' ? 'translate(-50%, -100%)' : 'translate(-50%, 0)',
-              zIndex: 60,
+              backgroundColor: 'color-mix(in srgb, var(--popover) 88%, transparent)',
+              borderColor: 'color-mix(in srgb, var(--brand) 28%, var(--border))',
+              boxShadow:
+                '0 10px 30px -8px rgba(0, 0, 0, 0.22), 0 0 0 1px color-mix(in srgb, var(--brand) 12%, transparent)',
             }}
+            className={cn(
+              'flex items-center gap-0.5 rounded-full border p-1 backdrop-blur-xl select-none',
+              'animate-in fade-in-0 zoom-in-95 duration-150',
+              toolbar.placement === 'top' ? 'slide-in-from-bottom-1' : 'slide-in-from-top-1',
+            )}
+            onMouseDown={(e) => e.preventDefault()}
           >
-            <motion.div
-              ref={toolbarRef}
-              role="toolbar"
-              aria-label={t.excerpt.quote}
-              initial={{ opacity: 0, scale: 0.92, y: toolbar.placement === 'top' ? 6 : -6 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.94, y: toolbar.placement === 'top' ? 4 : -4 }}
-              transition={{ type: 'spring', stiffness: 460, damping: 32, mass: 0.7 }}
+            <button
+              type="button"
+              onClick={handleQuoteCopy}
+              className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer"
               style={{
-                backgroundColor: 'color-mix(in srgb, var(--popover) 88%, transparent)',
-                borderColor: 'color-mix(in srgb, var(--brand) 28%, var(--border))',
-                boxShadow:
-                  '0 10px 30px -8px rgba(0, 0, 0, 0.22), 0 0 0 1px color-mix(in srgb, var(--brand) 12%, transparent)',
+                backgroundColor: feedback === 'quote' ? 'var(--brand)' : 'var(--brand-soft)',
+                color: feedback === 'quote' ? 'var(--primary-foreground)' : 'var(--brand)',
               }}
-              className="flex items-center gap-0.5 rounded-full border p-1 backdrop-blur-xl select-none"
-              onMouseDown={(e) => e.preventDefault()}
             >
-              <button
-                type="button"
-                onClick={handleQuoteCopy}
-                className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer"
-                style={{
-                  backgroundColor: feedback === 'quote' ? 'var(--brand)' : 'var(--brand-soft)',
-                  color: feedback === 'quote' ? '#ffffff' : 'var(--brand)',
-                }}
-              >
-                {feedback === 'quote' ? <Check className="size-3.5" /> : <Quote className="size-3.5" />}
-                <span>{feedback === 'quote' ? t.excerpt.quoted : t.excerpt.quote}</span>
-              </button>
+              {feedback === 'quote' ? <Check className="size-3.5" /> : <Quote className="size-3.5" />}
+              <span>{feedback === 'quote' ? t.excerpt.quoted : t.excerpt.quote}</span>
+            </button>
 
-              <span className="h-3.5 w-px mx-0.5" style={{ backgroundColor: 'var(--border)' }} />
+            <span className="h-3.5 w-px mx-0.5" style={{ backgroundColor: 'var(--border)' }} />
 
-              <button
-                type="button"
-                onClick={handlePlainCopy}
-                className="flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs transition-colors hover:bg-accent cursor-pointer"
-                style={{ color: 'var(--foreground)' }}
-              >
-                {feedback === 'copy' ? <Check className="size-3.5" style={{ color: 'var(--brand)' }} /> : <Copy className="size-3.5" />}
-                <span>{feedback === 'copy' ? t.excerpt.copied : t.excerpt.copy}</span>
-              </button>
-            </motion.div>
+            <button
+              type="button"
+              onClick={handlePlainCopy}
+              className="flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs transition-colors hover:bg-accent cursor-pointer"
+              style={{ color: 'var(--foreground)' }}
+            >
+              {feedback === 'copy' ? <Check className="size-3.5" style={{ color: 'var(--brand)' }} /> : <Copy className="size-3.5" />}
+              <span>{feedback === 'copy' ? t.excerpt.copied : t.excerpt.copy}</span>
+            </button>
           </div>
-        )}
-      </AnimatePresence>
+        </div>
+      )}
     </div>
   );
 }

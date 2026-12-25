@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Generate public/feed.xml (RSS 2.0) and public/sitemap.xml from src/app/data/posts.ts.
+ * After `vite build`, write dist/feed.xml (RSS 2.0) and dist/sitemap.xml from src/app/data/posts.ts.
  * Needs Node ≥ 22.18 (imports the site's TypeScript module via built-in type stripping).
  */
 
@@ -9,8 +9,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { posts } from "../src/app/data/posts.ts";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(__dirname, "..");
+const DIST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../dist");
 const SITE_URL = "https://sprzwty.github.io";
 const SITE_TITLE = "Wang Tongyu";
 const SITE_DESCRIPTION = "Personal blog of Wang Tongyu — engineering notes, thoughts, and life.";
@@ -108,8 +107,6 @@ function generateSitemap() {
   ].join("\n");
 }
 
-const publicDir = path.join(ROOT, "public");
-fs.mkdirSync(publicDir, { recursive: true });
-fs.writeFileSync(path.join(publicDir, "feed.xml"), generateRss(), "utf8");
-fs.writeFileSync(path.join(publicDir, "sitemap.xml"), generateSitemap(), "utf8");
-console.log(`Generated public/feed.xml (${posts.length} items) and public/sitemap.xml`);
+fs.writeFileSync(path.join(DIST, "feed.xml"), generateRss(), "utf8");
+fs.writeFileSync(path.join(DIST, "sitemap.xml"), generateSitemap(), "utf8");
+console.log(`Wrote feed.xml (${posts.length} items) and sitemap.xml to dist/`);

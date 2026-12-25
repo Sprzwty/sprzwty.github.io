@@ -65,7 +65,7 @@ export function HealthCompare({ reports, series, selected, onSelect, unitsFrom, 
     <div className="flex flex-col gap-4">
       <div className="flex flex-col sm:flex-row sm:items-center gap-3">
         <Select value={category} onValueChange={(v) => setCategory(v as HealthCategory | typeof ALL)}>
-          <SelectTrigger className="sm:w-56"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label={t.articles.category} className="sm:w-56"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>{h.allCategories}</SelectItem>
             {present.map((c) => <SelectItem key={c} value={c}>{h.categories[c]}</SelectItem>)}

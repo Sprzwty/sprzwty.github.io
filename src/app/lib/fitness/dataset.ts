@@ -14,7 +14,8 @@ const DATA_PUBLIC_PATH = 'fitness/data.enc.json';
 /** Returns null when no dataset has been published yet. */
 export async function fetchEncryptedDataset(publicPath: string = DATA_PUBLIC_PATH): Promise<EncryptedPayload | null> {
   const res = await fetch(`${import.meta.env.BASE_URL}${publicPath}`, { cache: 'no-cache' });
-  if (!res.ok) return null;
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`${publicPath}: HTTP ${res.status}`);
   try {
     // The Vite dev server answers unknown paths with index.html (200), so a parse failure also means "absent".
     return (await res.json()) as EncryptedPayload;

@@ -71,7 +71,7 @@ export function RootLayout() {
       </main>
       <Footer />
       <BackToTop label={t.nav.backToTop} />
-      <Toaster />
+      <Toaster containerAriaLabel={t.nav.notifications} />
     </div>
   );
 }

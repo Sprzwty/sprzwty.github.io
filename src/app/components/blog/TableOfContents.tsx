@@ -21,7 +21,7 @@ export function TableOfContents({ headings, variant }: TableOfContentsProps) {
   const navRef = useRef<HTMLElement>(null);
 
   // The current section is the last heading scrolled past the offset. Headings are looked up on each
-  // update because the Markdown renderer can replace their DOM nodes when it re-renders.
+  // update because the text can change under it, e.g. with the language.
   useEffect(() => {
     if (headings.length === 0) return;
 
@@ -65,15 +65,12 @@ export function TableOfContents({ headings, variant }: TableOfContentsProps) {
 
   if (headings.length < 2) return null;
 
-  const minLevel = Math.min(...headings.map((h) => h.level));
-
   const list = (
     <ul lang={contentLanguage(headings.map((h) => h.text).join(' '))} className="flex flex-col gap-1.5 text-sm">
       {headings.map((h) => {
         const active = activeId === h.id;
-        const depth = h.level - minLevel;
         return (
-          <li key={h.id} style={{ paddingLeft: `${depth * 0.75}rem` }}>
+          <li key={h.id} style={{ paddingLeft: `${(h.depth - 1) * 0.75}rem` }}>
             <Link
               to={`#${encodeURIComponent(h.id)}`}
               aria-current={active ? 'location' : undefined}
