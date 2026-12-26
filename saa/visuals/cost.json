@@ -1,0 +1,1595 @@
+{
+ "cost-1": [
+  {
+   "type": "flow",
+   "title": [
+    "Three kinds of work, three prices",
+    "三种工作，三种价格"
+   ],
+   "nodes": [
+    {
+     "id": "base",
+     "at": [
+      0,
+      0
+     ],
+     "name": [
+      "10 servers, always on",
+      "10 台常年运行"
+     ]
+    },
+    {
+     "id": "peak",
+     "at": [
+      1,
+      0
+     ],
+     "name": [
+      "30 more, afternoons",
+      "下午再加 30 台"
+     ]
+    },
+    {
+     "id": "job",
+     "at": [
+      2,
+      0
+     ],
+     "name": [
+      "Nightly video job",
+      "夜间视频任务"
+     ]
+    },
+    {
+     "id": "sp",
+     "at": [
+      0,
+      1
+     ],
+     "name": [
+      "Savings Plan",
+      "Savings Plan"
+     ]
+    },
+    {
+     "id": "od",
+     "at": [
+      1,
+      1
+     ],
+     "name": [
+      "On-Demand",
+      "On-Demand"
+     ]
+    },
+    {
+     "id": "spot",
+     "at": [
+      2,
+      1
+     ],
+     "name": [
+      "Spot",
+      "Spot"
+     ]
+    },
+    {
+     "id": "bill",
+     "at": [
+      1,
+      2
+     ],
+     "name": [
+      "Monthly bill",
+      "每月账单"
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "name": [
+      "Price",
+      "价格"
+     ],
+     "from": [
+      0,
+      1
+     ],
+     "to": [
+      2,
+      1
+     ]
+    }
+   ],
+   "links": [
+    [
+     "base",
+     "sp"
+    ],
+    [
+     "peak",
+     "sp"
+    ],
+    [
+     "peak",
+     "od"
+    ],
+    [
+     "job",
+     "od"
+    ],
+    [
+     "job",
+     "spot"
+    ],
+    [
+     "sp",
+     "bill"
+    ],
+    [
+     "od",
+     "bill"
+    ],
+    [
+     "spot",
+     "bill"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "Commit to the base",
+      "只承诺基础用量"
+     ],
+     "off": [
+      "peak>sp",
+      "job>od"
+     ],
+     "steps": [
+      {
+       "on": [
+        "base",
+        "base>sp",
+        "sp"
+       ],
+       "say": [
+        "Ten servers run every hour of the year. A Savings Plan promises about their value per hour, so the promise is always used.",
+        "十台服务器全年每小时都在运行。Savings Plan 承诺大约相当于它们每小时的金额，所以承诺总能用满。"
+       ]
+      },
+      {
+       "on": [
+        "peak",
+        "peak>od",
+        "od"
+       ],
+       "say": [
+        "Thirty more run for a few hours each afternoon. They cost full price, but only while they run.",
+        "每天下午再运行三十台，持续几小时。它们按全价计费，但只在运行时收费。"
+       ]
+      },
+      {
+       "on": [
+        "job",
+        "job>spot",
+        "spot"
+       ],
+       "say": [
+        "The nightly video job can start again after a break, so it uses spare AWS capacity at a large discount.",
+        "夜间视频任务中断后可以重新开始，所以使用 AWS 的闲置容量，折扣很大。"
+       ]
+      },
+      {
+       "on": [
+        "sp",
+        "sp>bill",
+        "bill",
+        "od",
+        "od>bill",
+        "spot",
+        "spot>bill"
+       ],
+       "say": [
+        "The bill adds up three prices, each for the work that suits it. Nothing is paid for and left unused.",
+        "账单由三种价格相加，每种都对应适合它的工作。没有付了钱却闲置的部分。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Commit to the peak",
+      "按高峰承诺"
+     ],
+     "off": [
+      "od"
+     ],
+     "steps": [
+      {
+       "on": [
+        "base",
+        "base>sp",
+        "sp",
+        "peak",
+        "peak>sp"
+       ],
+       "say": [
+        "The team wants the discount for everything, so it promises to pay for 40 servers every hour.",
+        "团队想让所有用量都享受折扣，于是承诺每小时支付 40 台服务器的钱。"
+       ]
+      },
+      {
+       "on": [
+        "sp"
+       ],
+       "say": [
+        "In the afternoon all 40 run, and the promise is fully used. For those hours the plan works well.",
+        "下午 40 台全部运行，承诺用满。在这几个小时里，这个方案很划算。"
+       ]
+      },
+      {
+       "on": [
+        "sp",
+        "sp>bill",
+        "bill"
+       ],
+       "bad": true,
+       "say": [
+        "At night only 10 run, but the promise for 40 is still charged. Unused hours can't be saved for later.",
+        "夜里只有 10 台在运行，但仍按 40 台的承诺收费。没用完的小时不能留到以后用。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Spot is taken back",
+      "Spot 被收回"
+     ],
+     "off": [
+      "peak>sp"
+     ],
+     "steps": [
+      {
+       "on": [
+        "job",
+        "job>spot",
+        "spot"
+       ],
+       "say": [
+        "The video job runs on Spot. The low price has a condition: AWS may need the server back.",
+        "视频任务在 Spot 上运行。低价有一个条件：AWS 可能要收回服务器。"
+       ]
+      },
+      {
+       "on": [
+        "spot"
+       ],
+       "bad": true,
+       "say": [
+        "AWS sends a warning and takes the server two minutes later. For a payment page this would be a real failure.",
+        "AWS 发出警告，两分钟后收回服务器。如果是付款页面，这就是真正的故障。"
+       ]
+      },
+      {
+       "on": [
+        "job",
+        "job>spot",
+        "spot"
+       ],
+       "say": [
+        "The job saved its progress, so it continues on another instance type that is still free. That is why you allow many types and zones.",
+        "任务保存了进度，所以在另一种还有空闲的实例类型上继续。这就是要允许多种类型和可用区的原因。"
+       ]
+      },
+      {
+       "on": [
+        "job",
+        "job>od",
+        "od"
+       ],
+       "say": [
+        "If it must be finished by morning, On-Demand can do the rest at full price.",
+        "如果必须在早晨前完成，剩下的可以用全价的 On-Demand 完成。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "decide",
+   "title": [
+    "How should you pay for this compute?",
+    "这些计算资源该怎么付费？"
+   ],
+   "start": "q1",
+   "nodes": {
+    "q1": {
+     "ask": [
+      "Can the work stop at any moment and continue later?",
+      "工作能否随时中断，稍后继续？"
+     ],
+     "options": [
+      [
+       [
+        "Yes",
+        "能"
+       ],
+       "spot"
+      ],
+      [
+       [
+        "No",
+        "不能"
+       ],
+       "q2"
+      ]
+     ]
+    },
+    "q2": {
+     "ask": [
+      "Will it run steadily for a year or longer?",
+      "它会稳定运行一年或更久吗？"
+     ],
+     "options": [
+      [
+       [
+        "No",
+        "不会"
+       ],
+       "q3"
+      ],
+      [
+       [
+        "Yes",
+        "会"
+       ],
+       "q4"
+      ]
+     ]
+    },
+    "q3": {
+     "ask": [
+      "Must capacity in one zone be certain, for example for a launch day?",
+      "是否必须确保某个可用区有容量，例如发布日？"
+     ],
+     "options": [
+      [
+       [
+        "Yes",
+        "是"
+       ],
+       "odcr"
+      ],
+      [
+       [
+        "No",
+        "否"
+       ],
+       "od"
+      ]
+     ]
+    },
+    "q4": {
+     "ask": [
+      "What will run?",
+      "运行的是什么？"
+     ],
+     "options": [
+      [
+       [
+        "May move to another family, Region, Fargate or Lambda",
+        "可能换实例系列、Region，或改用 Fargate、Lambda"
+       ],
+       "csp"
+      ],
+      [
+       [
+        "The same EC2 family in one Region",
+        "同一 Region 的同一 EC2 系列"
+       ],
+       "esp"
+      ],
+      [
+       [
+        "A managed database",
+        "托管数据库"
+       ],
+       "db"
+      ]
+     ]
+    },
+    "spot": {
+     "result": [
+      "Spot Instances",
+      "Spot 实例"
+     ],
+     "why": [
+      "The work survives the two-minute warning, so take the largest discount.",
+      "工作能承受两分钟警告后的中断，所以选折扣最大的方式。"
+     ]
+    },
+    "odcr": {
+     "result": [
+      "On-Demand Capacity Reservation",
+      "On-Demand 容量预留"
+     ],
+     "why": [
+      "It holds servers for you in that zone. You pay for them, used or not.",
+      "它在该可用区为你保留服务器，不管用不用都要付费。"
+     ]
+    },
+    "od": {
+     "result": [
+      "On-Demand",
+      "On-Demand"
+     ],
+     "why": [
+      "Full price, but no promise: you stop paying when you stop the servers.",
+      "全价，但不用承诺：停掉服务器就不再付费。"
+     ]
+    },
+    "csp": {
+     "result": [
+      "Compute Savings Plan",
+      "Compute Savings Plan"
+     ],
+     "why": [
+      "You promise an amount per hour and stay free to change what you run.",
+      "你承诺每小时的金额，但可以自由改变运行的内容。"
+     ]
+    },
+    "esp": {
+     "result": [
+      "EC2 Instance Savings Plan",
+      "EC2 Instance Savings Plan"
+     ],
+     "why": [
+      "Less freedom brings a larger discount, up to 72%.",
+      "自由度较低，折扣更大，最高 72%。"
+     ]
+    },
+    "db": {
+     "result": [
+      "Reserved DB instance or Database Savings Plan",
+      "预留数据库实例或 Database Savings Plan"
+     ],
+     "why": [
+      "Compute Savings Plans don't cover databases, which have their own commitments.",
+      "Compute Savings Plan 不涵盖数据库，数据库有自己的承诺方案。"
+     ]
+    }
+   }
+  }
+ ],
+ "cost-2": [
+  {
+   "type": "flow",
+   "title": [
+    "The hidden cost of a failed upload",
+    "上传失败的隐藏费用"
+   ],
+   "nodes": [
+    {
+     "id": "app",
+     "at": [
+      1,
+      0
+     ],
+     "name": [
+      "Video app",
+      "视频应用"
+     ]
+    },
+    {
+     "id": "p1",
+     "at": [
+      0,
+      1
+     ],
+     "name": [
+      "Part 1",
+      "分段 1"
+     ]
+    },
+    {
+     "id": "p2",
+     "at": [
+      1,
+      1
+     ],
+     "name": [
+      "Part 2",
+      "分段 2"
+     ]
+    },
+    {
+     "id": "p3",
+     "at": [
+      2,
+      1
+     ],
+     "name": [
+      "Part 3",
+      "分段 3"
+     ]
+    },
+    {
+     "id": "rule",
+     "at": [
+      0,
+      2
+     ],
+     "name": [
+      "Lifecycle rule",
+      "生命周期规则"
+     ]
+    },
+    {
+     "id": "obj",
+     "at": [
+      2,
+      2
+     ],
+     "name": [
+      "Finished video",
+      "完整的视频"
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "name": [
+      "S3 bucket",
+      "S3 存储桶"
+     ],
+     "from": [
+      0,
+      1
+     ],
+     "to": [
+      2,
+      2
+     ]
+    }
+   ],
+   "links": [
+    [
+     "app",
+     "p1"
+    ],
+    [
+     "app",
+     "p2"
+    ],
+    [
+     "app",
+     "p3"
+    ],
+    [
+     "p1",
+     "obj"
+    ],
+    [
+     "p2",
+     "obj"
+    ],
+    [
+     "p3",
+     "obj"
+    ],
+    [
+     "rule",
+     "p1"
+    ],
+    [
+     "rule",
+     "p2"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "Upload succeeds",
+      "上传成功"
+     ],
+     "steps": [
+      {
+       "on": [
+        "app",
+        "app>p1",
+        "p1",
+        "app>p2",
+        "p2",
+        "app>p3",
+        "p3"
+       ],
+       "say": [
+        "A large video is cut into parts that travel at the same time. If one part fails, only that part is sent again.",
+        "大视频被切成多个分段同时传输。某个分段失败时，只需重传这一段。"
+       ]
+      },
+      {
+       "on": [
+        "p1",
+        "p1>obj",
+        "p2",
+        "p2>obj",
+        "p3",
+        "p3>obj",
+        "obj"
+       ],
+       "say": [
+        "The app says \"complete\", and S3 joins the parts into one object. The separate parts no longer exist.",
+        "应用发出“完成”请求，S3 把分段合并成一个对象，单独的分段不再存在。"
+       ]
+      },
+      {
+       "on": [
+        "obj"
+       ],
+       "say": [
+        "From now on you pay for this one object, in the storage class you chose for it.",
+        "从此你只为这一个对象付费，按你为它选的存储类别计价。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "The upload breaks off",
+      "上传中断"
+     ],
+     "off": [
+      "app>p3",
+      "p3",
+      "obj",
+      "rule"
+     ],
+     "steps": [
+      {
+       "on": [
+        "app",
+        "app>p1",
+        "p1",
+        "app>p2",
+        "p2"
+       ],
+       "say": [
+        "Parts 1 and 2 have arrived when the laptop is closed. Part 3 never comes, and nobody says \"complete\".",
+        "分段 1 和 2 已到达时，笔记本电脑被合上了。分段 3 再也没来，也没有“完成”请求。"
+       ]
+      },
+      {
+       "on": [
+        "obj"
+       ],
+       "bad": true,
+       "say": [
+        "So there is no video, and the normal object list looks empty. Everyone thinks the failed upload left nothing behind.",
+        "所以没有视频，普通的对象列表看起来是空的。大家都以为失败的上传什么都没留下。"
+       ]
+      },
+      {
+       "on": [
+        "p1",
+        "p2"
+       ],
+       "bad": true,
+       "say": [
+        "But S3 keeps both parts, in case the upload continues, and bills them every month. Thousands of failures add up.",
+        "但 S3 会保留这两个分段，以便上传继续，并且每月收费。成千上万次失败累积起来就很可观。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "A rule cleans up",
+      "用规则清理"
+     ],
+     "off": [
+      "app>p3",
+      "p3",
+      "obj"
+     ],
+     "steps": [
+      {
+       "on": [
+        "app",
+        "app>p1",
+        "p1",
+        "app>p2",
+        "p2"
+       ],
+       "say": [
+        "The same upload breaks off again and leaves two parts.",
+        "同样的上传再次中断，留下两个分段。"
+       ]
+      },
+      {
+       "on": [
+        "rule"
+       ],
+       "say": [
+        "This bucket has a lifecycle rule: remove uploads that are still incomplete seven days after they started.",
+        "这个存储桶有一条生命周期规则：上传开始七天后仍未完成的，就清除。"
+       ]
+      },
+      {
+       "on": [
+        "rule",
+        "rule>p1",
+        "p1",
+        "rule>p2",
+        "p2"
+       ],
+       "say": [
+        "After seven days S3 deletes the parts, and the charge stops. The rule itself costs nothing, so every bucket can have one.",
+        "七天后 S3 删除这些分段，不再收费。这种规则本身不花钱，所以每个存储桶都可以设置。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "decide",
+   "title": [
+    "Cheapest fit for this database?",
+    "这个数据库怎样最省钱？"
+   ],
+   "start": "q1",
+   "nodes": {
+    "q1": {
+     "ask": [
+      "Is it a relational database or DynamoDB?",
+      "是关系数据库还是 DynamoDB？"
+     ],
+     "options": [
+      [
+       [
+        "Relational",
+        "关系数据库"
+       ],
+       "q2"
+      ],
+      [
+       [
+        "DynamoDB",
+        "DynamoDB"
+       ],
+       "q3"
+      ]
+     ]
+    },
+    "q2": {
+     "ask": [
+      "When is it used?",
+      "什么时候使用？"
+     ],
+     "options": [
+      [
+       [
+        "All day, for years",
+        "全天，持续多年"
+       ],
+       "ri"
+      ],
+      [
+       [
+        "In fixed office hours",
+        "固定的办公时间"
+       ],
+       "stop"
+      ],
+      [
+       [
+        "Now and then, unpredictable",
+        "偶尔，不可预测"
+       ],
+       "sv2"
+      ]
+     ]
+    },
+    "q3": {
+     "ask": [
+      "Which description fits?",
+      "哪种描述符合？"
+     ],
+     "options": [
+      [
+       [
+        "New or sudden, unknown traffic",
+        "新应用，或突发、未知的流量"
+       ],
+       "od"
+      ],
+      [
+       [
+        "Steady, well-known traffic",
+        "平稳、已知的流量"
+       ],
+       "prov"
+      ],
+      [
+       [
+        "Lots of data, hardly any reads",
+        "数据很多，几乎不读"
+       ],
+       "ia"
+      ]
+     ]
+    },
+    "ri": {
+     "result": [
+      "Reserved DB instance",
+      "预留数据库实例"
+     ],
+     "why": [
+      "A promise for one or three years lowers the price, and here every hour is used.",
+      "承诺一年或三年可降低价格，而这里每个小时都用得上。"
+     ]
+    },
+    "stop": {
+     "result": [
+      "Stop RDS on a schedule",
+      "按计划停止 RDS"
+     ],
+     "why": [
+      "You pay no instance hours while it is stopped, only storage. It restarts by itself after 7 days.",
+      "停止期间不付实例费用，只付存储费。它在 7 天后会自动启动。"
+     ]
+    },
+    "sv2": {
+     "result": [
+      "Aurora Serverless v2 with minimum 0",
+      "Aurora Serverless v2，最小容量为 0"
+     ],
+     "why": [
+      "It follows the load and pauses when nobody uses it. Waking up takes some seconds.",
+      "它随负载变化，没人用时会暂停。唤醒需要几秒。"
+     ]
+    },
+    "od": {
+     "result": [
+      "On-demand mode",
+      "按需模式"
+     ],
+     "why": [
+      "You pay per request, so a quiet day costs almost nothing.",
+      "按请求付费，所以清淡的日子几乎不花钱。"
+     ]
+    },
+    "prov": {
+     "result": [
+      "Provisioned mode, auto scaling, reserved capacity",
+      "预置模式、自动伸缩，加预留容量"
+     ],
+     "why": [
+      "Known traffic is cheaper when you book it in advance.",
+      "流量已知时，提前预订更便宜。"
+     ]
+    },
+    "ia": {
+     "result": [
+      "DynamoDB Standard-IA table class",
+      "DynamoDB Standard-IA 表类"
+     ],
+     "why": [
+      "Storage costs less and each read costs more, which suits data that mostly just sits there.",
+      "存储更便宜，每次读取更贵，适合大部分时间只是放着的数据。"
+     ]
+    }
+   }
+  }
+ ],
+ "cost-3": [
+  {
+   "type": "flow",
+   "title": [
+    "Two paths from a private server to S3",
+    "私有服务器到 S3 的两条路径"
+   ],
+   "nodes": [
+    {
+     "id": "web",
+     "at": [
+      0,
+      0
+     ],
+     "name": [
+      "Internet site",
+      "互联网网站"
+     ]
+    },
+    {
+     "id": "s3",
+     "at": [
+      2,
+      0
+     ],
+     "name": [
+      "Amazon S3, same Region",
+      "同 Region 的 Amazon S3"
+     ]
+    },
+    {
+     "id": "igw",
+     "at": [
+      0,
+      1
+     ],
+     "name": [
+      "Internet gateway",
+      "互联网网关"
+     ]
+    },
+    {
+     "id": "ep",
+     "at": [
+      2,
+      2
+     ],
+     "name": [
+      "Gateway endpoint",
+      "网关终端节点"
+     ]
+    },
+    {
+     "id": "nat",
+     "at": [
+      0,
+      2
+     ],
+     "name": [
+      "NAT gateway",
+      "NAT 网关"
+     ]
+    },
+    {
+     "id": "srv",
+     "at": [
+      1,
+      3
+     ],
+     "name": [
+      "Private server",
+      "私有服务器"
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "name": [
+      "VPC",
+      "VPC"
+     ],
+     "from": [
+      0,
+      2
+     ],
+     "to": [
+      2,
+      3
+     ]
+    },
+    {
+     "name": [
+      "Public",
+      "公有"
+     ],
+     "from": [
+      0,
+      2
+     ],
+     "to": [
+      0,
+      2
+     ]
+    },
+    {
+     "name": [
+      "Private",
+      "私有"
+     ],
+     "from": [
+      0,
+      3
+     ],
+     "to": [
+      2,
+      3
+     ]
+    }
+   ],
+   "links": [
+    [
+     "srv",
+     "nat"
+    ],
+    [
+     "nat",
+     "igw"
+    ],
+    [
+     "igw",
+     "s3"
+    ],
+    [
+     "igw",
+     "web"
+    ],
+    [
+     "srv",
+     "ep"
+    ],
+    [
+     "ep",
+     "s3"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "Through the NAT gateway",
+      "经过 NAT 网关"
+     ],
+     "off": [
+      "ep"
+     ],
+     "steps": [
+      {
+       "on": [
+        "srv",
+        "srv>nat",
+        "nat"
+       ],
+       "say": [
+        "The server sends 50 TB of backups a month. Its route table knows only one way out: the NAT gateway.",
+        "服务器每月发送 50 TB 备份。它的路由表只有一条出路：NAT 网关。"
+       ]
+      },
+      {
+       "on": [
+        "nat"
+       ],
+       "bad": true,
+       "say": [
+        "The NAT gateway charges for every GB it handles. For 50 TB, this fee is many times larger than the gateway's hourly charge.",
+        "NAT 网关对处理的每 GB 收费。对 50 TB 来说，这笔费用是网关小时费的许多倍。"
+       ]
+      },
+      {
+       "on": [
+        "nat",
+        "nat>igw",
+        "igw",
+        "igw>s3",
+        "s3"
+       ],
+       "say": [
+        "The bytes then reach S3 in the same Region, and this transfer is free. So the whole cost came from the detour.",
+        "随后数据到达同一 Region 的 S3，这段传输免费。所以费用全部来自绕路。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Gateway endpoint added",
+      "添加网关终端节点"
+     ],
+     "steps": [
+      {
+       "on": [
+        "ep"
+       ],
+       "say": [
+        "You create a gateway endpoint for S3. It has no hourly charge and no charge per GB.",
+        "你为 S3 创建一个网关终端节点。它没有小时费，也没有按 GB 的费用。"
+       ]
+      },
+      {
+       "on": [
+        "srv",
+        "srv>ep",
+        "ep"
+       ],
+       "say": [
+        "It adds a route for S3 addresses to the private route table. This route is more specific than \"everything to NAT\", so it wins.",
+        "它在私有路由表中为 S3 的地址添加一条路由。这条路由比“全部走 NAT”更具体，所以优先。"
+       ]
+      },
+      {
+       "on": [
+        "ep",
+        "ep>s3",
+        "s3"
+       ],
+       "say": [
+        "The same 50 TB now travel for free. The application didn't change at all.",
+        "同样的 50 TB 现在免费传输，应用完全不用改。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "What still needs NAT",
+      "哪些仍需要 NAT"
+     ],
+     "steps": [
+      {
+       "on": [
+        "srv",
+        "srv>nat",
+        "nat"
+       ],
+       "say": [
+        "The server also sends 1 TB a month to a partner's website. That isn't S3, so the endpoint's route doesn't match.",
+        "服务器每月还向合作伙伴的网站发送 1 TB。那不是 S3，所以不匹配终端节点的路由。"
+       ]
+      },
+      {
+       "on": [
+        "nat",
+        "nat>igw",
+        "igw",
+        "igw>web",
+        "web"
+       ],
+       "say": [
+        "This traffic still uses the NAT gateway. It pays for processing and also for data leaving AWS to the internet.",
+        "这部分流量仍经过 NAT 网关，既付处理费，也付从 AWS 流出到互联网的费用。"
+       ]
+      },
+      {
+       "on": [
+        "nat"
+       ],
+       "say": [
+        "So you keep the NAT gateway, but it handles 1 TB instead of 51. The small rest is the price of reaching the internet.",
+        "所以 NAT 网关要保留，但它只处理 1 TB，而不是 51 TB。剩下的小额费用就是访问互联网的代价。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "match",
+   "title": [
+    "Match the bill and the cheaper path",
+    "把账单问题与更便宜的路径配对"
+   ],
+   "pairs": [
+    [
+     [
+      "Private servers read 30 TB a month from a DynamoDB table through NAT",
+      "私有服务器每月经 NAT 从 DynamoDB 表读取 30 TB"
+     ],
+     [
+      "Gateway endpoint",
+      "网关终端节点"
+     ]
+    ],
+    [
+     [
+      "Private servers push 20 TB a month into Kinesis through NAT",
+      "私有服务器每月经 NAT 向 Kinesis 写入 20 TB"
+     ],
+     [
+      "Interface endpoint",
+      "接口终端节点"
+     ]
+    ],
+    [
+     [
+      "The same training video is downloaded from S3 by 100,000 viewers",
+      "10 万名观众从 S3 下载同一个培训视频"
+     ],
+     [
+      "CloudFront in front of S3",
+      "在 S3 前面加 CloudFront"
+     ]
+    ],
+    [
+     [
+      "Two servers in one zone call each other by their public addresses",
+      "同一可用区的两台服务器用公有地址互相调用"
+     ],
+     [
+      "Private IP addresses",
+      "私有 IP 地址"
+     ]
+    ],
+    [
+     [
+      "Raw data in Tokyo is copied to Ireland each night just to be summed up",
+      "东京的原始数据每晚复制到爱尔兰，只为求和"
+     ],
+     [
+      "Compute in Tokyo, send the result",
+      "在东京计算，只发送结果"
+     ]
+    ],
+    [
+     [
+      "Servers in zone B read product data from a database copy in zone A all day",
+      "可用区 B 的服务器整天从可用区 A 的数据库副本读取商品数据"
+     ],
+     [
+      "A read copy in each zone",
+      "每个可用区各放一个读取副本"
+     ]
+    ]
+   ]
+  }
+ ],
+ "cost-4": [
+  {
+   "type": "flow",
+   "title": [
+    "Where billing data goes",
+    "账单数据流向哪里"
+   ],
+   "nodes": [
+    {
+     "id": "tag",
+     "at": [
+      0,
+      0
+     ],
+     "name": [
+      "Tag key \"Team\" activated",
+      "已激活标签键 Team"
+     ]
+    },
+    {
+     "id": "res",
+     "at": [
+      2,
+      0
+     ],
+     "name": [
+      "Servers, disks, databases",
+      "服务器、磁盘、数据库"
+     ]
+    },
+    {
+     "id": "bill",
+     "at": [
+      1,
+      1
+     ],
+     "name": [
+      "Billing data",
+      "账单数据"
+     ]
+    },
+    {
+     "id": "bud",
+     "at": [
+      0,
+      2
+     ],
+     "name": [
+      "AWS Budgets",
+      "AWS Budgets"
+     ]
+    },
+    {
+     "id": "ce",
+     "at": [
+      1,
+      2
+     ],
+     "name": [
+      "Cost Explorer",
+      "Cost Explorer"
+     ]
+    },
+    {
+     "id": "de",
+     "at": [
+      2,
+      2
+     ],
+     "name": [
+      "Data Exports",
+      "Data Exports"
+     ]
+    },
+    {
+     "id": "act",
+     "at": [
+      0,
+      3
+     ],
+     "name": [
+      "Email, or an action",
+      "邮件或操作"
+     ]
+    },
+    {
+     "id": "ath",
+     "at": [
+      1,
+      3
+     ],
+     "name": [
+      "Athena",
+      "Athena"
+     ]
+    },
+    {
+     "id": "s3",
+     "at": [
+      2,
+      3
+     ],
+     "name": [
+      "S3 bucket",
+      "S3 存储桶"
+     ]
+    }
+   ],
+   "links": [
+    [
+     "res",
+     "bill"
+    ],
+    [
+     "tag",
+     "bill"
+    ],
+    [
+     "bill",
+     "bud"
+    ],
+    [
+     "bill",
+     "ce"
+    ],
+    [
+     "bill",
+     "de"
+    ],
+    [
+     "bud",
+     "act"
+    ],
+    [
+     "de",
+     "s3"
+    ],
+    [
+     "ath",
+     "s3"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "Warn me",
+      "提醒我"
+     ],
+     "steps": [
+      {
+       "on": [
+        "res",
+        "res>bill",
+        "bill"
+       ],
+       "say": [
+        "Everything you run reports its usage, which becomes billing data. This takes hours, so no cost tool shows the present minute.",
+        "你运行的一切都会上报用量，变成账单数据。这需要几个小时，所以没有成本工具能显示此刻的费用。"
+       ]
+      },
+      {
+       "on": [
+        "bill",
+        "bill>bud",
+        "bud"
+       ],
+       "say": [
+        "You set a monthly budget slightly above your usual cost. Budgets compares it with the actual cost and with a forecast for the whole month.",
+        "你设置一个略高于平时费用的每月预算。Budgets 会把它与实际成本以及全月预测比较。"
+       ]
+      },
+      {
+       "on": [
+        "bud",
+        "bud>act",
+        "act"
+       ],
+       "say": [
+        "On day 12 the forecast passes the limit, so you get an email while there is still time to react.",
+        "第 12 天，预测超过限额，你收到邮件，还来得及应对。"
+       ]
+      },
+      {
+       "on": [
+        "act"
+       ],
+       "bad": true,
+       "say": [
+        "By default that is all: nothing is switched off. Only a budget action that you configure can stop instances or attach a policy.",
+        "默认仅此而已：不会关闭任何东西。只有你配置了预算操作，才能停止实例或附加策略。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Explain the bill",
+      "解释账单"
+     ],
+     "steps": [
+      {
+       "on": [
+        "tag",
+        "tag>bill",
+        "bill"
+       ],
+       "say": [
+        "Resources carry a tag such as Team=Search, and the tag key is activated for cost allocation. From then on, each cost line shows the team.",
+        "资源带有 Team=Search 这样的标签，并且标签键已激活用于成本分配。从此每一行费用都带有团队信息。"
+       ]
+      },
+      {
+       "on": [
+        "bill",
+        "bill>ce",
+        "ce"
+       ],
+       "say": [
+        "Cost Explorer draws the last months by service or by team. You see that Search grew by 40%.",
+        "Cost Explorer 按服务或团队画出最近几个月的费用。你看到 Search 团队增长了 40%。"
+       ]
+      },
+      {
+       "on": [
+        "bill",
+        "bill>de",
+        "de",
+        "de>s3",
+        "s3"
+       ],
+       "say": [
+        "For the exact reason you need every line. Data Exports writes them to your bucket, by hour and by resource.",
+        "要找出确切原因，需要每一行明细。Data Exports 按小时、按资源把它们写入你的存储桶。"
+       ]
+      },
+      {
+       "on": [
+        "ath",
+        "ath>s3",
+        "s3"
+       ],
+       "say": [
+        "Athena reads those files with SQL and finds the one database that was made larger on 3 May.",
+        "Athena 用 SQL 读取这些文件，找到 5 月 3 日被调大的那个数据库。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Tag key not activated",
+      "标签键未激活"
+     ],
+     "off": [
+      "tag"
+     ],
+     "steps": [
+      {
+       "on": [
+        "res"
+       ],
+       "say": [
+        "The teams have tagged all their servers and disks carefully.",
+        "各团队都认真地给所有服务器和磁盘打了标签。"
+       ]
+      },
+      {
+       "on": [
+        "tag",
+        "tag>bill",
+        "bill"
+       ],
+       "bad": true,
+       "say": [
+        "But nobody activated the tag key in the billing console of the management account, so the billing data ignores it.",
+        "但没人在管理账户的账单控制台中激活标签键，所以账单数据忽略了它。"
+       ]
+      },
+      {
+       "on": [
+        "bill",
+        "bill>ce",
+        "ce"
+       ],
+       "bad": true,
+       "say": [
+        "Cost Explorer can't split the cost by team. Activate the key now, and ask for a backfill of up to 12 months.",
+        "Cost Explorer 无法按团队拆分成本。现在就激活标签键，并申请最多 12 个月的回填。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "match",
+   "title": [
+    "Match the question and the cost tool",
+    "把问题与成本工具配对"
+   ],
+   "pairs": [
+    [
+     [
+      "Nobody set a limit, but Tuesday cost three times as much as usual. Who tells me?",
+      "没人设限额，但周二的费用是平时的三倍。谁会告诉我？"
+     ],
+     [
+      "AWS Cost Anomaly Detection",
+      "AWS Cost Anomaly Detection"
+     ]
+    ],
+    [
+     [
+      "Draw last year's cost by service and guess the next three months",
+      "画出去年各服务的费用，并预测接下来三个月"
+     ],
+     [
+      "AWS Cost Explorer",
+      "AWS Cost Explorer"
+     ]
+    ],
+    [
+     [
+      "Which function has more memory than it ever uses?",
+      "哪个函数的内存比它实际用到的多？"
+     ],
+     [
+      "AWS Compute Optimizer",
+      "AWS Compute Optimizer"
+     ]
+    ],
+    [
+     [
+      "What would three servers and a database cost? Nothing is built yet.",
+      "三台服务器加一个数据库要多少钱？现在什么都还没建。"
+     ],
+     [
+      "AWS Pricing Calculator",
+      "AWS Pricing Calculator"
+     ]
+    ],
+    [
+     [
+      "Show the savings tips for all 40 accounts in one list",
+      "把全部 40 个账户的节省建议放在一张列表里"
+     ],
+     [
+      "Cost Optimization Hub",
+      "Cost Optimization Hub"
+     ]
+    ],
+    [
+     [
+      "Load every hourly line into our own SQL reports",
+      "把每小时的每一行明细导入我们自己的 SQL 报表"
+     ],
+     [
+      "AWS Data Exports",
+      "AWS Data Exports"
+     ]
+    ]
+   ]
+  }
+ ]
+}

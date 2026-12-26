@@ -1,0 +1,2723 @@
+{
+ "lessons": [
+  {
+   "id": "cost-1",
+   "title": [
+    "Paying for compute: commit, borrow or pay full price",
+    "计算付费：承诺、借用或全价"
+   ],
+   "ask": [
+    "A company uses at least 10 servers every hour of the year and up to 40 on busy afternoons. AWS gives a large discount for a promise to spend a fixed amount every hour. How much should the company promise?",
+    "一家公司全年每小时至少使用 10 台服务器，繁忙的下午最多 40 台。如果承诺每小时花费固定金额，AWS 会给很大折扣。公司应该承诺多少？"
+   ],
+   "answer": [
+    "About the value of the 10 that always run. A promise is paid every hour, used or not, so promising the peak would waste most of it at night.",
+    "大约相当于始终运行的 10 台。承诺每小时都要付费，不管是否使用，所以按峰值承诺会在夜间浪费大部分。"
+   ],
+   "body": [
+    "You know the three basic prices: On-Demand (full price), a commitment (cheaper for 1 or 3 years) and Spot (spare capacity that AWS can take back after a 2-minute warning). This lesson separates the kinds of commitment.\n\n| Commitment | Covers | Freedom | Discount |\n|---|---|---|---|\n| **Compute Savings Plan** | EC2, Fargate (containers without servers), Lambda (functions) | Any instance family, size, Region, operating system | Up to 66% |\n| **EC2 Instance Savings Plan** | EC2 only | One family in one Region, any size | Up to 72% |\n| **Standard Reserved Instance (RI)** | A described EC2 instance | Few changes; can be sold in the RI Marketplace | Up to 72% |\n| **Convertible RI** | A described EC2 instance | Can be exchanged for another type; can't be sold | Up to 66% |\n\nA **Savings Plan** is a promise to spend an amount per hour. A **Reserved Instance** is a promise about particular instances. Paying upfront lowers the price further.\n\nManaged databases, caches and search (RDS, ElastiCache, Redshift, OpenSearch) have their own reservations. Compute Savings Plans don't cover databases. A separate **Database Savings Plan** (1 year) covers RDS, Aurora, DynamoDB and several other database services.\n\n### A discount is not a guarantee of capacity\n\nA Savings Plan doesn't promise that AWS has a free server for you. For that you need one of these:\n\n- **On-Demand Capacity Reservation:** holds capacity in one Availability Zone for as long as you want, and is billed whether used or not. A Savings Plan can lower its price.\n- **Zonal RI:** a discount and capacity in one zone, for 1 or 3 years. A regional RI holds no capacity.\n\n### Worked example\n\n| Work | Purchase |\n|---|---|\n| 10 web servers, always on | Savings Plan |\n| Up to 30 more in the afternoon | On-Demand |\n| Nightly video conversion that can restart | Spot, several instance types |\n| Test servers, office hours only | On-Demand, stopped at night by a schedule |\n\nFor Spot, save progress regularly and allow many instance types and zones.\n\n### Pay for less\n\nBefore you commit, choose the right size, and consider **AWS Graviton** (Arm) instances. They usually do the same work for less money if the software runs on Arm.",
+    "你已经知道三种基本价格：按需（On-Demand，全价）、承诺（1 年或 3 年，更便宜）和 Spot（闲置容量，AWS 可提前 2 分钟通知后收回）。这一课区分不同类型的承诺。\n\n| 承诺 | 覆盖范围 | 灵活性 | 折扣 |\n|---|---|---|---|\n| **Compute Savings Plan** | EC2、Fargate（无服务器容器）、Lambda（函数） | 任意实例系列、规格、Region、操作系统 | 最高 66% |\n| **EC2 Instance Savings Plan** | 仅 EC2 | 一个 Region 中的一个系列，任意规格 | 最高 72% |\n| **标准预留实例（Standard RI）** | 指定的 EC2 实例 | 很少能更改；可在 RI Marketplace 出售 | 最高 72% |\n| **可转换预留实例（Convertible RI）** | 指定的 EC2 实例 | 可换成其他类型；不能出售 | 最高 66% |\n\n**Savings Plan** 是对每小时花费金额的承诺。**预留实例（Reserved Instance）** 是对特定实例的承诺。预付费用可以进一步降低价格。\n\n托管的数据库、缓存和搜索服务（RDS、ElastiCache、Redshift、OpenSearch）有各自的预留方式。Compute Savings Plan 不覆盖数据库。另有单独的 **Database Savings Plan**（1 年期），覆盖 RDS、Aurora、DynamoDB 和其他几种数据库服务。\n\n### 折扣不等于容量保证\n\nSavings Plan 不保证 AWS 一定有空闲服务器给你。要保证容量，需要下面其中一种：\n\n- **按需容量预留（On-Demand Capacity Reservation）：** 在一个可用区中保留容量，时间长短由你决定，不管是否使用都会计费。Savings Plan 可以降低它的价格。\n- **可用区级 RI（Zonal RI）：** 在一个可用区同时提供折扣和容量，期限 1 年或 3 年。区域级 RI（Regional RI）不保留容量。\n\n### 实例演算\n\n| 工作 | 购买方式 |\n|---|---|\n| 10 台始终运行的 Web 服务器 | Savings Plan |\n| 下午最多增加 30 台 | 按需 |\n| 可以重新开始的夜间视频转换 | Spot，多种实例类型 |\n| 仅在办公时间使用的测试服务器 | 按需，夜间按计划停止 |\n\n使用 Spot 时，应定期保存进度，并允许多种实例类型和多个可用区。\n\n### 减少付费\n\n在承诺之前，先选择合适的规格，并考虑 **AWS Graviton**（Arm）实例。如果软件能在 Arm 上运行，它们通常能用更少的钱完成同样的工作。"
+   ],
+   "cues": [
+    [
+     [
+      "steady use for 1 to 3 years, may move between EC2, Fargate and Lambda",
+      "稳定使用 1 到 3 年，可能在 EC2、Fargate 和 Lambda 之间迁移"
+     ],
+     [
+      "Compute Savings Plan",
+      "Compute Savings Plan"
+     ]
+    ],
+    [
+     [
+      "same instance family and Region for years, largest discount",
+      "多年使用同一实例系列和 Region，要求最大折扣"
+     ],
+     [
+      "EC2 Instance Savings Plan",
+      "EC2 Instance Savings Plan"
+     ]
+    ],
+    [
+     [
+      "fault-tolerant, can restart, flexible time",
+      "能容错、可以重新开始、时间灵活"
+     ],
+     [
+      "Spot Instances",
+      "Spot 实例"
+     ]
+    ],
+    [
+     [
+      "capacity must be available for a short event in one zone",
+      "短期活动需要保证某个可用区有容量"
+     ],
+     [
+      "On-Demand Capacity Reservation",
+      "按需容量预留"
+     ]
+    ],
+    [
+     [
+      "short project, can't be interrupted",
+      "短期项目，不能中断"
+     ],
+     [
+      "On-Demand",
+      "按需"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "\"A Savings Plan guarantees capacity.\" It only lowers the price. Use a Capacity Reservation for capacity.",
+     "“Savings Plan 能保证容量。”它只降低价格，要保证容量应使用容量预留。"
+    ],
+    [
+     "\"Commit to the peak for the biggest saving.\" Unused commitment is still paid. Commit to the level that is always used.",
+     "“按峰值承诺能节省最多。”没用完的承诺仍然要付费，应该按始终使用的水平承诺。"
+    ],
+    [
+     "\"A Compute Savings Plan covers RDS.\" It covers EC2, Fargate and Lambda. Databases have their own commitments.",
+     "“Compute Savings Plan 覆盖 RDS。”它覆盖 EC2、Fargate 和 Lambda，数据库有自己的承诺方式。"
+    ]
+   ]
+  },
+  {
+   "id": "cost-2",
+   "title": [
+    "Storage and database cost choices",
+    "存储与数据库的成本选择"
+   ],
+   "ask": [
+    "A company keeps ten years of invoices. New ones are opened daily, those from last year a few times a quarter, and older ones only if a tax inspector asks, with days of notice. Should all of them sit on the same kind of storage?",
+    "一家公司保存十年的发票。新发票每天都会打开，去年的每季度打开几次，更早的只有税务检查时才需要，而且会提前几天通知。它们都应该放在同一种存储上吗？"
+   ],
+   "answer": [
+    "No. Storage that is cheap to keep costs more, or takes longer, to read. Match each age group to how often and how quickly it's needed, and let a rule move the files.",
+    "不应该。保存便宜的存储，读取时更贵或更慢。应按每个时期的使用频率和速度要求来匹配，并让规则自动移动文件。"
+   ],
+   "body": [
+    "### Amazon S3 classes\n\nS3 (Simple Storage Service) stores files as objects. Down this table, keeping data gets cheaper and reading it gets dearer or slower.\n\n| Class | Reading takes | Minimum charge | Use it for |\n|---|---|---|---|\n| Standard | Milliseconds | None | Daily use |\n| Intelligent-Tiering | Milliseconds | None | Unknown or changing use |\n| Standard-IA (Infrequent Access) | Milliseconds | 30 days | About monthly use |\n| One Zone-IA | Milliseconds | 30 days | Same, but the data can be recreated |\n| Glacier Instant Retrieval | Milliseconds | 90 days | About quarterly use |\n| Glacier Flexible Retrieval | Minutes to hours | 90 days | Archives |\n| Glacier Deep Archive | 12 to 48 hours | 180 days | Kept for years, hardly ever read |\n\nA **lifecycle rule** moves or deletes objects by age. Also use it to delete old versions and **incomplete multipart uploads**: pieces of failed uploads that are billed but not shown in the normal object list. IA and Glacier Instant Retrieval bill at least 128 KB per object, so tiny files save little.\n\n### Amazon EBS disks\n\nEBS (Elastic Block Store) bills for the size you create, not the part you fill.\n\n- Change **gp2** volumes to **gp3** while they're in use. gp3 costs less per GB and includes 3,000 IOPS (disk operations per second) at any size. With gp2, more speed means a bigger disk.\n- Delete volumes left behind by terminated instances.\n- Move rarely needed snapshots to the **EBS Snapshots Archive** tier. A restore can take up to 72 hours.\n\n### Databases\n\n**RDS** and **Aurora** are managed relational databases. **DynamoDB** is a managed key-value database.\n\n| Pattern | Cheapest fit |\n|---|---|\n| RDS running all day for years | Reserved DB instance |\n| RDS used in office hours | Stop it by schedule. A stopped database starts again by itself after 7 days |\n| Relational, irregular, often idle | Aurora Serverless v2 with a minimum of 0, so it can pause |\n| DynamoDB, new or unpredictable traffic | On-demand mode, pay per request |\n| DynamoDB, steady traffic | Provisioned mode with auto scaling, plus reserved capacity |\n| DynamoDB, mostly storage, few reads | Standard-IA table class |\n\nFor simple lookups by key, DynamoDB is often cheaper than a relational database that must always run.",
+    "### Amazon S3 存储类\n\nS3（Simple Storage Service）以对象形式存储文件。在下表中越往下，保存越便宜，读取越贵或越慢。\n\n| 存储类 | 读取时间 | 最低计费时长 | 适合 |\n|---|---|---|---|\n| Standard | 毫秒 | 无 | 每天使用 |\n| Intelligent-Tiering | 毫秒 | 无 | 使用情况未知或变化 |\n| Standard-IA（不频繁访问） | 毫秒 | 30 天 | 大约每月使用 |\n| One Zone-IA | 毫秒 | 30 天 | 同上，但数据可以重新生成 |\n| Glacier Instant Retrieval | 毫秒 | 90 天 | 大约每季度使用 |\n| Glacier Flexible Retrieval | 几分钟到几小时 | 90 天 | 归档 |\n| Glacier Deep Archive | 12 到 48 小时 | 180 天 | 保存多年，几乎不读取 |\n\n**生命周期规则（lifecycle rule）** 按时间移动或删除对象。还应该用它删除旧版本和 **未完成的分段上传（incomplete multipart uploads）**：失败上传留下的片段会计费，但不会出现在普通对象列表中。IA 和 Glacier Instant Retrieval 每个对象至少按 128 KB 计费，所以很小的文件几乎不省钱。\n\n### Amazon EBS 磁盘\n\nEBS（Elastic Block Store）按创建的大小计费，而不是按已使用的部分。\n\n- 把 **gp2** 卷改为 **gp3**，使用过程中就可以更改。gp3 每 GB 更便宜，任意大小都包含 3,000 IOPS（每秒磁盘操作数）。使用 gp2 时，要更快就必须用更大的磁盘。\n- 删除已终止实例留下的卷。\n- 把很少需要的快照移到 **EBS Snapshots Archive** 层。恢复最多可能需要 72 小时。\n\n### 数据库\n\n**RDS** 和 **Aurora** 是托管的关系型数据库，**DynamoDB** 是托管的键值数据库。\n\n| 使用模式 | 最便宜的选择 |\n|---|---|\n| 多年全天运行的 RDS | 预留数据库实例 |\n| 只在办公时间使用的 RDS | 按计划停止。停止的数据库 7 天后会自动启动 |\n| 关系型、不规律、经常空闲 | 最小容量为 0 的 Aurora Serverless v2，可以暂停 |\n| DynamoDB，新应用或流量无法预测 | 按需模式，按请求付费 |\n| DynamoDB，流量稳定 | 预置模式加自动伸缩，再加预留容量 |\n| DynamoDB，主要是存储，很少读取 | Standard-IA 表类 |\n\n对于按键进行的简单查询，DynamoDB 往往比必须一直运行的关系型数据库便宜。"
+   ],
+   "cues": [
+    [
+     [
+      "access pattern unknown or changing",
+      "访问模式未知或会变化"
+     ],
+     [
+      "S3 Intelligent-Tiering",
+      "S3 Intelligent-Tiering"
+     ]
+    ],
+    [
+     [
+      "kept for years, retrieval within 48 hours is fine",
+      "保存多年，48 小时内取回即可"
+     ],
+     [
+      "S3 Glacier Deep Archive",
+      "S3 Glacier Deep Archive"
+     ]
+    ],
+    [
+     [
+      "rarely read, but must open in milliseconds",
+      "很少读取，但必须在毫秒内打开"
+     ],
+     [
+      "Glacier Instant Retrieval or an IA class",
+      "Glacier Instant Retrieval 或 IA 类"
+     ]
+    ],
+    [
+     [
+      "gp2 volumes made large only for speed",
+      "只为了速度而把 gp2 卷建得很大"
+     ],
+     [
+      "Change to gp3",
+      "改为 gp3"
+     ]
+    ],
+    [
+     [
+      "DynamoDB traffic can't be predicted",
+      "无法预测 DynamoDB 流量"
+     ],
+     [
+      "On-demand capacity mode",
+      "按需容量模式"
+     ]
+    ],
+    [
+     [
+      "development database idle nights and weekends",
+      "开发数据库在夜间和周末空闲"
+     ],
+     [
+      "Scheduled stop, or Aurora Serverless v2 that pauses",
+      "按计划停止，或使用可暂停的 Aurora Serverless v2"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "\"The cheapest storage class always gives the lowest bill.\" Frequent reads and early deletion charges can cost more than the saving.",
+     "“最便宜的存储类账单总是最低。”频繁读取和提前删除的费用可能超过节省的钱。"
+    ],
+    [
+     "\"A stopped RDS instance stays stopped.\" AWS starts it again after 7 days, and its storage is billed throughout.",
+     "“停止的 RDS 实例会一直停止。”7 天后 AWS 会重新启动它，而且存储一直计费。"
+    ],
+    [
+     "\"Failed uploads leave nothing behind.\" Parts of incomplete multipart uploads are billed until a rule or a person removes them.",
+     "“失败的上传不会留下任何东西。”未完成分段上传的片段会一直计费，直到被规则或人工删除。"
+    ]
+   ]
+  },
+  {
+   "id": "cost-3",
+   "title": [
+    "Network cost: where the bytes travel",
+    "网络成本：数据走了哪条路"
+   ],
+   "ask": [
+    "Private servers send 50 TB of backups a month to S3 in the same Region. The bill shows a large charge for the NAT gateway. The servers and the storage are both inside AWS. Why does the traffic cost anything?",
+    "私有服务器每月向同一 Region 的 S3 发送 50 TB 备份。账单显示 NAT 网关有一大笔费用。服务器和存储都在 AWS 内部，为什么这些流量还要付费？"
+   ],
+   "answer": [
+    "Because of the path. The data passes through the NAT gateway, which charges for each GB it processes. A gateway endpoint gives a direct path to S3 at no charge.",
+    "因为路径。数据经过 NAT 网关，而它按处理的每 GB 收费。网关终端节点提供到 S3 的直接路径，而且不收费。"
+   ],
+   "body": [
+    "On AWS the path decides the price. Learn this table:\n\n| Path | Transfer charge |\n|---|---|\n| Internet into AWS | Free |\n| Same Availability Zone (AZ), private IP addresses | Free |\n| Between AZs in one Region | Charged in each direction |\n| Between Regions | Charged to the sender, higher |\n| AWS out to the internet | Charged, usually the highest |\n| EC2 to S3 or DynamoDB in the same Region | Free, but a NAT gateway on the way adds its own charge |\n| S3, a load balancer or EC2 to CloudFront | Free |\n\nTwo servers that talk through their **public** IP addresses pay even inside one AZ. Use private addresses.\n\n### NAT gateway or endpoint\n\nA **NAT gateway** lets private servers start connections to the internet. A **VPC endpoint** is a private path to an AWS service.\n\n| | Hourly charge | Charge per GB | Reaches |\n|---|---|---|---|\n| NAT gateway | Yes | Yes, high | Internet and AWS services |\n| Interface endpoint | Yes, per AZ | Yes, low | One AWS service each, many supported |\n| Gateway endpoint | No | No | S3 and DynamoDB only |\n\n**Worked example.** Servers in zones A and B send 50 TB a month to S3 and 1 TB to the internet through one NAT gateway in zone A.\n\n1. Add an S3 gateway endpoint. 50 of the 51 TB no longer use the NAT gateway.\n2. Consider a second NAT gateway in zone B. It avoids cross-zone charges for zone B's traffic, but adds an hourly charge. With little traffic left, the reason is resilience rather than cost.\n\nFor heavy traffic to other services, such as Kinesis (data streams) or ECR (container images), an interface endpoint usually costs less than NAT.\n\n### Fewer bytes over expensive paths\n\n- **Amazon CloudFront** stores copies of files close to users. AWS doesn't charge for the transfer from S3 to CloudFront, repeated downloads don't go back to S3, and the price per GB to users is usually lower than from S3 directly.\n- Process data in the Region where it's stored and send only the result.\n- Let servers read from a copy in their own AZ. But don't give up a second AZ just to avoid transfer charges.",
+    "在 AWS 上，路径决定价格。请记住这张表：\n\n| 路径 | 传输费用 |\n|---|---|\n| 从互联网进入 AWS | 免费 |\n| 同一可用区（AZ），使用私有 IP 地址 | 免费 |\n| 同一 Region 的 AZ 之间 | 每个方向都收费 |\n| Region 之间 | 向发送方收费，价格更高 |\n| 从 AWS 到互联网 | 收费，通常最贵 |\n| EC2 到同一 Region 的 S3 或 DynamoDB | 免费，但中间的 NAT 网关会另外收费 |\n| S3、负载均衡器或 EC2 到 CloudFront | 免费 |\n\n两台服务器如果通过 **公网** IP 地址通信，即使在同一个 AZ 也要付费。应使用私有地址。\n\n### NAT 网关还是终端节点\n\n**NAT 网关** 让私有服务器能够主动连接互联网。**VPC 终端节点（VPC endpoint）** 是通往 AWS 服务的私有路径。\n\n| | 每小时费用 | 每 GB 费用 | 可以到达 |\n|---|---|---|---|\n| NAT 网关 | 有 | 有，较高 | 互联网和 AWS 服务 |\n| 接口终端节点 | 有，按 AZ 计 | 有，较低 | 每个对应一项 AWS 服务，支持很多服务 |\n| 网关终端节点 | 无 | 无 | 仅 S3 和 DynamoDB |\n\n**实例演算。** 可用区 A 和 B 的服务器通过 A 中的一个 NAT 网关，每月向 S3 发送 50 TB，向互联网发送 1 TB。\n\n1. 增加 S3 网关终端节点。51 TB 中有 50 TB 不再使用 NAT 网关。\n2. 考虑在可用区 B 增加第二个 NAT 网关。它能避免 B 的跨可用区费用，但会增加每小时费用。剩下的流量很少时，这样做的理由是韧性，而不是成本。\n\n对于发往 Kinesis（数据流）或 ECR（容器镜像）等其他服务的大流量，接口终端节点通常比 NAT 便宜。\n\n### 减少昂贵路径上的数据\n\n- **Amazon CloudFront** 在靠近用户的地方保存文件副本。AWS 不对从 S3 到 CloudFront 的传输收费，重复下载不会回到 S3，而且到用户的每 GB 价格通常低于直接从 S3 下载。\n- 在数据所在的 Region 处理数据，只发送结果。\n- 让服务器从自己 AZ 中的副本读取。但不要只为了避免传输费用而放弃第二个 AZ。"
+   ],
+   "cues": [
+    [
+     [
+      "high NAT gateway charges, traffic goes to S3 or DynamoDB",
+      "NAT 网关费用高，流量发往 S3 或 DynamoDB"
+     ],
+     [
+      "Gateway endpoint",
+      "网关终端节点"
+     ]
+    ],
+    [
+     [
+      "high NAT charges, traffic goes to another AWS service",
+      "NAT 费用高，流量发往其他 AWS 服务"
+     ],
+     [
+      "Interface endpoint for that service",
+      "该服务的接口终端节点"
+     ]
+    ],
+    [
+     [
+      "many users download the same files, high transfer to the internet",
+      "大量用户下载相同文件，互联网传输费用高"
+     ],
+     [
+      "CloudFront",
+      "CloudFront"
+     ]
+    ],
+    [
+     [
+      "inter-AZ transfer charges for a chatty application",
+      "通信频繁的应用产生跨可用区传输费用"
+     ],
+     [
+      "Keep traffic in one zone where possible, with a copy in each zone",
+      "尽量让流量留在同一可用区，并在每个可用区保留副本"
+     ]
+    ],
+    [
+     [
+      "large raw data in one Region, computing in another",
+      "大量原始数据在一个 Region，计算在另一个 Region"
+     ],
+     [
+      "Move the computing to the data",
+      "把计算移到数据所在的 Region"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "\"Traffic inside AWS is free.\" Traffic between zones and Regions is charged, and so is processing by a NAT gateway.",
+     "“AWS 内部的流量是免费的。”可用区之间和 Region 之间的流量都收费，NAT 网关的处理也收费。"
+    ],
+    [
+     "\"All VPC endpoints are free.\" Only gateway endpoints are. Interface endpoints have hourly and per-GB charges.",
+     "“所有 VPC 终端节点都免费。”只有网关终端节点免费，接口终端节点按小时和每 GB 收费。"
+    ],
+    [
+     "\"CloudFront is only for speed.\" It often lowers transfer cost too, because repeated downloads don't go back to the origin.",
+     "“CloudFront 只是为了速度。”它通常也能降低传输成本，因为重复下载不会回到源站。"
+    ]
+   ]
+  },
+  {
+   "id": "cost-4",
+   "title": [
+    "Cost tools: warn, explain, detail, advise",
+    "成本工具：预警、解释、明细与建议"
+   ],
+   "ask": [
+    "A finance manager asks four things: warn me before we overspend, show me what grew, give me every line for my own database, and tell me which servers are too big. Would you expect one tool to answer all four?",
+    "财务经理提出四个要求：超支之前提醒我；告诉我什么费用增长了；把每一行明细给我放进自己的数据库；告诉我哪些服务器太大。你觉得一个工具能回答全部四个问题吗？"
+   ],
+   "answer": [
+    "No. Warning, exploring, raw data and advice are four different jobs, and AWS has a tool for each. Match the verb in the question to the tool.",
+    "不能。预警、探索、原始数据和建议是四种不同的工作，AWS 为每一种都提供了工具。把题目中的动词和工具对应起来即可。"
+   ],
+   "body": [
+    "Look for the verb in the question.\n\n| Need | Tool |\n|---|---|\n| **Warn** me when actual or forecast cost passes a limit | AWS Budgets |\n| **Act** when the limit is passed: attach a policy, stop instances | AWS Budgets actions |\n| **Notice** unusual spending without a fixed limit | AWS Cost Anomaly Detection |\n| **Explore** cost over time in charts, forecast it, get Savings Plan advice | AWS Cost Explorer |\n| **Export** every line, by hour and resource, to query it | AWS Data Exports, which includes the Cost and Usage Report (CUR) |\n| **Resize** instances, disks, functions and databases from measured use | AWS Compute Optimizer |\n| **Check** the account for idle resources, service limits and security gaps | AWS Trusted Advisor |\n| **Estimate** a design before building it | AWS Pricing Calculator |\n\n- **Data Exports** writes files to an S3 bucket. **Amazon Athena** can then query them with SQL, and **Amazon QuickSight** (now part of AWS Quick) can draw dashboards.\n- **Compute Optimizer** must be switched on first. It sees memory use only if you install the CloudWatch agent, a program that reports from inside the machine.\n- **Trusted Advisor** shows a small set of checks to everyone. The cost checks need a paid plan, Business Support+ or higher.\n- **Cost Optimization Hub** gathers savings recommendations from all accounts and Regions in one list.\n\n### Whose cost is it?\n\nA **cost allocation tag** is a label such as `Team=Search` that is also **activated** in the billing console of the management account. Two steps are needed:\n\n1. Put the tag on the resources.\n2. Activate the tag key. It works from then on. The management account can request a backfill of up to 12 months, but only for the time when the resource already had the tag.\n\n### Many accounts, one bill\n\n**Consolidated billing** is part of AWS Organizations. The management account pays for all member accounts.\n\n- Usage of all accounts is added together, so volume discounts are reached sooner.\n- Unused Savings Plans and Reserved Instances in one account apply to matching use in others, unless sharing is turned off.\n- It costs nothing extra, and each account's cost remains visible.",
+    "注意题目中的动词。\n\n| 需求 | 工具 |\n|---|---|\n| 实际或预测费用超过限额时 **提醒** 我 | AWS Budgets |\n| 超过限额时 **采取行动**：附加策略、停止实例 | AWS Budgets actions（预算操作） |\n| 不设固定限额，**发现** 异常支出 | AWS Cost Anomaly Detection |\n| 用图表 **探索** 费用变化、预测费用、获取 Savings Plan 建议 | AWS Cost Explorer |\n| 按小时和资源 **导出** 每一行明细用于查询 | AWS Data Exports，其中包含 Cost and Usage Report（CUR，成本和使用情况报告） |\n| 根据实测用量 **调整** 实例、磁盘、函数和数据库的规格 | AWS Compute Optimizer |\n| **检查** 账户中的闲置资源、服务限额和安全缺口 | AWS Trusted Advisor |\n| 在搭建之前 **估算** 设计的费用 | AWS Pricing Calculator |\n\n- **Data Exports** 把文件写入 S3 存储桶。之后 **Amazon Athena** 可以用 SQL 查询，**Amazon QuickSight**（现在属于 AWS Quick）可以绘制仪表板。\n- **Compute Optimizer** 必须先启用。只有安装 CloudWatch agent（在机器内部收集指标的程序），它才能看到内存使用情况。\n- **Trusted Advisor** 向所有人提供少量检查。成本检查需要付费支持计划，即 Business Support+ 或更高级别。\n- **Cost Optimization Hub** 把所有账户和 Region 的节省建议汇总到一个列表中。\n\n### 这是谁的费用？\n\n**成本分配标签（cost allocation tag）** 是 `Team=Search` 这样的标签，并且已在管理账户的账单控制台中 **激活**。需要两个步骤：\n\n1. 给资源打上标签。\n2. 激活标签键。从那时起开始生效。管理账户可以申请回填最多 12 个月的数据，但只适用于资源当时已有标签的时段。\n\n### 多个账户，一张账单\n\n**整合账单（consolidated billing）** 是 AWS Organizations 的一部分。管理账户为所有成员账户付费。\n\n- 所有账户的用量合并计算，所以能更早达到批量折扣。\n- 一个账户未用完的 Savings Plan 和预留实例，会用于其他账户中匹配的用量，除非关闭共享。\n- 不额外收费，而且每个账户的费用仍然可以单独查看。"
+   ],
+   "cues": [
+    [
+     [
+      "alert when forecast spend will exceed a limit",
+      "预测支出将超过限额时发出警报"
+     ],
+     [
+      "AWS Budgets",
+      "AWS Budgets"
+     ]
+    ],
+    [
+     [
+      "unexpected spending, no fixed threshold",
+      "意外支出，没有固定阈值"
+     ],
+     [
+      "Cost Anomaly Detection",
+      "Cost Anomaly Detection"
+     ]
+    ],
+    [
+     [
+      "most detailed billing data, query with SQL",
+      "最详细的账单数据，用 SQL 查询"
+     ],
+     [
+      "Data Exports (CUR) with Athena",
+      "Data Exports（CUR）加 Athena"
+     ]
+    ],
+    [
+     [
+      "which instances are oversized",
+      "哪些实例规格过大"
+     ],
+     [
+      "Compute Optimizer",
+      "Compute Optimizer"
+     ]
+    ],
+    [
+     [
+      "split the bill by team or project",
+      "按团队或项目拆分账单"
+     ],
+     [
+      "Activated cost allocation tags",
+      "已激活的成本分配标签"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "\"Tagging a resource is enough for cost reports.\" The tag key must also be activated for cost allocation.",
+     "“给资源打标签就足够生成成本报告。”还必须把标签键激活为成本分配标签。"
+    ],
+    [
+     "\"Budgets stops spending at the limit.\" By default it only sends an alert. You must configure an action, and billing data arrives with a delay.",
+     "“Budgets 会在达到限额时停止支出。”默认只发送警报，必须配置操作，而且账单数据有延迟。"
+    ],
+    [
+     "\"Cost Explorer is the most detailed source.\" Data Exports holds the finest detail. Cost Explorer is for charts and trends.",
+     "“Cost Explorer 是最详细的来源。”Data Exports 的明细最细，Cost Explorer 用于图表和趋势。"
+    ]
+   ]
+  }
+ ],
+ "cards": [
+  {
+   "id": "cost-c1",
+   "lesson": "cost-1",
+   "q": [
+    "Which services does a Compute Savings Plan cover?",
+    "Compute Savings Plan 覆盖哪些服务？"
+   ],
+   "a": [
+    "EC2, Fargate and Lambda, in any Region and any instance family.",
+    "EC2、Fargate 和 Lambda，适用于任意 Region 和任意实例系列。"
+   ]
+  },
+  {
+   "id": "cost-c2",
+   "lesson": "cost-1",
+   "q": [
+    "What is the difference between a Savings Plan and a Capacity Reservation?",
+    "Savings Plan 和容量预留有什么区别？"
+   ],
+   "a": [
+    "A Savings Plan lowers the price but promises no capacity. A Capacity Reservation holds capacity in one zone but gives no discount itself.",
+    "Savings Plan 降低价格，但不保证容量。容量预留在一个可用区保留容量，但本身没有折扣。"
+   ]
+  },
+  {
+   "id": "cost-c3",
+   "lesson": "cost-1",
+   "q": [
+    "What can you do with a Standard RI but not with a Convertible RI, and the reverse?",
+    "标准 RI 能做什么而可转换 RI 不能？反过来呢？"
+   ],
+   "a": [
+    "A Standard RI can be sold in the RI Marketplace. A Convertible RI can be exchanged for one with a different family or operating system.",
+    "标准 RI 可以在 RI Marketplace 出售。可转换 RI 可以换成其他系列或操作系统的 RI。"
+   ]
+  },
+  {
+   "id": "cost-c4",
+   "lesson": "cost-2",
+   "q": [
+    "Why is changing gp2 to gp3 an easy saving?",
+    "为什么把 gp2 改为 gp3 是一种简单的节省方式？"
+   ],
+   "a": [
+    "gp3 costs less per GB, includes 3,000 IOPS at any size, and the change can be made while the volume is in use.",
+    "gp3 每 GB 更便宜，任意大小都包含 3,000 IOPS，而且可以在使用过程中更改。"
+   ]
+  },
+  {
+   "id": "cost-c5",
+   "lesson": "cost-2",
+   "q": [
+    "When is DynamoDB on-demand mode the cheaper choice, and when is provisioned?",
+    "DynamoDB 什么时候用按需模式更便宜，什么时候用预置模式更便宜？"
+   ],
+   "a": [
+    "On-demand for new, unpredictable or mostly idle traffic. Provisioned, ideally with reserved capacity, for steady and predictable traffic.",
+    "新应用、无法预测或大部分时间空闲的流量用按需模式。稳定可预测的流量用预置模式，最好再加预留容量。"
+   ]
+  },
+  {
+   "id": "cost-c6",
+   "lesson": "cost-2",
+   "q": [
+    "Which S3 class suits data whose use you can't predict, and why?",
+    "使用情况无法预测的数据适合哪种 S3 存储类，为什么？"
+   ],
+   "a": [
+    "Intelligent-Tiering. It moves objects between tiers by actual use, with no retrieval charge and a small monitoring fee.",
+    "Intelligent-Tiering。它根据实际使用情况在层之间移动对象，没有取回费用，只有少量监控费。"
+   ]
+  },
+  {
+   "id": "cost-c7",
+   "lesson": "cost-3",
+   "q": [
+    "Which two services have a free gateway endpoint?",
+    "哪两项服务有免费的网关终端节点？"
+   ],
+   "a": [
+    "Amazon S3 and Amazon DynamoDB.",
+    "Amazon S3 和 Amazon DynamoDB。"
+   ]
+  },
+  {
+   "id": "cost-c8",
+   "lesson": "cost-3",
+   "q": [
+    "Traffic between two instances: when is it free, and when is it charged within one Region?",
+    "同一 Region 中两台实例之间的流量，什么时候免费，什么时候收费？"
+   ],
+   "a": [
+    "Free in the same AZ over private IP addresses. Charged between AZs, or when public IP addresses are used.",
+    "在同一 AZ 使用私有 IP 地址时免费。跨 AZ 或使用公网 IP 地址时收费。"
+   ]
+  },
+  {
+   "id": "cost-c9",
+   "lesson": "cost-3",
+   "q": [
+    "Why can CloudFront lower the cost of downloads from S3?",
+    "为什么 CloudFront 能降低从 S3 下载的成本？"
+   ],
+   "a": [
+    "Transfer from S3 to CloudFront is free, and repeated downloads are served from the cache, so S3 gets fewer requests.",
+    "从 S3 到 CloudFront 的传输免费，重复下载由缓存提供，所以 S3 收到的请求更少。"
+   ]
+  },
+  {
+   "id": "cost-c10",
+   "lesson": "cost-4",
+   "q": [
+    "Budgets, Cost Explorer or Data Exports: which verb belongs to each?",
+    "Budgets、Cost Explorer 和 Data Exports 分别对应哪个动词？"
+   ],
+   "a": [
+    "Budgets warns, Cost Explorer explores, and Data Exports delivers every detail to S3.",
+    "Budgets 用于提醒，Cost Explorer 用于探索，Data Exports 把所有明细送到 S3。"
+   ]
+  },
+  {
+   "id": "cost-c11",
+   "lesson": "cost-4",
+   "q": [
+    "What two steps make a tag usable in cost reports?",
+    "哪两个步骤能让标签用于成本报告？"
+   ],
+   "a": [
+    "Put the tag on the resources, then activate its key as a cost allocation tag in the management account.",
+    "给资源打上标签，然后在管理账户中把标签键激活为成本分配标签。"
+   ]
+  },
+  {
+   "id": "cost-c12",
+   "lesson": "cost-4",
+   "q": [
+    "What does consolidated billing save?",
+    "整合账单能节省什么？"
+   ],
+   "a": [
+    "It adds up all accounts' usage for volume discounts and lets accounts share unused Savings Plans and Reserved Instances.",
+    "它合并所有账户的用量以获得批量折扣，并让账户共享未用完的 Savings Plan 和预留实例。"
+   ]
+  }
+ ],
+ "questions": [
+  {
+   "id": "cost-q1",
+   "lesson": "cost-1",
+   "domain": "cost",
+   "exam": 0,
+   "level": 1,
+   "q": [
+    "One discount commitment should cover a company's EC2 instances, its Fargate tasks and its Lambda functions. Which one does?",
+    "一家公司希望用一种折扣承诺覆盖其 EC2 实例、Fargate 任务和 Lambda 函数。哪一种可以做到？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Compute Savings Plan",
+      "Compute Savings Plan"
+     ],
+     [
+      "It applies to all three services in any Region and instance family.",
+      "它适用于这三种服务，不限 Region 和实例系列。"
+     ]
+    ],
+    [
+     0,
+     [
+      "EC2 Instance Savings Plan",
+      "EC2 Instance Savings Plan"
+     ],
+     [
+      "It covers EC2 only, for one family in one Region.",
+      "它只覆盖 EC2，并且限于一个 Region 中的一个系列。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Convertible Reserved Instances",
+      "可转换预留实例"
+     ],
+     [
+      "They can be exchanged for other EC2 types but never cover Fargate or Lambda.",
+      "可以换成其他 EC2 类型，但不覆盖 Fargate 或 Lambda。"
+     ]
+    ],
+    [
+     0,
+     [
+      "On-Demand Capacity Reservation",
+      "按需容量预留"
+     ],
+     [
+      "It holds EC2 capacity in one zone and gives no discount.",
+      "它在一个可用区保留 EC2 容量，不提供折扣。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "cost-q2",
+   "lesson": "cost-1",
+   "domain": "cost",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A company has run M family Linux instances in one Region for years and will continue for at least three more. The sizes change now and then, the family doesn't. It wants the largest discount without managing individual reservations. What should it buy?",
+    "一家公司多年来一直在一个 Region 运行 M 系列 Linux 实例，至少还会继续三年。规格偶尔变化，系列不变。它希望获得最大折扣，又不想管理单个预留。应该购买什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "EC2 Instance Savings Plan for the M family",
+      "M 系列的 EC2 Instance Savings Plan"
+     ],
+     [
+      "It has a higher discount than the Compute plan and covers every size of the family in that Region.",
+      "它的折扣高于 Compute 计划，并覆盖该 Region 中这个系列的所有规格。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Compute Savings Plan for all compute",
+      "覆盖所有计算的 Compute Savings Plan"
+     ],
+     [
+      "It works, but the company would give up discount for freedom that it doesn't need.",
+      "可以使用，但公司会为不需要的灵活性放弃一部分折扣。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Zonal Reserved Instances for each current size",
+      "为每种当前规格购买可用区级预留实例"
+     ],
+     [
+      "They're tied to one size and one zone, so changing sizes would break the match.",
+      "它们绑定一种规格和一个可用区，规格变化后就无法匹配。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Spot Instances with several sizes of the family",
+      "使用该系列多种规格的 Spot 实例"
+     ],
+     [
+      "The discount can be large, but the instances can be taken back at any time.",
+      "折扣可能很大，但实例随时可能被收回。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "cost-q3",
+   "lesson": "cost-1",
+   "domain": "cost",
+   "exam": 0,
+   "level": 1,
+   "q": [
+    "A studio renders images every night. Each image is a separate task that can simply be repeated, and the work may finish any time before noon. Which purchase option is cheapest?",
+    "一家工作室每晚渲染图片。每张图片是一个独立任务，可以直接重做，而且中午之前任何时间完成都可以。哪种购买方式最便宜？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Spot Instances",
+      "Spot 实例"
+     ],
+     [
+      "The work can be interrupted and repeated, so the big discount carries little risk.",
+      "工作可以中断并重做，所以大幅折扣带来的风险很小。"
+     ]
+    ],
+    [
+     0,
+     [
+      "On-Demand Instances",
+      "按需实例"
+     ],
+     [
+      "They aren't interrupted, but the studio would pay full price for a guarantee it doesn't need.",
+      "它们不会中断，但工作室会为不需要的保证支付全价。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A 3-year Savings Plan for the night's peak",
+      "按夜间峰值购买 3 年期 Savings Plan"
+     ],
+     [
+      "It would also be paid during the day, when nothing runs.",
+      "白天没有任务运行时也要付费。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Dedicated Hosts",
+      "Dedicated Host"
+     ],
+     [
+      "They reserve whole servers and are meant for licences or isolation, not for savings.",
+      "它占用整台服务器，用于许可证或隔离需求，而不是为了省钱。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "cost-q4",
+   "lesson": "cost-1",
+   "domain": "cost",
+   "exam": 0,
+   "level": 3,
+   "q": [
+    "A hospital system runs all year on 20 instances in one Availability Zone. After a failure, all 20 must be able to start again in that zone, even when AWS is short of capacity. The hospital also wants a long-term discount and expects to change instance families next year. What should it combine? (Choose two.)",
+    "某医院系统全年在一个可用区运行 20 台实例。发生故障后，即使 AWS 容量紧张，这 20 台也必须能在该可用区重新启动。医院还希望获得长期折扣，并预计明年更换实例系列。应该组合哪些选项？（选择两项。）"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "On-Demand Capacity Reservations for 20 instances",
+      "为 20 台实例创建按需容量预留"
+     ],
+     [
+      "They hold the capacity in that zone and can be replaced when the family changes.",
+      "它们在该可用区保留容量，更换系列时可以重新创建。"
+     ]
+    ],
+    [
+     1,
+     [
+      "A Compute Savings Plan for the hourly spend",
+      "按每小时花费购买 Compute Savings Plan"
+     ],
+     [
+      "It lowers the price of the reserved capacity and stays valid for a new family.",
+      "它降低预留容量的价格，更换系列后仍然有效。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Regional Reserved Instances for 20 instances",
+      "为 20 台实例购买区域级预留实例"
+     ],
+     [
+      "They give a discount but don't hold capacity in any zone.",
+      "它们提供折扣，但不在任何可用区保留容量。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An EC2 Instance Savings Plan for the current family",
+      "当前系列的 EC2 Instance Savings Plan"
+     ],
+     [
+      "It would no longer match after the change of family.",
+      "更换系列后就不再匹配。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Spot Instances with capacity rebalancing",
+      "启用容量再平衡的 Spot 实例"
+     ],
+     [
+      "Spot is the first capacity to disappear when AWS runs short.",
+      "AWS 容量紧张时，最先消失的就是 Spot 容量。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "cost-q5",
+   "lesson": "cost-1",
+   "domain": "cost",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A company needs four instances day and night for a 3-month proof of concept. The software loses hours of work if a server stops unexpectedly. Afterwards everything is deleted. Which purchase option is the most cost-effective that meets the need?",
+    "一家公司需要四台实例昼夜运行，进行为期 3 个月的概念验证。如果服务器意外停止，软件会损失数小时的工作。之后所有资源都会删除。在满足需求的前提下，哪种购买方式最具成本效益？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "On-Demand Instances",
+      "按需实例"
+     ],
+     [
+      "They aren't reclaimed, and nothing is paid after the three months.",
+      "它们不会被收回，三个月后也不再付费。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A 1-year Compute Savings Plan",
+      "1 年期 Compute Savings Plan"
+     ],
+     [
+      "The company would pay for nine more months without using it, which outweighs the discount.",
+      "公司会为没有使用的另外九个月付费，超过折扣带来的好处。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Spot Instances in several zones",
+      "多个可用区的 Spot 实例"
+     ],
+     [
+      "They cost less, but an interruption would destroy hours of work.",
+      "它们更便宜，但一次中断就会损失数小时的工作。"
+     ]
+    ],
+    [
+     0,
+     [
+      "1-year Convertible Reserved Instances",
+      "1 年期可转换预留实例"
+     ],
+     [
+      "They can be exchanged but not sold, so the year must be paid in full.",
+      "它们可以交换但不能出售，所以必须支付整年的费用。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "cost-q6",
+   "lesson": "cost-1",
+   "domain": "cost",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A company bought 3-year Standard Reserved Instances. After one year the product is cancelled and no other team can use that instance type. How can the company recover part of the cost?",
+    "一家公司购买了 3 年期标准预留实例。一年后产品被取消，也没有其他团队能使用这种实例类型。公司怎样收回部分成本？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Sell the remaining term in the Reserved Instance Marketplace",
+      "在 Reserved Instance Marketplace 出售剩余期限"
+     ],
+     [
+      "Standard Reserved Instances can be listed there for other customers to buy.",
+      "标准预留实例可以在那里挂牌，供其他客户购买。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Exchange them for a smaller number of Convertible Reserved Instances",
+      "换成数量更少的可转换预留实例"
+     ],
+     [
+      "Only Convertible Reserved Instances can be exchanged, not Standard ones.",
+      "只有可转换预留实例可以交换，标准预留实例不行。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Cancel them and ask for the unused months to be paid back",
+      "取消它们，并要求退还未使用月份的费用"
+     ],
+     [
+      "A reservation is a commitment for the full term and can't simply be cancelled.",
+      "预留是对整个期限的承诺，不能直接取消。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Turn the reservations into a Compute Savings Plan of equal value",
+      "把预留转换为等值的 Compute Savings Plan"
+     ],
+     [
+      "AWS doesn't convert Standard reservations into Savings Plans.",
+      "AWS 不会把标准预留转换为 Savings Plan。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "cost-q7",
+   "lesson": "cost-2",
+   "domain": "cost",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A media team stores 200 TB in S3. Some files are used daily for weeks, some are never opened again, and nobody can predict which. All must open immediately. The team wants lower cost without studying usage. What should it do?",
+    "一个媒体团队在 S3 中存储了 200 TB 数据。有些文件会连续几周每天使用，有些再也不会打开，没有人能预测。所有文件都必须能立即打开。团队希望降低成本，又不想分析使用情况。应该怎么做？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Move the files to S3 Intelligent-Tiering",
+      "把文件移到 S3 Intelligent-Tiering"
+     ],
+     [
+      "It moves each object by actual use, with instant access and no retrieval charge.",
+      "它根据实际使用情况移动每个对象，可立即访问，也没有取回费用。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move files older than 30 days to S3 Standard-IA",
+      "把超过 30 天的文件移到 S3 Standard-IA"
+     ],
+     [
+      "Age doesn't predict use here, and files that are read often would add retrieval charges.",
+      "这里不能用时间预测使用情况，经常读取的文件会增加取回费用。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move files older than 30 days to S3 Glacier Flexible Retrieval",
+      "把超过 30 天的文件移到 S3 Glacier Flexible Retrieval"
+     ],
+     [
+      "Files would need minutes to hours before they open.",
+      "文件需要几分钟到几小时才能打开。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Keep the files in S3 Standard and turn on S3 Transfer Acceleration",
+      "把文件保留在 S3 Standard，并启用 S3 Transfer Acceleration"
+     ],
+     [
+      "That speeds up long-distance transfers for an extra charge and saves nothing on storage.",
+      "它以额外费用加快远距离传输，不会节省存储费用。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "cost-q8",
+   "lesson": "cost-2",
+   "domain": "cost",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A database server has a 1 TB gp2 volume, but only 200 GB is used. It was made that large to get 3,000 IOPS, and throughput stays below 100 MB/s. For the next server, the company wants the same speed at the lowest cost. Which volume should it create?",
+    "一台数据库服务器使用 1 TB 的 gp2 卷，但只用了 200 GB。建这么大是为了得到 3,000 IOPS，吞吐量一直低于 100 MB/s。对于下一台服务器，公司希望以最低成本获得同样的速度。应该创建哪种卷？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "A 250 GB gp3 volume",
+      "250 GB 的 gp3 卷"
+     ],
+     [
+      "gp3 includes 3,000 IOPS and 125 MB/s at any size and costs less per GB.",
+      "gp3 任意大小都包含 3,000 IOPS 和 125 MB/s，每 GB 也更便宜。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A 250 GB gp2 volume",
+      "250 GB 的 gp2 卷"
+     ],
+     [
+      "gp2 speed depends on size, so this one would have a baseline of only 750 IOPS.",
+      "gp2 的速度取决于大小，这个卷的基准只有 750 IOPS。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A 250 GB io2 volume with 3,000 IOPS",
+      "250 GB、3,000 IOPS 的 io2 卷"
+     ],
+     [
+      "It reaches the speed, but io2 bills for every provisioned IOPS and costs more.",
+      "它能达到速度，但 io2 会为每个预置的 IOPS 收费，成本更高。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A 250 GB st1 volume",
+      "250 GB 的 st1 卷"
+     ],
+     [
+      "This hard disk type is for large sequential reads and can't deliver 3,000 random IOPS.",
+      "这种机械硬盘类型适合大型顺序读取，无法提供 3,000 随机 IOPS。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "cost-q9",
+   "lesson": "cost-2",
+   "domain": "cost",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A start-up launches a mobile game that stores player data in DynamoDB. It can't estimate the traffic, which may be almost nothing for days and then jump after an advert. It wants to avoid paying for unused capacity and avoid rejected requests. Which setting fits?",
+    "一家初创公司推出一款手机游戏，把玩家数据存储在 DynamoDB 中。它无法估计流量，可能几天几乎没有，然后在一次广告后激增。它不想为未使用的容量付费，也不想有请求被拒绝。哪种设置合适？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "On-demand capacity mode",
+      "按需容量模式"
+     ],
+     [
+      "The table bills per request and follows traffic without a capacity plan.",
+      "表按请求计费，无需规划容量即可跟随流量变化。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Provisioned capacity set to the expected peak",
+      "按预期峰值设置预置容量"
+     ],
+     [
+      "The peak is unknown, and the capacity would be paid for on quiet days too.",
+      "峰值未知，而且安静的日子也要为容量付费。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Provisioned capacity with 3-year reserved capacity",
+      "预置容量加 3 年期预留容量"
+     ],
+     [
+      "Reserved capacity saves money for steady use, and this traffic isn't steady.",
+      "预留容量适合稳定使用，而这里的流量并不稳定。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The Standard-IA table class with minimum provisioned capacity",
+      "Standard-IA 表类加最低预置容量"
+     ],
+     [
+      "Storage isn't the main cost here, and a sudden jump would be throttled.",
+      "存储不是这里的主要成本，而且突然激增时会被限流。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "cost-q10",
+   "lesson": "cost-2",
+   "domain": "cost",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A development team uses an RDS for PostgreSQL instance from 08:00 to 18:00 on weekdays. It must stay the same database, with no migration. How can the team cut the cost most with little effort?",
+    "一个开发团队在工作日 08:00 到 18:00 使用一个 RDS for PostgreSQL 实例。必须保留同一个数据库，不能迁移。团队怎样用很少的工作最大程度地降低成本？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Stop and start the instance with a schedule",
+      "按计划停止和启动实例"
+     ],
+     [
+      "Instance hours are billed only while it runs, about 50 of 168 hours a week.",
+      "只在运行时按实例小时计费，每周 168 小时中约 50 小时。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Buy a 1-year reserved DB instance",
+      "购买 1 年期预留数据库实例"
+     ],
+     [
+      "The reservation is paid for all hours, including the 70% in which nobody works.",
+      "预留要为所有小时付费，包括无人工作的 70% 时间。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add a read replica and make the main instance smaller",
+      "增加只读副本，并缩小主实例"
+     ],
+     [
+      "A second instance adds cost and doesn't reduce idle time.",
+      "第二个实例会增加成本，也不会减少空闲时间。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Delete the instance each evening and restore a snapshot each morning",
+      "每晚删除实例，每天早上从快照恢复"
+     ],
+     [
+      "It could save money too, but needs far more work and gives a new instance every day.",
+      "这也能省钱，但工作量大得多，而且每天都是新的实例。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "cost-q11",
+   "lesson": "cost-2",
+   "domain": "cost",
+   "exam": 0,
+   "level": 3,
+   "q": [
+    "A bucket's bill is far higher than the size of the objects its owner can see. Versioning is on, files are overwritten daily, and an unstable app often breaks off large uploads. Only the current files and the versions of the last 30 days are needed. Which lifecycle actions help? (Choose two.)",
+    "某个存储桶的费用远高于所有者能看到的对象大小。版本控制已开启，文件每天被覆盖，一个不稳定的应用经常中断大文件上传。只需要当前文件和最近 30 天的版本。哪些生命周期操作有帮助？（选择两项。）"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Delete noncurrent versions after 30 days",
+      "30 天后删除非当前版本"
+     ],
+     [
+      "Every overwrite leaves an old version that is stored and billed in full.",
+      "每次覆盖都会留下一个完整存储并计费的旧版本。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Abort incomplete multipart uploads after a few days",
+      "几天后中止未完成的分段上传"
+     ],
+     [
+      "The parts of broken uploads are billed but don't appear in the normal object list.",
+      "中断上传的片段会计费，但不出现在普通对象列表中。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Expire current versions after 30 days",
+      "30 天后让当前版本过期"
+     ],
+     [
+      "That would delete files that are still needed.",
+      "这会删除仍然需要的文件。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move current versions to One Zone-IA after 30 days",
+      "30 天后把当前版本移到 One Zone-IA"
+     ],
+     [
+      "The files are overwritten daily, so they never reach that age.",
+      "文件每天被覆盖，永远不会达到这个时间。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Turn on replication to a cheaper Region",
+      "启用到更便宜 Region 的复制"
+     ],
+     [
+      "Replication creates a second copy and adds cost.",
+      "复制会产生第二份副本，增加成本。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "cost-q12",
+   "lesson": "cost-3",
+   "domain": "cost",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "Instances in private subnets write 80 TB of logs a month to S3 in the same Region. The NAT gateway's data processing is now the largest item on the bill. What is the most cost-effective change?",
+    "私有子网中的实例每月向同一 Region 的 S3 写入 80 TB 日志。NAT 网关的数据处理费已成为账单上最大的一项。最具成本效益的更改是什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Add a gateway endpoint for S3 and link it to the subnets' route tables",
+      "增加 S3 网关终端节点，并关联到子网的路由表"
+     ],
+     [
+      "The logs then go to S3 directly, and this endpoint has no charge.",
+      "日志会直接发送到 S3，而且这种终端节点不收费。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add an interface endpoint for S3 in every Availability Zone",
+      "在每个可用区增加 S3 接口终端节点"
+     ],
+     [
+      "It avoids NAT but bills per hour and per GB, which a gateway endpoint doesn't.",
+      "它能绕过 NAT，但按小时和每 GB 收费，而网关终端节点不收费。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Replace the NAT gateway with a NAT instance of a large size",
+      "用大规格的 NAT 实例替换 NAT 网关"
+     ],
+     [
+      "It removes the processing charge but adds a server to pay for, patch and keep available.",
+      "它去掉了处理费，但增加了一台需要付费、打补丁并保持可用的服务器。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move the instances to public subnets with public addresses",
+      "把实例移到公有子网，并使用公网地址"
+     ],
+     [
+      "It avoids NAT but exposes the servers and adds a charge for every public address.",
+      "它能绕过 NAT，但会暴露服务器，并为每个公网地址增加费用。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "cost-q13",
+   "lesson": "cost-3",
+   "domain": "cost",
+   "exam": 0,
+   "level": 3,
+   "q": [
+    "Private instances in zones A and B download 60 TB a month from external websites, half in each zone. Both zones use one NAT gateway in zone A. The bill shows a large inter-AZ transfer charge. What lowers the cost and also improves resilience?",
+    "可用区 A 和 B 的私有实例每月从外部网站下载 60 TB 数据，两个可用区各占一半。两者都使用 A 中的一个 NAT 网关。账单显示跨可用区传输费用很高。怎样既降低成本又提高韧性？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Add a NAT gateway in zone B and route zone B's private subnets to it",
+      "在可用区 B 增加 NAT 网关，并让 B 的私有子网使用它"
+     ],
+     [
+      "Zone B's 30 TB no longer cross zones, which saves far more than the extra hourly charge.",
+      "B 的 30 TB 不再跨可用区，节省的费用远超过增加的每小时费用。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add gateway endpoints for S3 and DynamoDB to both zones",
+      "在两个可用区增加 S3 和 DynamoDB 网关终端节点"
+     ],
+     [
+      "The traffic goes to external websites, which these endpoints don't reach.",
+      "流量发往外部网站，这些终端节点无法到达。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move all instances to zone A, next to the NAT gateway",
+      "把所有实例移到可用区 A，与 NAT 网关放在一起"
+     ],
+     [
+      "The transfer charge ends, but one zone failure would stop everything.",
+      "传输费用会消失，但一个可用区故障就会让全部停止。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Connect the two zones with a VPC peering connection",
+      "用 VPC 对等连接连接两个可用区"
+     ],
+     [
+      "Both zones are in the same VPC already, and peering doesn't make traffic between zones free.",
+      "两个可用区已经在同一个 VPC 中，而且对等连接不会让跨可用区流量免费。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "cost-q14",
+   "lesson": "cost-3",
+   "domain": "cost",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A software company offers installation files of 2 GB from an S3 bucket in one Region. Customers worldwide download the same few files thousands of times a day. Transfer to the internet dominates the bill. What should the company do?",
+    "一家软件公司通过一个 Region 的 S3 存储桶提供 2 GB 的安装文件。全球客户每天数千次下载同样的几个文件。互联网传输费用占账单的大部分。公司应该怎么做？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Serve the files through Amazon CloudFront",
+      "通过 Amazon CloudFront 提供文件"
+     ],
+     [
+      "Files come from the cache near users, transfer from S3 to it is free, and its price per GB is usually lower.",
+      "文件由靠近用户的缓存提供，从 S3 到它的传输免费，而且它的每 GB 价格通常更低。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Copy the bucket to four Regions with S3 replication",
+      "用 S3 复制功能把存储桶复制到四个 Region"
+     ],
+     [
+      "Every copy adds storage and transfer between Regions, and downloads are still billed from S3.",
+      "每份副本都会增加存储和跨 Region 传输费用，下载仍按 S3 计费。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Turn on S3 Transfer Acceleration for the bucket",
+      "为存储桶启用 S3 Transfer Acceleration"
+     ],
+     [
+      "It adds a charge per GB for speed and lowers nothing.",
+      "它会为提速按每 GB 额外收费，不会降低任何费用。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move the files to S3 Glacier Instant Retrieval",
+      "把文件移到 S3 Glacier Instant Retrieval"
+     ],
+     [
+      "Storage is a small part here, and frequent reads would add high retrieval charges.",
+      "存储只占一小部分，频繁读取会增加高额取回费用。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "cost-q15",
+   "lesson": "cost-3",
+   "domain": "cost",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "Two EC2 instances in the same Availability Zone exchange 20 TB a month. The app is configured with their Elastic IP addresses, and the bill shows transfer charges. What removes these charges?",
+    "同一可用区中的两台 EC2 实例每月交换 20 TB 数据。应用配置使用它们的 Elastic IP 地址，账单显示有传输费用。怎样消除这些费用？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Use the private IP addresses in the app's configuration",
+      "在应用配置中使用私有 IP 地址"
+     ],
+     [
+      "Traffic inside one zone is free only when it uses private addresses.",
+      "同一可用区内的流量只有使用私有地址时才免费。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Put the instances in a cluster placement group",
+      "把实例放入 Cluster 置放群组"
+     ],
+     [
+      "It lowers latency, but traffic over public addresses is still charged.",
+      "它降低延迟，但使用公网地址的流量仍然收费。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add a VPC interface endpoint for Amazon EC2",
+      "增加 Amazon EC2 的 VPC 接口终端节点"
+     ],
+     [
+      "It's a private path to the EC2 service API, not between two instances.",
+      "它是通往 EC2 服务 API 的私有路径，不是两台实例之间的路径。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move one of the instances to another Availability Zone",
+      "把其中一台实例移到另一个可用区"
+     ],
+     [
+      "Traffic between zones is charged, even with private addresses.",
+      "跨可用区流量即使使用私有地址也要收费。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "cost-q16",
+   "lesson": "cost-3",
+   "domain": "cost",
+   "exam": 0,
+   "level": 1,
+   "q": [
+    "Which data transfers have no transfer charge from AWS? (Choose two.)",
+    "哪些数据传输 AWS 不收取传输费用？（选择两项。）"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Uploads from the internet to an S3 bucket",
+      "从互联网上传到 S3 存储桶"
+     ],
+     [
+      "AWS doesn't charge for data coming in from the internet.",
+      "AWS 不对从互联网传入的数据收费。"
+     ]
+    ],
+    [
+     1,
+     [
+      "An S3 bucket sending files to CloudFront",
+      "S3 存储桶向 CloudFront 发送文件"
+     ],
+     [
+      "Transfer from AWS origins to CloudFront is free.",
+      "从 AWS 源站到 CloudFront 的传输免费。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An S3 bucket replicating to another Region",
+      "S3 存储桶复制到另一个 Region"
+     ],
+     [
+      "Transfer between Regions is charged to the sending side.",
+      "Region 之间的传输向发送方收费。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Two instances talking across Availability Zones",
+      "两台实例跨可用区通信"
+     ],
+     [
+      "Traffic between zones is charged in each direction.",
+      "跨可用区流量在每个方向都收费。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An EC2 instance sending videos to visitors",
+      "EC2 实例向访客发送视频"
+     ],
+     [
+      "Transfer out to the internet is charged beyond the small free amount.",
+      "传出到互联网的流量，超过少量免费额度后收费。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "cost-q17",
+   "lesson": "cost-4",
+   "domain": "cost",
+   "exam": 0,
+   "level": 1,
+   "q": [
+    "A manager wants an email as soon as the forecast for this month's AWS bill is higher than the planned amount. Which service does this?",
+    "一位经理希望当本月 AWS 账单的预测高于计划金额时，立即收到邮件。哪个服务能做到？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "AWS Budgets",
+      "AWS Budgets"
+     ],
+     [
+      "It compares actual or forecast cost with a limit and sends an alert.",
+      "它把实际或预测费用与限额比较，并发送警报。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Compute Optimizer",
+      "AWS Compute Optimizer"
+     ],
+     [
+      "It recommends better sizes for resources and doesn't watch a budget.",
+      "它建议更合适的资源规格，不监控预算。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Data Exports",
+      "AWS Data Exports"
+     ],
+     [
+      "It delivers detailed billing files but sends no alerts.",
+      "它提供详细的账单文件，但不发送警报。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Pricing Calculator",
+      "AWS Pricing Calculator"
+     ],
+     [
+      "It estimates a design before it's built and doesn't see the real bill.",
+      "它在搭建前估算设计费用，看不到真实账单。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "cost-q18",
+   "lesson": "cost-4",
+   "domain": "cost",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A company added the tag `Project` to all its resources two weeks ago. In Cost Explorer, the tag doesn't appear as a filter. What is missing?",
+    "一家公司两周前给所有资源添加了 `Project` 标签。在 Cost Explorer 中，这个标签没有出现在筛选条件里。缺少什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "The tag must be activated as a cost allocation tag in the management account",
+      "必须在管理账户中把该标签激活为成本分配标签"
+     ],
+     [
+      "Tags on resources reach the cost tools only after their key is activated for billing.",
+      "资源上的标签只有在标签键为账单激活后，才会进入成本工具。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The tag must be added to the IAM roles that created the resources",
+      "必须把标签添加到创建资源的 IAM 角色上"
+     ],
+     [
+      "Role tags don't make a resource tag visible in billing.",
+      "角色标签不会让资源标签出现在账单中。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A budget must be created for each value of the tag",
+      "必须为标签的每个值创建预算"
+     ],
+     [
+      "Budgets can use an active tag but don't make it active.",
+      "预算可以使用已激活的标签，但不能激活它。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The accounts must be moved to an organization with all features enabled",
+      "必须把账户移到启用所有功能的组织中"
+     ],
+     [
+      "Cost allocation tags also work in a single account. The organization isn't the obstacle.",
+      "单个账户也能使用成本分配标签，组织不是障碍。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "cost-q19",
+   "lesson": "cost-4",
+   "domain": "cost",
+   "exam": 0,
+   "level": 1,
+   "q": [
+    "A company suspects that many of its EC2 instances and EBS volumes are larger than needed. It wants recommendations based on measured use. Which tool is made for this?",
+    "一家公司怀疑许多 EC2 实例和 EBS 卷比实际需要的大。它希望得到基于实测用量的建议。哪个工具专门用于此？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "AWS Compute Optimizer",
+      "AWS Compute Optimizer"
+     ],
+     [
+      "It analyses usage metrics and recommends sizes and types.",
+      "它分析使用指标，并建议规格和类型。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Budgets",
+      "AWS Budgets"
+     ],
+     [
+      "It reports when a limit is passed but not which resource is too large.",
+      "它报告限额被超过，但不会指出哪个资源太大。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Cost Anomaly Detection",
+      "AWS Cost Anomaly Detection"
+     ],
+     [
+      "It finds unusual changes in spending. Servers that were always too big look normal.",
+      "它发现异常的支出变化，一直过大的服务器看起来是正常的。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Organizations",
+      "AWS Organizations"
+     ],
+     [
+      "It groups accounts and their bills but doesn't measure how resources are used.",
+      "它管理多个账户和账单，但不测量资源的使用情况。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "cost-q20",
+   "lesson": "cost-4",
+   "domain": "cost",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A finance team wants every billing line, by hour and by resource, in its own S3 bucket, and wants to run SQL queries on it without operating a database server. Which combination fits?",
+    "财务团队希望把每一行账单明细（按小时和资源）保存到自己的 S3 存储桶，并在不运维数据库服务器的情况下执行 SQL 查询。哪种组合合适？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "AWS Data Exports with Amazon Athena",
+      "AWS Data Exports 加 Amazon Athena"
+     ],
+     [
+      "The export writes the Cost and Usage Report to S3, and Athena queries files there without servers.",
+      "导出功能把成本和使用情况报告写入 S3，Athena 无需服务器即可查询其中的文件。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Cost Explorer with saved reports",
+      "AWS Cost Explorer 加已保存的报告"
+     ],
+     [
+      "It's good for charts, but it isn't a full line-by-line copy in a bucket.",
+      "它适合图表，但不能在存储桶中提供完整的逐行副本。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Data Exports with Amazon RDS",
+      "AWS Data Exports 加 Amazon RDS"
+     ],
+     [
+      "The data is complete, but RDS adds a database to load, size and pay for.",
+      "数据是完整的，但 RDS 增加了一个需要加载、选型和付费的数据库。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Budgets reports with Amazon Athena",
+      "AWS Budgets 报告加 Amazon Athena"
+     ],
+     [
+      "Budget reports summarise budgets by email and don't contain billing lines.",
+      "预算报告通过邮件汇总预算情况，不包含账单明细。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "cost-q21",
+   "lesson": "cost-1",
+   "domain": "cost",
+   "exam": 1,
+   "level": 3,
+   "q": [
+    "A research institute analyses DNA samples in containers on EC2. Each sample takes about 3 hours, and the software writes its progress to S3 every 10 minutes. Results are due within a week. A first test with one Spot instance type was cheap, but on two days nearly all instances were reclaimed together and the work stopped. How can the institute keep the cost low and finish reliably?",
+    "一家研究所在 EC2 的容器中分析 DNA 样本。每个样本约需 3 小时，软件每 10 分钟把进度写入 S3。结果需要在一周内完成。第一次测试只用一种 Spot 实例类型，很便宜，但有两天几乎所有实例同时被收回，工作停止。研究所怎样才能保持低成本并可靠地完成？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Use Spot with many instance types and zones and the price-capacity-optimized strategy",
+      "使用多种实例类型和多个可用区的 Spot，并采用 price-capacity-optimized 策略"
+     ],
+     [
+      "Capacity comes from many pools with a low risk of interruption, and saved progress limits the loss.",
+      "容量来自多个中断风险较低的池，而保存的进度能限制损失。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Use Spot with the lowest-price strategy and restart failed samples from the beginning",
+      "使用 lowest-price 策略的 Spot，失败的样本从头开始"
+     ],
+     [
+      "The cheapest pools are often the ones reclaimed most, and restarts throw away saved progress.",
+      "最便宜的池往往最常被收回，而且从头开始会浪费已保存的进度。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Use On-Demand Instances for all samples and stop them at the end of the week",
+      "所有样本都使用按需实例，周末时停止"
+     ],
+     [
+      "It finishes reliably but pays full price for work that can be interrupted.",
+      "它能可靠完成，但为可以中断的工作支付全价。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Buy a 1-year Compute Savings Plan that is sized for the whole analysis",
+      "按整个分析的规模购买 1 年期 Compute Savings Plan"
+     ],
+     [
+      "The work lasts one week, so most of the year's commitment would be wasted.",
+      "工作只持续一周，一年承诺的大部分都会浪费。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "cost-q22",
+   "lesson": "cost-1",
+   "domain": "cost",
+   "exam": 1,
+   "level": 2,
+   "q": [
+    "A ticket agency runs a web tier with 12 instances that are always busy. In the evening it grows to between 20 and 40 instances. Separate workers create PDF tickets from a queue, and a job that fails is simply taken again. The agency expects this pattern for at least three years and wants the lowest cost without risk for the web tier. Which purchases should it make? (Choose two.)",
+    "某票务公司的 Web 层有 12 台始终繁忙的实例，晚上会增加到 20 至 40 台。另有工作实例从队列生成 PDF 门票，失败的任务会直接重新处理。公司预计这种模式至少持续三年，希望在 Web 层没有风险的前提下成本最低。应该如何购买？（选择两项。）"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "A 3-year Savings Plan for the 12 permanent instances, and On-Demand for the evening",
+      "为 12 台固定实例购买 3 年期 Savings Plan，晚间使用按需"
+     ],
+     [
+      "The commitment is always used, and the changing part is paid only while it runs.",
+      "承诺始终会被用完，变化的部分只在运行时付费。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Spot Instances for the PDF workers",
+      "PDF 工作实例使用 Spot"
+     ],
+     [
+      "The queue keeps the jobs, so an interruption only repeats some of the work.",
+      "队列会保留任务，所以中断只会让部分工作重做。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A 3-year Savings Plan sized for 40 instances, so that every evening peak is covered",
+      "按 40 台实例购买 3 年期 Savings Plan，以覆盖每晚的高峰"
+     ],
+     [
+      "Most of the commitment would be unused during the day but still paid.",
+      "白天大部分承诺没有使用，但仍要付费。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Spot Instances for the 12 permanent web instances",
+      "12 台固定 Web 实例使用 Spot"
+     ],
+     [
+      "AWS can take them back at any time, which is a risk the agency rules out.",
+      "AWS 随时可能收回，这是公司不接受的风险。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Zonal Reserved Instances for the PDF workers",
+      "为 PDF 工作实例购买可用区级预留实例"
+     ],
+     [
+      "The jobs don't need guaranteed capacity, and Spot costs less.",
+      "这些任务不需要容量保证，而且 Spot 更便宜。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "cost-q23",
+   "lesson": "cost-2",
+   "domain": "cost",
+   "exam": 1,
+   "level": 3,
+   "q": [
+    "An insurer stores claim photos of about 4 MB in S3. For the first 30 days, staff open them daily. Until the end of the first year they're opened about once a quarter, but must then appear at once in the web app. After that they must be kept for nine more years, and a delay of two days is acceptable. Which lifecycle rule costs the least?",
+    "某保险公司把约 4 MB 的理赔照片存储在 S3 中。前 30 天员工每天都会打开。之后到第一年结束，大约每季度打开一次，但必须在 Web 应用中立即显示。再之后必须保留九年，可以接受两天的延迟。哪种生命周期规则成本最低？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Glacier Instant Retrieval after 30 days, and Glacier Deep Archive after 365 days",
+      "30 天后转到 Glacier Instant Retrieval，365 天后转到 Glacier Deep Archive"
+     ],
+     [
+      "Each step uses the cheapest class that is fast enough for its period.",
+      "每个阶段都使用满足速度要求的最便宜存储类。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Standard-IA after 30 days, and Glacier Flexible Retrieval after 365 days",
+      "30 天后转到 Standard-IA，365 天后转到 Glacier Flexible Retrieval"
+     ],
+     [
+      "Both are fast enough, but both store data at a higher price than needed.",
+      "两者的速度都够，但存储价格都高于所需。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Glacier Deep Archive after 30 days, with a restore before each use",
+      "30 天后转到 Glacier Deep Archive，每次使用前恢复"
+     ],
+     [
+      "In the first year photos must appear at once, and a restore takes hours.",
+      "第一年照片必须立即显示，而恢复需要几个小时。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Intelligent-Tiering from the first day, without the optional archive tiers",
+      "从第一天起使用 Intelligent-Tiering，不启用可选归档层"
+     ],
+     [
+      "It never reaches the price of Deep Archive, although nine years of data could use it.",
+      "它永远达不到 Deep Archive 的价格，而九年的数据本来可以使用它。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "cost-q24",
+   "lesson": "cost-3",
+   "domain": "cost",
+   "exam": 1,
+   "level": 3,
+   "q": [
+    "Sensors send data through EC2 instances in private subnets, which write 45 TB a month to Amazon Kinesis Data Streams in the same Region. The instances also fetch a few small updates from the internet through a NAT gateway. NAT data processing is the largest network cost. The company wants to lower it without exposing the instances. What should a solutions architect do?",
+    "传感器通过私有子网中的 EC2 实例发送数据，这些实例每月向同一 Region 的 Amazon Kinesis Data Streams 写入 45 TB。实例还通过 NAT 网关从互联网获取少量更新。NAT 数据处理是最大的网络费用。公司希望在不暴露实例的情况下降低费用。解决方案架构师应该怎么做？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Create an interface endpoint for Kinesis Data Streams and keep the NAT gateway for updates",
+      "为 Kinesis Data Streams 创建接口终端节点，并保留 NAT 网关用于更新"
+     ],
+     [
+      "The 45 TB take the endpoint, whose charge per GB is much lower than that of NAT.",
+      "45 TB 经过终端节点，它的每 GB 费用远低于 NAT。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Create a gateway endpoint for Kinesis Data Streams and keep the NAT gateway for updates",
+      "为 Kinesis Data Streams 创建网关终端节点，并保留 NAT 网关用于更新"
+     ],
+     [
+      "Gateway endpoints exist only for S3 and DynamoDB.",
+      "网关终端节点只支持 S3 和 DynamoDB。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add a second NAT gateway in another zone and divide the traffic between the two",
+      "在另一个可用区增加第二个 NAT 网关，并把流量分到两者"
+     ],
+     [
+      "The same 45 TB are still processed by NAT, and a second hourly charge is added.",
+      "同样的 45 TB 仍由 NAT 处理，还增加了第二份每小时费用。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move the instances to public subnets and block inbound traffic with security groups",
+      "把实例移到公有子网，并用安全组阻止入站流量"
+     ],
+     [
+      "It avoids NAT but gives the instances public addresses, which the company doesn't want.",
+      "它能绕过 NAT，但会给实例分配公网地址，这不符合公司的要求。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "cost-q25",
+   "lesson": "cost-4",
+   "domain": "cost",
+   "exam": 1,
+   "level": 2,
+   "q": [
+    "A training company gives each student a separate AWS account. Last month, one student left large EC2 instances running over the weekend. The company accepts that billing data is some hours old, but when an account reaches its monthly limit, new launches must be blocked without anyone stepping in. What is the simplest solution?",
+    "一家培训公司给每位学生一个独立的 AWS 账户。上个月，一名学生让大型 EC2 实例整个周末都在运行。公司可以接受账单数据有几个小时的延迟，但当账户达到每月限额时，必须在无人干预的情况下阻止启动新实例。最简单的方案是什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "AWS Budgets with an action that applies a policy denying EC2 launches",
+      "使用 AWS Budgets，并配置应用拒绝 EC2 启动策略的操作"
+     ],
+     [
+      "A budget action can attach an IAM policy or service control policy by itself at the threshold.",
+      "预算操作可以在达到阈值时自动附加 IAM 策略或服务控制策略。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Budgets with an email alert to the student and to the teacher",
+      "使用 AWS Budgets，并向学生和老师发送邮件警报"
+     ],
+     [
+      "An email informs people, but someone would still have to act.",
+      "邮件只会通知，仍然需要有人处理。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Cost Anomaly Detection with an alert for each of the accounts",
+      "为每个账户配置警报的 AWS Cost Anomaly Detection"
+     ],
+     [
+      "It reports unusual spending and doesn't block anything at a fixed limit.",
+      "它报告异常支出，不会在固定限额时阻止任何操作。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Data Exports with a daily Athena query that lists running instances",
+      "使用 AWS Data Exports，每天用 Athena 查询列出运行中的实例"
+     ],
+     [
+      "It gives details for later analysis. Nothing in it blocks new launches.",
+      "它提供供以后分析的明细，但不会阻止启动新实例。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "cost-q26",
+   "lesson": "cost-4",
+   "domain": "cost",
+   "exam": 1,
+   "level": 2,
+   "q": [
+    "A group of companies has 14 separate AWS accounts, each paying its own bill. One account has Reserved Instances that are often unused at night, while other accounts run the same instance type On-Demand at that time. The group wants to use these discounts better, get one invoice, and still see the cost of each account. What should it do?",
+    "某集团有 14 个独立的 AWS 账户，各自支付账单。其中一个账户的预留实例在夜间经常闲置，而其他账户同一时间以按需方式运行相同的实例类型。集团希望更好地利用这些折扣，只收到一张发票，同时仍能查看每个账户的费用。应该怎么做？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Join the accounts in AWS Organizations and leave discount sharing turned on",
+      "把账户加入 AWS Organizations，并保持折扣共享开启"
+     ],
+     [
+      "With consolidated billing, unused reservations apply to matching use in the other accounts.",
+      "使用整合账单时，未使用的预留会应用到其他账户中匹配的用量。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Sell the unused hours of the reservations to the other accounts each night",
+      "每晚把预留的未使用小时卖给其他账户"
+     ],
+     [
+      "Reservations are sold for their remaining term in a marketplace, not by the hour.",
+      "预留只能在市场中按剩余期限出售，不能按小时出售。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move the workloads of all 14 accounts into the one with the reservations",
+      "把 14 个账户的所有工作负载移到拥有预留的账户"
+     ],
+     [
+      "The discounts would be used, but moving is a lot of work and the accounts lose their separation.",
+      "折扣能被利用，但迁移工作量很大，账户也失去了隔离。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Share the reserved instances with the other accounts through AWS RAM",
+      "通过 AWS RAM 与其他账户共享预留实例"
+     ],
+     [
+      "AWS Resource Access Manager shares resources, not the billing discount of reservations.",
+      "AWS Resource Access Manager 共享的是资源，而不是预留的账单折扣。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "cost-q27",
+   "lesson": "cost-2",
+   "domain": "cost",
+   "exam": 2,
+   "level": 2,
+   "q": [
+    "A hotel chain's booking system uses an Amazon RDS for MySQL Multi-AZ instance. CPU use has been steady day and night for two years, and the instance class suits the load. The chain plans to keep the system unchanged for at least three years and wants to lower the database cost without any technical change. What should it do?",
+    "一家连锁酒店的预订系统使用 Amazon RDS for MySQL Multi-AZ 实例。两年来 CPU 使用率昼夜稳定，实例类型也适合负载。公司计划至少三年内保持系统不变，并希望不做任何技术更改就降低数据库成本。应该怎么做？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Buy a 3-year reserved DB instance that matches the class and deployment",
+      "购买与实例类型和部署方式匹配的 3 年期预留数据库实例"
+     ],
+     [
+      "It is a pure billing discount and suits a database that runs all the time.",
+      "它纯粹是账单折扣，适合一直运行的数据库。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Buy a 3-year Compute Savings Plan that equals the database's hourly cost",
+      "购买与数据库每小时费用相等的 3 年期 Compute Savings Plan"
+     ],
+     [
+      "Compute Savings Plans cover EC2, Fargate and Lambda, not RDS.",
+      "Compute Savings Plan 覆盖 EC2、Fargate 和 Lambda，不包括 RDS。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move the database to Aurora Serverless v2 so that it scales down at night",
+      "把数据库迁移到 Aurora Serverless v2，以便夜间缩减"
+     ],
+     [
+      "The load is the same at night, and the move is a technical change.",
+      "夜间负载相同，而且迁移属于技术更改。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Change the database to Single-AZ and take a snapshot every hour",
+      "把数据库改为 Single-AZ，并每小时创建快照"
+     ],
+     [
+      "It costs less but gives up automatic failover, so the system does change.",
+      "它更便宜，但放弃了自动故障转移，系统实际上发生了改变。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "cost-q28",
+   "lesson": "cost-1",
+   "domain": "cost",
+   "exam": 2,
+   "level": 2,
+   "q": [
+    "A software company has 60 On-Demand EC2 instances for testing. They're used on weekdays from 09:00 to 19:00 and hold data on EBS that must be kept. The instance types change every few weeks. Management asks for the biggest saving that doesn't limit the testers. Which measure should come first?",
+    "一家软件公司有 60 台用于测试的按需 EC2 实例，在工作日 09:00 到 19:00 使用，EBS 上的数据必须保留。实例类型每隔几周就会变化。管理层要求在不限制测试人员的前提下节省最多。应该先采取哪项措施？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Stop the instances automatically outside working hours",
+      "在工作时间以外自动停止实例"
+     ],
+     [
+      "They run only 50 of 168 hours a week, which cuts about 70% of compute cost, and EBS data stays.",
+      "每周 168 小时中只运行 50 小时，计算费用减少约 70%，EBS 数据仍然保留。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Buy an EC2 Instance Savings Plan for the family that is used today",
+      "为当前使用的系列购买 EC2 Instance Savings Plan"
+     ],
+     [
+      "The plan is tied to one family, and it would also be paid at night.",
+      "该计划绑定一个系列，而且夜间也要付费。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Buy a 1-year Compute Savings Plan for all 60 of the instances",
+      "为全部 60 台实例购买 1 年期 Compute Savings Plan"
+     ],
+     [
+      "It allows other types but pays for every hour, including the 70% that is unused.",
+      "它允许更换类型，但要为每个小时付费，包括未使用的 70%。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Terminate the instances each evening and launch them again from AMIs",
+      "每晚终止实例，每天从 AMI 重新启动"
+     ],
+     [
+      "Data written since the AMI was made would be lost with the old volumes.",
+      "AMI 创建之后写入的数据会随旧卷一起丢失。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "cost-q29",
+   "lesson": "cost-2",
+   "domain": "cost",
+   "exam": 2,
+   "level": 2,
+   "q": [
+    "An energy company must keep one EBS snapshot per server from each quarter for seven years. Because most of the data changes between quarters, every snapshot is nearly a full copy. In five years, only one was ever restored, and the auditors accept a wait of three days. The snapshots now sit in the standard tier. How can the company lower the cost with the least effort?",
+    "一家能源公司必须为每台服务器保存每个季度的一份 EBS 快照，保留七年。由于每季度大部分数据都会变化，每份快照几乎都是完整副本。五年来只恢复过一次，审计人员可以接受三天的等待。这些快照目前在标准层。公司怎样用最少的工作降低成本？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Move the snapshots to the EBS Snapshots Archive tier",
+      "把快照移到 EBS Snapshots Archive 层"
+     ],
+     [
+      "It has a much lower storage price for rarely used snapshots and restores within 72 hours.",
+      "对很少使用的快照，它的存储价格低得多，并能在 72 小时内恢复。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Create a volume from each snapshot and change it to the sc1 type",
+      "从每份快照创建卷，并改为 sc1 类型"
+     ],
+     [
+      "Volumes are billed for their full size, so this adds cost and thousands of volumes.",
+      "卷按完整大小计费，这会增加成本，并产生大量的卷。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add an S3 lifecycle rule that moves the snapshots to Deep Archive",
+      "添加 S3 生命周期规则，把快照移到 Deep Archive"
+     ],
+     [
+      "Snapshots are stored in S3 buckets that AWS manages, where customers can't set rules.",
+      "快照存储在由 AWS 管理的 S3 存储桶中，客户无法设置规则。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Restore the servers each quarter and copy their files to an S3 bucket",
+      "每季度恢复服务器，并把文件复制到 S3 存储桶"
+     ],
+     [
+      "Storage could be cheap, but restoring and copying by hand is a lot of work.",
+      "存储可能便宜，但手动恢复和复制的工作量很大。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "cost-q30",
+   "lesson": "cost-3",
+   "domain": "cost",
+   "exam": 2,
+   "level": 2,
+   "q": [
+    "Satellite images are stored in an S3 bucket in eu-north-1. Every day, instances in us-east-1 read 6 TB of new images, calculate weather maps and store a result of 3 GB for customers in the USA. The images themselves are used nowhere else. Transfer between Regions is now the largest cost. Which change is the most cost-effective?",
+    "卫星图像存储在 eu-north-1 的 S3 存储桶中。每天，us-east-1 的实例读取 6 TB 新图像，计算天气图，并为美国客户存储 3 GB 的结果。图像本身不在其他地方使用。Region 之间的传输现在是最大的成本。哪项更改最具成本效益？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Run the calculation in eu-north-1 and send only the results to us-east-1",
+      "在 eu-north-1 运行计算，只把结果发送到 us-east-1"
+     ],
+     [
+      "Reading in the same Region has no transfer charge, and 3 GB cross Regions instead of 6 TB.",
+      "在同一 Region 读取没有传输费用，跨 Region 的数据从 6 TB 变为 3 GB。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Replicate the bucket to us-east-1 and let the instances read the copy",
+      "把存储桶复制到 us-east-1，让实例读取副本"
+     ],
+     [
+      "All 6 TB still cross Regions once a day, and a second copy must be stored.",
+      "全部 6 TB 每天仍要跨 Region 一次，还要存储第二份副本。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Put a CloudFront distribution in front of the bucket for the instances",
+      "为实例在存储桶前面配置 CloudFront 分配"
+     ],
+     [
+      "Each new image is read only once, so caching doesn't reduce the data transferred.",
+      "每张新图像只读取一次，所以缓存不会减少传输的数据量。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Connect the VPCs in both of the Regions with inter-Region VPC peering",
+      "用跨 Region VPC 对等连接连接两个 Region 的 VPC"
+     ],
+     [
+      "Traffic over the peering connection is still charged as transfer between Regions.",
+      "经过对等连接的流量仍然按 Region 间传输收费。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "cost-q31",
+   "lesson": "cost-4",
+   "domain": "cost",
+   "exam": 2,
+   "level": 2,
+   "q": [
+    "An online retailer uses 25 AWS services. Its bill grows with sales by a different amount each month, so fixed budget limits caused either no warning or many false ones. Last week a faulty script raised the cost of one service tenfold, and nobody noticed for six days. The retailer wants early notice of such events, including the likely cause, with little maintenance. What should it use?",
+    "一家网上零售商使用 25 种 AWS 服务。账单随销售增长，每月幅度不同，所以固定的预算限额要么没有警报，要么误报很多。上周一个有问题的脚本让某项服务的费用增加十倍，六天都没人发现。零售商希望及早得知这类事件及其可能原因，并且维护工作少。应该使用什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "AWS Cost Anomaly Detection with alert subscriptions",
+      "配置警报订阅的 AWS Cost Anomaly Detection"
+     ],
+     [
+      "It learns normal spending, reports deviations, and names the service and usage behind them.",
+      "它学习正常支出，报告偏差，并指出背后的服务和用量。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Budgets with a separate fixed limit for each of the 25 services",
+      "使用 AWS Budgets，为 25 种服务分别设置固定限额"
+     ],
+     [
+      "Fixed limits already failed, and 25 of them must be adjusted as sales grow.",
+      "固定限额已经证明无效，而且随着销售增长要不断调整 25 个限额。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Cost Explorer with a saved report that is opened once a week",
+      "使用 AWS Cost Explorer，每周打开一次已保存的报告"
+     ],
+     [
+      "Someone has to look, and up to a week can pass before the jump is seen.",
+      "必须有人查看，而且可能过一周才发现激增。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Compute Optimizer with recommendations for all of the accounts",
+      "使用 AWS Compute Optimizer，为所有账户提供建议"
+     ],
+     [
+      "It advises on resource sizes and doesn't report sudden changes in the bill.",
+      "它对资源规格提供建议，不报告账单的突然变化。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "cost-q32",
+   "lesson": "cost-4",
+   "domain": "cost",
+   "exam": 2,
+   "level": 3,
+   "q": [
+    "A company with many accounts in AWS Organizations charges cloud costs back to its departments. A third of the EC2 cost can't be assigned because instances have no `CostCenter` tag. From now on, instances without this tag must not start, and Cost Explorer must show EC2 cost for each cost center. What should the company do? (Choose two.)",
+    "一家在 AWS Organizations 中有许多账户的公司，把云费用分摊给各部门。由于实例没有 `CostCenter` 标签，三分之一的 EC2 费用无法归属。今后，没有该标签的实例不得启动，并且 Cost Explorer 必须按成本中心显示 EC2 费用。公司应该怎么做？（选择两项。）"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Attach a service control policy that denies ec2:RunInstances when the tag is missing",
+      "附加服务控制策略，在缺少标签时拒绝 ec2:RunInstances"
+     ],
+     [
+      "The policy applies to all member accounts and stops untagged launches before they happen.",
+      "该策略适用于所有成员账户，在启动之前就阻止没有标签的请求。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Activate `CostCenter` as a cost allocation tag in the management account",
+      "在管理账户中把 `CostCenter` 激活为成本分配标签"
+     ],
+     [
+      "Cost Explorer can group by a tag only after its key has been activated.",
+      "只有激活标签键之后，Cost Explorer 才能按该标签分组。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Create a budget for each of the cost centers in the management account",
+      "在管理账户中为每个成本中心创建预算"
+     ],
+     [
+      "Budgets compare spending with limits. They neither enforce tags nor activate them.",
+      "预算把支出与限额进行比较，既不强制标签，也不激活标签。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Turn on an AWS Config rule that reports instances without the tag",
+      "启用 AWS Config 规则，报告没有标签的实例"
+     ],
+     [
+      "It finds untagged instances only after they have started.",
+      "它只能在实例启动之后发现没有标签的实例。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Turn on Compute Optimizer for every account of the organization",
+      "为组织中的每个账户启用 Compute Optimizer"
+     ],
+     [
+      "It recommends sizes and has no part in assigning cost to departments.",
+      "它建议规格，与费用归属无关。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "cost-q33",
+   "lesson": "cost-1",
+   "domain": "cost",
+   "exam": 3,
+   "level": 2,
+   "q": [
+    "A company runs 80 `m7i` instances for an API written in Java and Python on Linux. All its libraries are also available for Arm processors. Compute Optimizer confirms that the sizes are right. The company wants to lower the compute cost and keep the performance, but management refuses any new commitment of a year or longer. What should it try next?",
+    "一家公司在 Linux 上用 80 台 `m7i` 实例运行以 Java 和 Python 编写的 API。所有依赖库也有 Arm 处理器版本。Compute Optimizer 确认规格合适。公司希望降低计算成本并保持性能，但管理层拒绝任何一年或更长的新承诺。下一步应该尝试什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Test the API on AWS Graviton instances such as m7g or newer",
+      "在 m7g 或更新的 AWS Graviton 实例上测试该 API"
+     ],
+     [
+      "Graviton usually offers better price-performance, and the software can already run on Arm.",
+      "Graviton 通常有更高的性价比，而且软件已经可以在 Arm 上运行。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move the API to T family instances that have the same number of vCPUs",
+      "把 API 迁移到 vCPU 数量相同的 T 系列实例"
+     ],
+     [
+      "A steady API uses up its CPU credits, and it then slows down or costs extra.",
+      "持续运行的 API 会用完 CPU 积分，然后变慢或产生额外费用。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Buy a Compute Savings Plan that covers the 80 instances",
+      "购买覆盖这 80 台实例的 Compute Savings Plan"
+     ],
+     [
+      "It would lower the price, but its shortest term is one year, which management refuses.",
+      "它能降低价格，但最短期限是一年，而管理层不接受。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move the API to Dedicated Hosts to use each server more fully",
+      "把 API 迁移到 Dedicated Host，以便更充分地利用每台服务器"
+     ],
+     [
+      "Dedicated Hosts serve licensing and isolation needs and don't lower the cost here.",
+      "Dedicated Host 用于许可证和隔离需求，在这里不会降低成本。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "cost-q34",
+   "lesson": "cost-1",
+   "domain": "cost",
+   "exam": 3,
+   "level": 3,
+   "q": [
+    "A broadcaster will cover an election for 10 days and needs 150 instances of one type in a certain Availability Zone. If capacity is missing on election night, the broadcast fails. The instances aren't needed after the event. The broadcaster wants to be sure of the capacity at the lowest cost. Which option should it choose?",
+    "一家广播公司将报道为期 10 天的选举，需要在某个可用区使用 150 台同一类型的实例。如果选举之夜没有足够容量，直播就会失败。活动结束后不再需要这些实例。公司希望以最低成本确保容量。应该选择哪个选项？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "An On-Demand Capacity Reservation that is cancelled after the event",
+      "按需容量预留，活动结束后取消"
+     ],
+     [
+      "It holds the capacity in the zone and can end after 10 days without a long commitment.",
+      "它在该可用区保留容量，10 天后即可结束，没有长期承诺。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Zonal Reserved Instances for the shortest term that AWS offers",
+      "购买 AWS 提供的最短期限的可用区级预留实例"
+     ],
+     [
+      "They also hold capacity, but the shortest term is one year.",
+      "它们也保留容量，但最短期限是一年。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A 1-year Compute Savings Plan for the cost of the 150 instances",
+      "按 150 台实例的费用购买 1 年期 Compute Savings Plan"
+     ],
+     [
+      "It gives a discount without any capacity and must be paid for a full year.",
+      "它只提供折扣，不保证容量，而且必须付满一年。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Spot Instances of many types with capacity rebalancing turned on",
+      "使用多种类型的 Spot 实例，并开启容量再平衡"
+     ],
+     [
+      "Spot is cheap, but AWS can reclaim it in the middle of the broadcast.",
+      "Spot 很便宜，但 AWS 可能在直播过程中收回。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "cost-q35",
+   "lesson": "cost-2",
+   "domain": "cost",
+   "exam": 3,
+   "level": 3,
+   "q": [
+    "A payment provider keeps six years of transaction history in a DynamoDB table of 40 TB. A few customers a day look up an old entry and expect an answer within milliseconds. Storage makes up 85% of the table's cost. The application must not be changed. Which option lowers the cost?",
+    "某支付服务商在一个 40 TB 的 DynamoDB 表中保存六年的交易历史。每天只有少数客户查询旧记录，并希望在毫秒内得到结果。存储占该表费用的 85%。不能更改应用。哪个选项能降低成本？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Change the table class to DynamoDB Standard-IA",
+      "把表类改为 DynamoDB Standard-IA"
+     ],
+     [
+      "Storage gets much cheaper and requests a little dearer, which suits a table that is mostly storage.",
+      "存储便宜得多，请求稍贵，适合以存储为主的表。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Export the table to S3 and query it with Amazon Athena",
+      "把表导出到 S3，并用 Amazon Athena 查询"
+     ],
+     [
+      "S3 is cheaper, but Athena takes seconds and the app would have to be rewritten.",
+      "S3 更便宜，但 Athena 需要几秒，而且应用必须改写。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Buy reserved capacity for the table's reads and writes",
+      "为表的读写购买预留容量"
+     ],
+     [
+      "It lowers request cost, which is only a small part of this bill.",
+      "它降低的是请求费用，而这只占账单的一小部分。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add DynamoDB Accelerator (DAX) in front of the table",
+      "在表前面增加 DynamoDB Accelerator（DAX）"
+     ],
+     [
+      "A cache adds servers to pay for and doesn't make storage cheaper.",
+      "缓存会增加需要付费的服务器，也不会降低存储费用。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "cost-q36",
+   "lesson": "cost-2",
+   "domain": "cost",
+   "exam": 3,
+   "level": 2,
+   "q": [
+    "A photo website keeps original pictures in S3 Standard and creates preview images from them. The previews, about 300 KB each, take up 90 TB. After the first month they are viewed only now and then, but must then load immediately. A lost preview can be created again from the original within a second. Where should previews older than 30 days be stored at the lowest cost?",
+    "某图片网站把原图保存在 S3 Standard 中，并由原图生成预览图。预览图每张约 300 KB，共占 90 TB。第一个月之后只是偶尔查看，但必须立即加载。丢失的预览图可以在一秒内从原图重新生成。超过 30 天的预览图应该存放在哪里成本最低？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "S3 One Zone-IA",
+      "S3 One Zone-IA"
+     ],
+     [
+      "It costs less than Standard-IA, and losing the zone is acceptable because previews can be recreated.",
+      "它比 Standard-IA 便宜，而且预览图可以重新生成，所以可以接受可用区丢失。"
+     ]
+    ],
+    [
+     0,
+     [
+      "S3 Standard-IA",
+      "S3 Standard-IA"
+     ],
+     [
+      "It works, but the company would pay for copies in several zones that it doesn't need.",
+      "可以使用，但公司会为不需要的多可用区副本付费。"
+     ]
+    ],
+    [
+     0,
+     [
+      "S3 Glacier Flexible Retrieval",
+      "S3 Glacier Flexible Retrieval"
+     ],
+     [
+      "Storage is cheaper, but a preview would take minutes to hours to load.",
+      "存储更便宜，但预览图需要几分钟到几小时才能加载。"
+     ]
+    ],
+    [
+     0,
+     [
+      "S3 Standard with bucket versioning turned off",
+      "关闭版本控制的 S3 Standard"
+     ],
+     [
+      "Previews that are seldom viewed would stay in the class with the highest storage price.",
+      "很少查看的预览图会留在存储价格最高的存储类中。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "cost-q37",
+   "lesson": "cost-3",
+   "domain": "cost",
+   "exam": 3,
+   "level": 3,
+   "q": [
+    "A price comparison service runs on EC2 instances in two Availability Zones. It reads from an Amazon ElastiCache replication group with the primary node in zone A and a replica in zone B. All instances use the primary for reads, which are 98% of the traffic. Data may be a few seconds old. Transfer between zones has become expensive. The service must survive the loss of a zone. What should be changed?",
+    "某比价服务运行在两个可用区的 EC2 实例上。它从 Amazon ElastiCache 复制组读取数据，主节点在可用区 A，副本在可用区 B。所有实例都从主节点读取，读取占流量的 98%。数据可以有几秒延迟。跨可用区传输费用变得很高。该服务必须能承受一个可用区的故障。应该更改什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Let instances read from the cache node in their own zone, and send writes to the primary",
+      "让实例从本可用区的缓存节点读取，写入仍发送到主节点"
+     ],
+     [
+      "Most traffic then stays inside one zone, and both zones still have a copy.",
+      "这样大部分流量留在同一可用区内，而且两个可用区仍各有一份副本。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move the instances and both cache nodes to zone A, and keep daily backups",
+      "把实例和两个缓存节点都移到可用区 A，并保留每日备份"
+     ],
+     [
+      "The transfer charge ends, but the service would stop if zone A failed.",
+      "传输费用会消失，但可用区 A 故障时服务会停止。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add a gateway endpoint for ElastiCache to the route tables of both zones",
+      "在两个可用区的路由表中增加 ElastiCache 网关终端节点"
+     ],
+     [
+      "Gateway endpoints support S3 and DynamoDB only.",
+      "网关终端节点只支持 S3 和 DynamoDB。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Use a larger node for the primary so that reads finish faster",
+      "为主节点使用更大的节点类型，让读取更快完成"
+     ],
+     [
+      "The same amount of data still crosses zones, and the node costs more.",
+      "跨可用区的数据量不变，而且节点更贵。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "cost-q38",
+   "lesson": "cost-4",
+   "domain": "cost",
+   "exam": 3,
+   "level": 2,
+   "q": [
+    "A company has paid On-Demand prices for EC2, Fargate and Lambda for a year. Before it commits to a Savings Plan, the finance team wants AWS to suggest an hourly commitment from past use and estimate the saving. Later it wants to see how much of the commitment is used. Nobody should have to build reports. Which tool should the team use?",
+    "一家公司一年来一直以按需价格使用 EC2、Fargate 和 Lambda。在承诺购买 Savings Plan 之前，财务团队希望 AWS 根据历史用量建议每小时承诺金额，并估算节省金额。之后还想查看承诺的使用率。不应该需要任何人制作报告。团队应该使用哪个工具？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "AWS Cost Explorer",
+      "AWS Cost Explorer"
+     ],
+     [
+      "It has Savings Plans recommendations and ready-made utilization and coverage reports.",
+      "它提供 Savings Plan 建议，以及现成的使用率和覆盖率报告。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Pricing Calculator",
+      "AWS Pricing Calculator"
+     ],
+     [
+      "The team would have to enter the planned use, and it doesn't show how a commitment is used.",
+      "团队需要自己输入计划用量，而且它不显示承诺的使用情况。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Data Exports",
+      "AWS Data Exports"
+     ],
+     [
+      "The raw data is there, but the team would have to build the analysis.",
+      "它提供原始数据，但团队必须自己进行分析。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Trusted Advisor",
+      "AWS Trusted Advisor"
+     ],
+     [
+      "It checks accounts against best practices and has no utilization report for a Savings Plan.",
+      "它根据最佳实践检查账户，没有 Savings Plan 使用率报告。"
+     ]
+    ]
+   ]
+  }
+ ]
+}

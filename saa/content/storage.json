@@ -1,0 +1,3005 @@
+{
+ "lessons": [
+  {
+   "id": "storage-1",
+   "title": [
+    "Object, block and file storage, and what S3 is",
+    "对象、块、文件存储，以及 S3 是什么"
+   ],
+   "ask": [
+    "A photo app has 2 million images. Each is written once, never edited, and read by many web servers and directly by phones. Would you keep them on one server's disk, in a database table, or somewhere else?",
+    "一个照片应用有 200 万张图片。每张只写入一次、从不修改，由许多 Web 服务器和手机直接读取。你会把它们放在某台服务器的磁盘上、数据库表里，还是别的地方？"
+   ],
+   "answer": [
+    "Somewhere else: object storage (Amazon S3). A server's disk belongs to one server, and a database charges premium storage and compute for bytes it never searches. Whole files that are read by URL need neither.",
+    "放在别的地方：对象存储（Amazon S3）。服务器磁盘只属于一台服务器，而数据库会为它从不检索的字节收取高价的存储和计算费用。通过 URL 整体读取的文件两者都不需要。"
+   ],
+   "body": [
+    "### Three ways to store bytes\n\n- **Block storage** is a raw disk. The operating system formats it and can change any small piece in place. On AWS: **EBS** (Elastic Block Store), a network disk for **EC2** (Elastic Compute Cloud, the virtual servers).\n- **File storage** is a shared folder that many servers mount over the network. On AWS: **EFS** (Elastic File System) and **FSx**.\n- **Object storage** keeps whole files, each with a name and metadata, reached by HTTPS requests. On AWS: **S3** (Simple Storage Service).\n\n| | Block (EBS) | File (EFS, FSx) | Object (S3) |\n|---|---|---|---|\n| Reached by | One server, as a disk | Many servers, as a folder | Anything that can call HTTPS |\n| Change part of a file | Yes | Yes | No, replace the object |\n| Size | You provision it | Grows, or provisioned | Unlimited |\n| Good for | Boot disks, databases | Shared application files | Images, backups, logs, data lakes |\n\nSince April 2026, **S3 Files** can also mount a bucket as an NFS (Network File System) folder on servers in AWS, but exam questions may still expect EFS or FSx when they ask for a mounted folder.\n\n### S3 in five facts\n\n1. An **object** lives in a **bucket** and is found by its **key**, such as photos/2026/cat.jpg. Folders are only part of the name.\n2. A bucket belongs to one Region. Most storage classes copy each object across at least three **Availability Zones** (AZs, separate data centre groups).\n3. It is designed for 99.999999999% (11 nines) durability.\n4. A read straight after a write returns the new data.\n5. It scales by itself: at least 3,500 writes and 5,500 reads per second for each key prefix.\n\n### Is the HTTP API expensive?\n\nNo. You pay for GB stored, requests and data leaving AWS. Servers in a **VPC** (your private network) can reach S3 free of charge through a **gateway endpoint**. Requests are priced per thousand, so for ordinary image sizes they are a small part of the bill, and each stored GB costs several times less than on EBS or in a database.\n\nThe standard design: put the image in S3 and only its key in the database row. RDS (Relational Database Service, managed SQL databases) then stays small, quick to back up and cheap.",
+    "### 存放字节的三种方式\n\n- **块存储**就是一块裸磁盘。操作系统将其格式化，并能就地修改任意一小块。AWS 上是 **EBS**（Elastic Block Store），即供 **EC2**（Elastic Compute Cloud，虚拟服务器）使用的网络磁盘。\n- **文件存储**是许多服务器通过网络挂载的共享文件夹。AWS 上是 **EFS**（Elastic File System）和 **FSx**。\n- **对象存储**保存完整的文件，每个文件有名称和元数据，通过 HTTPS 请求访问。AWS 上是 **S3**（Simple Storage Service）。\n\n| | 块（EBS） | 文件（EFS、FSx） | 对象（S3） |\n|---|---|---|---|\n| 谁来访问 | 一台服务器，当作磁盘 | 多台服务器，当作文件夹 | 任何能发 HTTPS 请求的程序 |\n| 修改文件的一部分 | 可以 | 可以 | 不行，要替换整个对象 |\n| 容量 | 由你预置 | 自动增长或预置 | 无上限 |\n| 适合 | 启动盘、数据库 | 应用共享文件 | 图片、备份、日志、数据湖 |\n\n自 2026 年 4 月起，**S3 Files** 也能把存储桶挂载为 AWS 服务器上的 NFS（Network File System）文件夹，但考题要求挂载文件夹时，答案可能仍是 EFS 或 FSx。\n\n### 五点认识 S3\n\n1. **对象**存放在**存储桶**（bucket）中，用**键**（key）查找，例如 photos/2026/cat.jpg。文件夹只是名称的一部分。\n2. 存储桶属于一个 Region。多数存储类别会把每个对象复制到至少三个**可用区**（Availability Zone，简称 AZ，相互独立的数据中心组）。\n3. 设计持久性为 99.999999999%（11 个 9）。\n4. 写入后立刻读取，得到的就是新数据。\n5. 自动扩展：每个键前缀每秒至少支持 3,500 次写入和 5,500 次读取。\n\n### HTTP API 会很贵吗？\n\n不会。费用来自存储的 GB 数、请求次数和流出 AWS 的数据。**VPC**（你的私有网络）中的服务器可通过 **gateway endpoint** 免费访问 S3。请求按每千次计价，对普通大小的图片来说只占账单的一小部分；而每 GB 的存储价格比 EBS 或数据库便宜数倍。\n\n标准设计：图片放 S3，数据库行里只存它的键。这样 RDS（Relational Database Service，托管 SQL 数据库）体积小、备份快、成本低。"
+   ],
+   "cues": [
+    [
+     [
+      "Images, videos, backups, static files, 'unlimited' growth",
+      "图片、视频、备份、静态文件、“无限”增长"
+     ],
+     [
+      "Amazon S3",
+      "Amazon S3"
+     ]
+    ],
+    [
+     [
+      "Boot volume, or a database running on an EC2 instance",
+      "启动卷，或在 EC2 实例上运行的数据库"
+     ],
+     [
+      "Amazon EBS",
+      "Amazon EBS"
+     ]
+    ],
+    [
+     [
+      "Many Linux servers need the same mounted folder",
+      "许多 Linux 服务器需要同一个挂载目录"
+     ],
+     [
+      "Amazon EFS",
+      "Amazon EFS"
+     ]
+    ],
+    [
+     [
+      "Private EC2 instances move large volumes to S3 through a NAT gateway at high cost",
+      "私有 EC2 实例通过 NAT gateway 向 S3 传输大量数据，费用很高"
+     ],
+     [
+      "An S3 gateway VPC endpoint: a free private route to S3",
+      "S3 gateway VPC endpoint：通往 S3 的免费私有路由"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "Belief: S3 is expensive because every access is an HTTP request. Truth: requests cost very little each; S3 is normally the cheapest place on AWS to keep files.",
+     "误区：S3 每次访问都是 HTTP 请求，所以很贵。事实：单次请求费用极低；S3 通常是 AWS 上存放文件最便宜的地方。"
+    ],
+    [
+     "Belief: images belong in RDS next to their data. Truth: store the object key in the row and the image in S3. Large binary data makes the database bigger, slower to back up and dearer.",
+     "误区：图片应该和相关数据一起放在 RDS。事实：行里存对象键，图片放 S3。大块二进制数据会让数据库更大、备份更慢、更贵。"
+    ],
+    [
+     "Belief: S3 can be the disk under a database. Truth: S3 replaces objects whole, even if a bucket is mounted as a folder, so databases and boot disks need block storage.",
+     "误区：S3 可以当作数据库的磁盘。事实：即使把存储桶挂载成文件夹，S3 中的对象仍是整体替换，数据库和启动盘需要块存储。"
+    ]
+   ]
+  },
+  {
+   "id": "storage-2",
+   "title": [
+    "S3 storage classes and lifecycle rules",
+    "S3 存储类别与生命周期规则"
+   ],
+   "ask": [
+    "Invoices are opened often in their first month, then a few times a year, and must be kept for seven years. Why would keeping them all in the same kind of storage waste money?",
+    "发票在第一个月经常被打开，之后每年只看几次，但必须保存七年。为什么全部放在同一种存储里会浪费钱？"
+   ],
+   "answer": [
+    "Storage that is ready for constant reading costs more per GB. Cold data can pay much less per GB in exchange for a fee, or a wait, on the rare day it is read. So the class should change as the data ages.",
+    "随时可频繁读取的存储每 GB 更贵。冷数据每 GB 可以便宜很多，代价是偶尔读取时要付费或等待。所以数据变老时，存储类别也应随之变化。"
+   ],
+   "body": [
+    "**S3** (Simple Storage Service) lets you pick a **storage class** for each object. The trade is always the same: a lower price per GB, but a retrieval fee, a minimum billed time, and sometimes a wait.\n\n| Class | Use it for | Minimum billed | First byte |\n|---|---|---|---|\n| Standard | Frequent access | None | Milliseconds |\n| Intelligent-Tiering | Unknown or changing access | None | Milliseconds |\n| Standard-IA (Infrequent Access) | About monthly, needed at once | 30 days | Milliseconds |\n| One Zone-IA | The same, but re-creatable | 30 days | Milliseconds |\n| Glacier Instant Retrieval | About quarterly, needed at once | 90 days | Milliseconds |\n| Glacier Flexible Retrieval | Archive, can wait | 90 days | 1-5 minutes, 3-5 hours or 5-12 hours |\n| Glacier Deep Archive | Cheapest, very rare | 180 days | Within 12 or 48 hours |\n| Express One Zone | Very fast, repeated access | Very short | Single-digit milliseconds, consistently |\n\n- One Zone classes live in a single Availability Zone (AZ, a separate data centre group), so losing that AZ can lose the data.\n- Both IA classes and Glacier Instant Retrieval bill every object as at least 128 KB.\n- Express One Zone is a speed choice, not a saving on storage, and needs a special **directory bucket**.\n\n### Intelligent-Tiering\n\nIt watches each object. After 30 days without access the object moves to a cheaper tier, after 90 days to a cheaper one still, and back when it is read. There is no retrieval fee, only a small monitoring fee per object. Optional archive tiers add waiting time.\n\n### Lifecycle rules\n\nA **lifecycle rule** acts on object age: it **transitions** objects to a colder class or **expires** (deletes) them. It can also delete old versions and unfinished uploads. Transitions only go colder, and by default skip objects under 128 KB.\n\nWorked example: Standard on day 0, Glacier Instant Retrieval on day 30, Deep Archive on day 365, expire after 7 years.\n\nOlder study material says objects must wait 30 days in Standard before moving to an IA class. AWS removed that wait in 2026. The 30-day minimum charge remains.",
+    "**S3**（Simple Storage Service）允许为每个对象选择**存储类别**。取舍始终相同：每 GB 更便宜，但有取回费、最短计费时长，有时还要等待。\n\n| 类别 | 适用场景 | 最短计费 | 首字节时间 |\n|---|---|---|---|\n| Standard | 频繁访问 | 无 | 毫秒 |\n| Intelligent-Tiering | 访问模式未知或会变化 | 无 | 毫秒 |\n| Standard-IA（Infrequent Access，不频繁访问） | 约每月一次，需立即可用 | 30 天 | 毫秒 |\n| One Zone-IA | 同上，但数据可重新生成 | 30 天 | 毫秒 |\n| Glacier Instant Retrieval | 约每季度一次，需立即可用 | 90 天 | 毫秒 |\n| Glacier Flexible Retrieval | 归档，可以等待 | 90 天 | 1-5 分钟、3-5 小时或 5-12 小时 |\n| Glacier Deep Archive | 最便宜，极少访问 | 180 天 | 12 或 48 小时内 |\n| Express One Zone | 极快、反复访问 | 很短 | 稳定的个位数毫秒 |\n\n- One Zone 类别只存放在一个可用区（Availability Zone，简称 AZ，独立的数据中心组），该 AZ 毁坏时数据可能丢失。\n- 两种 IA 类别和 Glacier Instant Retrieval 对每个对象至少按 128 KB 计费。\n- Express One Zone 是为了速度，而不是为了节省存储费，并且需要特殊的**目录存储桶**（directory bucket）。\n\n### Intelligent-Tiering\n\n它会监控每个对象。30 天未访问就移到更便宜的层，90 天未访问再移到更便宜的一层，被读取时再移回来。没有取回费，只有每个对象少量的监控费。可选的归档层则需要等待。\n\n### 生命周期规则\n\n**生命周期规则**按对象年龄执行：把对象**转换**到更冷的类别，或让其**过期**（删除）。它还能删除旧版本和未完成的上传。转换只能往更冷的方向走，默认跳过小于 128 KB 的对象。\n\n示例：第 0 天 Standard，第 30 天 Glacier Instant Retrieval，第 365 天 Deep Archive，7 年后过期。\n\n较旧的学习资料说对象必须在 Standard 停留 30 天才能转到 IA 类别。AWS 已在 2026 年取消这一等待，但 30 天的最短计费仍然存在。"
+   ],
+   "cues": [
+    [
+     [
+      "Unknown, unpredictable or changing access patterns",
+      "访问模式未知、不可预测或会变化"
+     ],
+     [
+      "S3 Intelligent-Tiering",
+      "S3 Intelligent-Tiering"
+     ]
+    ],
+    [
+     [
+      "Rarely accessed, but must be available immediately",
+      "很少访问，但必须立即可用"
+     ],
+     [
+      "Standard-IA (monthly) or Glacier Instant Retrieval (quarterly)",
+      "Standard-IA（每月）或 Glacier Instant Retrieval（每季度）"
+     ]
+    ],
+    [
+     [
+      "Lowest cost, retrieval within 12 hours is acceptable",
+      "成本最低，可接受 12 小时内取回"
+     ],
+     [
+      "S3 Glacier Deep Archive",
+      "S3 Glacier Deep Archive"
+     ]
+    ],
+    [
+     [
+      "Infrequent access and easily re-created",
+      "不常访问且容易重新生成"
+     ],
+     [
+      "S3 One Zone-IA",
+      "S3 One Zone-IA"
+     ]
+    ],
+    [
+     [
+      "Archive needed within minutes to a few hours",
+      "归档数据需要在几分钟到几小时内取回"
+     ],
+     [
+      "S3 Glacier Flexible Retrieval",
+      "S3 Glacier Flexible Retrieval"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "Belief: every Glacier class is slow. Truth: Glacier Instant Retrieval answers in milliseconds; only Flexible Retrieval and Deep Archive need a restore first.",
+     "误区：所有 Glacier 类别都很慢。事实：Glacier Instant Retrieval 是毫秒级；只有 Flexible Retrieval 和 Deep Archive 需要先恢复。"
+    ],
+    [
+     "Belief: a colder class always saves money. Truth: retrieval fees, minimum days and the 128 KB minimum can make small, short-lived or often-read objects dearer.",
+     "误区：越冷的类别越省钱。事实：取回费、最短天数和 128 KB 最小计费会让小对象、短命对象或常读对象反而更贵。"
+    ],
+    [
+     "Belief: a lifecycle rule can move data back to Standard when it becomes popular. Truth: rules only go colder. Intelligent-Tiering is what moves data both ways.",
+     "误区：数据变热后，生命周期规则能把它移回 Standard。事实：规则只能往更冷走；能双向移动的是 Intelligent-Tiering。"
+    ]
+   ]
+  },
+  {
+   "id": "storage-3",
+   "title": [
+    "Protecting S3 data and the features the exam asks about",
+    "保护 S3 数据，以及考试常考的功能"
+   ],
+   "ask": [
+    "A script with a bug overwrites 10,000 files in a bucket. Your files are already copied to three data centres. Does that help you, and what would have?",
+    "一个有 bug 的脚本覆盖了存储桶里的 10,000 个文件。这些文件本来就在三个数据中心有副本。这有帮助吗？什么才有帮助？"
+   ],
+   "answer": [
+    "It doesn't help: all copies are faithfully overwritten. Copies protect against broken hardware, not wrong commands. Keeping the previous version of each file would have saved you.",
+    "没有帮助：所有副本都会被忠实地覆盖。多副本防的是硬件损坏，不是错误命令。保留每个文件的旧版本才能救你。"
+   ],
+   "body": [
+    "### Against mistakes and attackers\n\n- **Versioning** keeps every old version. A delete only adds a **delete marker**, which you can remove. **MFA delete** also asks for a one-time code before a version is deleted for good.\n- **Object Lock** stops versions being deleted or overwritten for a set time (WORM: write once, read many). In **governance** mode, users with a special permission can override it; in **compliance** mode nobody can, not even the root user. A **legal hold** has no end date.\n- **Replication** copies new objects to another bucket: CRR (Cross-Region) or SRR (Same-Region). It needs versioning on both buckets and an **IAM** (Identity and Access Management) role. Existing objects need **Batch Replication**. Replication Time Control targets 15 minutes.\n\n### Who gets in\n\n- **Block Public Access** overrides any policy that would make data public. It is on by default; set it for the whole account.\n- A **presigned URL** lets someone without AWS credentials upload or download one object for a limited time, using the signer's permissions.\n\n| Encryption at rest | Who manages the key | Choose it when |\n|---|---|---|\n| SSE-S3 | S3 | Default, no extra work or cost |\n| SSE-KMS | You, in KMS (Key Management Service) | You need key control and an audit trail |\n| SSE-C | You send the key with each request | Rare; off by default for new buckets |\n\nSSE means server-side encryption. An **S3 Bucket Key** cuts the number of paid KMS calls.\n\n### Moving data and reacting to it\n\n- **Multipart upload** sends parts in parallel and retries only failed parts. Use it from about 100 MB; it is required above 5 GB.\n- **Transfer Acceleration** sends long-distance uploads through the nearest AWS edge location.\n- **Event notifications** tell Lambda (functions), SQS (queues), SNS (publish to many) or EventBridge (rules and routing) that an object arrived.\n- **Static website hosting** serves HTML from a bucket, but its endpoint has no HTTPS. For HTTPS and a private bucket, put CloudFront (the content delivery network) in front, with **OAC** (origin access control).",
+    "### 防误操作与攻击\n\n- **版本控制**（Versioning）保留每个旧版本。删除只会添加一个**删除标记**，可以移除它来恢复。**MFA delete** 还会在永久删除版本前要求输入一次性验证码。\n- **Object Lock** 在设定时间内禁止删除或覆盖版本（WORM：一次写入，多次读取）。**governance** 模式下，有特殊权限的用户可以绕过；**compliance** 模式下谁都不行，root 用户也不行。**legal hold** 没有结束日期。\n- **复制**（Replication）把新对象复制到另一个存储桶：CRR（跨 Region）或 SRR（同 Region）。两个存储桶都要开启版本控制，还需要一个 **IAM**（Identity and Access Management）角色。已有对象需要 **Batch Replication**。Replication Time Control 的目标是 15 分钟内。\n\n### 谁能进来\n\n- **Block Public Access** 会压过任何使数据公开的策略。默认开启；应在整个账户上设置。\n- **预签名 URL** 让没有 AWS 凭证的人在限定时间内上传或下载一个对象，使用的是签名者的权限。\n\n| 静态加密 | 谁管理密钥 | 何时选择 |\n|---|---|---|\n| SSE-S3 | S3 | 默认，无额外工作和费用 |\n| SSE-KMS | 你，在 KMS（Key Management Service）中 | 需要控制密钥并留下审计记录 |\n| SSE-C | 你在每次请求中提供密钥 | 少见；新存储桶默认关闭 |\n\nSSE 指服务器端加密。**S3 Bucket Key** 可减少收费的 KMS 调用次数。\n\n### 传输数据与触发处理\n\n- **分段上传**（Multipart upload）并行发送各部分，只重试失败的部分。约 100 MB 起就该用；超过 5 GB 必须用。\n- **Transfer Acceleration** 让远距离上传先进入最近的 AWS 边缘站点。\n- **事件通知**在对象到达时通知 Lambda（函数）、SQS（队列）、SNS（向多方发布）或 EventBridge（规则与路由）。\n- **静态网站托管**直接从存储桶提供 HTML，但其端点不支持 HTTPS。需要 HTTPS 和私有存储桶时，在前面放 CloudFront（内容分发网络），并使用 **OAC**（origin access control）。"
+   ],
+   "cues": [
+    [
+     [
+      "Nobody, including administrators, may delete records for N years",
+      "包括管理员在内，任何人 N 年内不得删除记录"
+     ],
+     [
+      "S3 Object Lock in compliance mode",
+      "S3 Object Lock 的 compliance 模式"
+     ]
+    ],
+    [
+     [
+      "Recover from accidental deletes or overwrites",
+      "从误删或误覆盖中恢复"
+     ],
+     [
+      "S3 Versioning",
+      "S3 Versioning"
+     ]
+    ],
+    [
+     [
+      "Temporary access to one private object, no AWS account",
+      "临时访问一个私有对象，且没有 AWS 账户"
+     ],
+     [
+      "Presigned URL",
+      "预签名 URL"
+     ]
+    ],
+    [
+     [
+      "Users on other continents upload slowly to one bucket",
+      "其他大洲的用户向同一存储桶上传很慢"
+     ],
+     [
+      "S3 Transfer Acceleration, with multipart upload",
+      "S3 Transfer Acceleration，配合分段上传"
+     ]
+    ],
+    [
+     [
+      "Control who uses the key, rotate it, audit its use",
+      "控制谁能用密钥、轮换密钥、审计使用情况"
+     ],
+     [
+      "SSE-KMS with a customer managed key",
+      "使用客户管理密钥的 SSE-KMS"
+     ]
+    ],
+    [
+     [
+      "HTTPS static website from a private bucket",
+      "从私有存储桶提供 HTTPS 静态网站"
+     ],
+     [
+      "CloudFront with OAC",
+      "CloudFront 配合 OAC"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "Belief: replication is a backup. Truth: it copies overwrites too. Versioning and Object Lock protect history; replication protects against losing a Region.",
+     "误区：复制就是备份。事实：它也会复制覆盖操作。版本控制和 Object Lock 保护历史；复制防的是失去一个 Region。"
+    ],
+    [
+     "Belief: turning on replication copies what is already in the bucket. Truth: only new objects are copied; run S3 Batch Replication for the rest.",
+     "误区：开启复制会复制桶里已有的内容。事实：只复制新对象；其余要运行 S3 Batch Replication。"
+    ],
+    [
+     "Belief: a presigned URL needs a public bucket. Truth: the bucket stays private; the URL carries the signer's permission until it expires.",
+     "误区：预签名 URL 需要公开存储桶。事实：存储桶保持私有；URL 在过期前携带签名者的权限。"
+    ]
+   ]
+  },
+  {
+   "id": "storage-4",
+   "title": [
+    "EBS volumes, snapshots and instance store",
+    "EBS 卷、快照与实例存储"
+   ],
+   "ask": [
+    "One disk makes thousands of tiny random reads for a database. Another reads huge log files from start to end. Why might the cheaper, slower-seeking disk be right for the second?",
+    "一块磁盘为数据库做成千上万次小的随机读取，另一块从头到尾读取巨大的日志文件。为什么第二种场景用更便宜、寻道更慢的磁盘可能是对的？"
+   ],
+   "answer": [
+    "Tiny random reads are limited by operations per second, where SSDs win. Long sequential reads are limited by MB per second, where hard disks do well at a lower price.",
+    "小的随机读取受限于每秒操作次数，SSD 占优。长的顺序读取受限于每秒 MB 数，机械硬盘表现不错且更便宜。"
+   ],
+   "body": [
+    "**EBS** (Elastic Block Store) gives an EC2 instance (a virtual server) a network disk called a **volume**. A volume lives in one Availability Zone (AZ, a separate data centre group) and survives when the instance stops.\n\nTwo measures decide the type: **IOPS** (input/output operations per second) for small random work, and **throughput** (MiB per second) for large sequential work.\n\n| Type | Kind | Choose it for |\n|---|---|---|\n| gp3 | General purpose SSD | The default: boot disks, most databases |\n| io2 | Provisioned IOPS SSD | Critical databases: highest IOPS, lowest latency, 99.999% durability |\n| st1 | Throughput HDD | Big sequential reads: logs, data processing |\n| sc1 | Cold HDD | Cheapest, rarely read |\n\n- gp3 includes 3,000 IOPS and 125 MiB/s at any size, and you can buy more of either **without** adding GB. The older gp2 earns IOPS from its size, so moving to gp3 usually saves money.\n- HDD types can't be boot volumes.\n\n### Snapshots and encryption\n\nA **snapshot** is a backup of a volume, kept in S3 storage that AWS manages. Snapshots are incremental: each stores only changed blocks. They belong to the Region, so they are how you move a volume to another AZ, or copy it to another Region or account. **Data Lifecycle Manager** automates them.\n\nYou can't encrypt an existing volume in place. Take a snapshot, then create a new encrypted volume from it and swap the two. **Encryption by default** covers all new volumes in a Region.\n\n### Two special cases\n\n- **Multi-Attach** connects one io1 or io2 volume to up to 16 instances in the same AZ. The software must be cluster-aware, because ordinary file systems get corrupted.\n- **Instance store** is a disk inside the physical host. It is extremely fast and included in the instance price, but the data is lost when the instance stops, terminates or its hardware fails. It survives a reboot. Use it for caches, scratch data, or data replicated elsewhere.",
+    "**EBS**（Elastic Block Store）为 EC2 实例（虚拟服务器）提供称为**卷**（volume）的网络磁盘。卷位于一个可用区（Availability Zone，简称 AZ，独立的数据中心组），实例停止后数据仍在。\n\n两个指标决定类型：**IOPS**（每秒输入/输出操作次数）对应小的随机读写，**吞吐量**（每秒 MiB 数）对应大的顺序读写。\n\n| 类型 | 种类 | 适用场景 |\n|---|---|---|\n| gp3 | 通用 SSD | 默认选择：启动盘、大多数数据库 |\n| io2 | 预置 IOPS SSD | 关键数据库：最高 IOPS、最低延迟、99.999% 持久性 |\n| st1 | 吞吐优化 HDD | 大量顺序读取：日志、数据处理 |\n| sc1 | 冷 HDD | 最便宜，很少读取 |\n\n- gp3 无论大小都包含 3,000 IOPS 和 125 MiB/s，并且可以**不增加** GB 单独购买更多。较旧的 gp2 靠容量换 IOPS，所以换成 gp3 通常更省钱。\n- HDD 类型不能作启动卷。\n\n### 快照与加密\n\n**快照**（snapshot）是卷的备份，保存在由 AWS 管理的 S3 存储中。快照是增量的：每次只保存变化的块。快照属于 Region，因此可用它把卷搬到另一个 AZ，或复制到另一个 Region 或账户。**Data Lifecycle Manager** 可以自动创建快照。\n\n已有的卷不能就地加密。要先做快照，再用它创建新的加密卷并替换原卷。**默认加密**（Encryption by default）覆盖一个 Region 内所有新卷。\n\n### 两个特殊情况\n\n- **Multi-Attach** 把一个 io1 或 io2 卷连接到同一 AZ 内最多 16 个实例。软件必须支持集群，否则普通文件系统会损坏。\n- **实例存储**（Instance store）是物理主机内的磁盘。速度极快，费用含在实例价格里，但实例停止、终止或硬件故障时数据会丢失；重启（reboot）不会丢。适合缓存、临时数据，或在别处有副本的数据。"
+   ],
+   "cues": [
+    [
+     [
+      "Sustained very high IOPS, sub-millisecond, critical database",
+      "持续极高 IOPS、亚毫秒延迟、关键数据库"
+     ],
+     [
+      "EBS io2",
+      "EBS io2"
+     ]
+    ],
+    [
+     [
+      "More IOPS without paying for more capacity",
+      "需要更多 IOPS，但不想为更多容量付费"
+     ],
+     [
+      "EBS gp3 (instead of gp2)",
+      "EBS gp3（取代 gp2）"
+     ]
+    ],
+    [
+     [
+      "Large sequential log or big data processing at low cost",
+      "低成本处理大量顺序日志或大数据"
+     ],
+     [
+      "EBS st1",
+      "EBS st1"
+     ]
+    ],
+    [
+     [
+      "Temporary data, highest possible I/O, loss is acceptable",
+      "临时数据、最高 I/O、可接受丢失"
+     ],
+     [
+      "EC2 instance store",
+      "EC2 instance store"
+     ]
+    ],
+    [
+     [
+      "Move or restore a volume in another AZ or Region",
+      "在另一个 AZ 或 Region 迁移或恢复卷"
+     ],
+     [
+      "EBS snapshot (copied, for another Region)",
+      "EBS 快照（跨 Region 时需复制）"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "Belief: an EBS volume can attach to an instance in any AZ. Truth: only in its own AZ. Use a snapshot to create a copy elsewhere.",
+     "误区：EBS 卷可以挂到任意 AZ 的实例。事实：只能在自己的 AZ。要在别处使用，用快照创建副本。"
+    ],
+    [
+     "Belief: Multi-Attach is an easy shared folder for web servers. Truth: it needs a cluster-aware file system and one AZ. Shared folders are EFS or FSx.",
+     "误区：Multi-Attach 是 Web 服务器共享文件夹的简单办法。事实：它需要支持集群的文件系统且限于一个 AZ。共享文件夹用 EFS 或 FSx。"
+    ],
+    [
+     "Belief: instance store loses data on reboot. Truth: a reboot keeps it; stop, hibernate, terminate and hardware failure lose it.",
+     "误区：实例存储在重启时会丢数据。事实：重启会保留；停止、休眠、终止和硬件故障才会丢失。"
+    ]
+   ]
+  },
+  {
+   "id": "storage-5",
+   "title": [
+    "Shared file systems: EFS and the FSx family",
+    "共享文件系统：EFS 与 FSx 家族"
+   ],
+   "ask": [
+    "Six web servers in three data centres must see the same uploaded files as an ordinary folder. A disk attaches to one server in one data centre. What kind of thing do you need instead?",
+    "三个数据中心里的六台 Web 服务器必须像普通文件夹一样看到同一批上传文件。磁盘只能挂到一个数据中心的一台服务器。你需要什么来代替？"
+   ],
+   "answer": [
+    "A file server on the network that all six can mount and that itself spans the data centres. The managed versions on AWS are EFS and FSx.",
+    "一台网络上的文件服务器，六台都能挂载，并且它本身跨越多个数据中心。AWS 上的托管版本就是 EFS 和 FSx。"
+   ],
+   "body": [
+    "A shared file system speaks a **protocol**. Linux normally uses **NFS** (Network File System) with POSIX, the standard Linux file permissions; Windows uses **SMB** (Server Message Block). The protocol in the question often gives the answer.\n\n| Service | Protocol | Choose it for | Across AZs |\n|---|---|---|---|\n| EFS | NFS, Linux only | Simple shared folder that grows by itself | Yes (Regional) |\n| FSx for Windows File Server | SMB | Windows apps, Active Directory, Windows permissions | Yes (Multi-AZ) |\n| FSx for Lustre | Lustre, Linux | HPC and machine learning, linked to S3 | No, one AZ |\n| FSx for NetApp ONTAP | NFS, SMB, iSCSI | NetApp migrations, Windows and Linux together | Yes (Multi-AZ) |\n| FSx for OpenZFS | NFS | Moving ZFS or Linux file servers, low latency | Yes (Multi-AZ) |\n\nAn AZ (Availability Zone) is a separate data centre group. Active Directory is Microsoft's user directory. HPC is high performance computing: many machines on one calculation. iSCSI presents storage as a block disk. S3 is AWS object storage.\n\n### EFS (Elastic File System)\n\n- No capacity to provision: you pay for what is stored. A **mount target** in each AZ gives servers there a local address.\n- **Regional** keeps data in several AZs. **One Zone** is cheaper but sits in one.\n- Lifecycle management moves unread files to **Infrequent Access**, then **Archive**.\n- **Elastic throughput**, the usual choice, follows spiky demand by itself.\n- EC2 (virtual servers), containers and Lambda functions can all mount it.\n\n### FSx for Lustre\n\nIt can show an S3 bucket as files, load them when read, and write results back. **Scratch** file systems are cheaper, with no replication, for short jobs. **Persistent** ones replicate within one AZ.\n\n### Cost order\n\nS3 is far cheaper per GB than any shared file system. If the application can use an API, choose S3. If it needs a mounted folder, choose EFS or FSx.",
+    "共享文件系统使用某种**协议**。Linux 通常用 **NFS**（Network File System），并遵循标准 Linux 文件权限 POSIX；Windows 用 **SMB**（Server Message Block）。题目里的协议往往就是答案。\n\n| 服务 | 协议 | 适用场景 | 跨 AZ |\n|---|---|---|---|\n| EFS | NFS，仅 Linux | 简单、自动增长的共享文件夹 | 是（Regional） |\n| FSx for Windows File Server | SMB | Windows 应用、Active Directory、Windows 权限 | 是（Multi-AZ） |\n| FSx for Lustre | Lustre，Linux | HPC 和机器学习，可关联 S3 | 否，单个 AZ |\n| FSx for NetApp ONTAP | NFS、SMB、iSCSI | NetApp 迁移，Windows 与 Linux 共用 | 是（Multi-AZ） |\n| FSx for OpenZFS | NFS | 迁移 ZFS 或 Linux 文件服务器，低延迟 | 是（Multi-AZ） |\n\nAZ（Availability Zone，可用区）是独立的数据中心组。Active Directory 是微软的用户目录。HPC 是高性能计算：多台机器共同完成一个计算。iSCSI 把存储呈现为块磁盘。S3 是 AWS 的对象存储。\n\n### EFS（Elastic File System）\n\n- 无需预置容量：按实际存储量付费。每个 AZ 中的**挂载目标**（mount target）为当地服务器提供本地地址。\n- **Regional** 把数据保存在多个 AZ。**One Zone** 更便宜，但只在一个 AZ。\n- 生命周期管理把长期未读的文件移到 **Infrequent Access**，再移到 **Archive**。\n- **Elastic throughput** 是常用选择，会自动适应突发需求。\n- EC2（虚拟服务器）、容器和 Lambda 函数都能挂载它。\n\n### FSx for Lustre\n\n它可以把 S3 存储桶呈现为文件，读取时加载，并把结果写回。**Scratch** 文件系统更便宜、无复制，用于短期任务。**Persistent** 在一个 AZ 内复制数据。\n\n### 成本顺序\n\nS3 每 GB 的价格远低于任何共享文件系统。应用能用 API，就选 S3；需要挂载文件夹，才选 EFS 或 FSx。"
+   ],
+   "cues": [
+    [
+     [
+      "Linux instances in several AZs share files, POSIX, least management",
+      "多个 AZ 的 Linux 实例共享文件、POSIX、管理最少"
+     ],
+     [
+      "Amazon EFS",
+      "Amazon EFS"
+     ]
+    ],
+    [
+     [
+      "SMB, Windows, Active Directory, NTFS permissions",
+      "SMB、Windows、Active Directory、NTFS 权限"
+     ],
+     [
+      "FSx for Windows File Server",
+      "FSx for Windows File Server"
+     ]
+    ],
+    [
+     [
+      "HPC, machine learning training, dataset in S3, very high throughput",
+      "HPC、机器学习训练、数据集在 S3、极高吞吐量"
+     ],
+     [
+      "FSx for Lustre",
+      "FSx for Lustre"
+     ]
+    ],
+    [
+     [
+      "Same data over NFS and SMB, or an existing NetApp system",
+      "同一份数据同时用 NFS 和 SMB，或已有 NetApp 系统"
+     ],
+     [
+      "FSx for NetApp ONTAP",
+      "FSx for NetApp ONTAP"
+     ]
+    ],
+    [
+     [
+      "ZFS file server to AWS with few changes",
+      "少量改动把 ZFS 文件服务器迁到 AWS"
+     ],
+     [
+      "FSx for OpenZFS",
+      "FSx for OpenZFS"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "Belief: EFS works for Windows servers. Truth: EFS is NFS for Linux. Windows shares need FSx for Windows File Server or ONTAP.",
+     "误区：EFS 可用于 Windows 服务器。事实：EFS 是面向 Linux 的 NFS。Windows 共享要用 FSx for Windows File Server 或 ONTAP。"
+    ],
+    [
+     "Belief: FSx for Lustre is the highly available choice because it is the fastest. Truth: it lives in one AZ. Keep the lasting copy in S3.",
+     "误区：FSx for Lustre 最快，所以也最高可用。事实：它只在一个 AZ。长期副本应放在 S3。"
+    ],
+    [
+     "Belief: any 'shared files' question means EFS. Truth: if servers only fetch whole files and cost matters, S3 is usually the better answer.",
+     "误区：题目说“共享文件”就是 EFS。事实：如果服务器只是取整个文件且看重成本，S3 通常更合适。"
+    ]
+   ]
+  }
+ ],
+ "cards": [
+  {
+   "id": "storage-c1",
+   "lesson": "storage-1",
+   "q": [
+    "How do block, file and object storage differ in who can reach them?",
+    "块、文件、对象存储在“谁能访问”上有何不同？"
+   ],
+   "a": [
+    "Block (EBS) is a disk for one server, file (EFS, FSx) is a folder many servers mount, and object (S3) is reached over HTTPS by anything with permission.",
+    "块（EBS）是一台服务器的磁盘；文件（EFS、FSx）是多台服务器挂载的文件夹；对象（S3）由任何有权限的程序通过 HTTPS 访问。"
+   ]
+  },
+  {
+   "id": "storage-c2",
+   "lesson": "storage-1",
+   "q": [
+    "Where do user images go, and what goes in the database?",
+    "用户图片放哪里？数据库里存什么？"
+   ],
+   "a": [
+    "The image goes in S3 and the database row stores only its object key.",
+    "图片放在 S3，数据库行只存它的对象键。"
+   ]
+  },
+  {
+   "id": "storage-c3",
+   "lesson": "storage-1",
+   "q": [
+    "What durability is S3 designed for, and how does it get there?",
+    "S3 的设计持久性是多少？靠什么实现？"
+   ],
+   "a": [
+    "11 nines, by keeping data redundantly across at least three Availability Zones (except the One Zone classes).",
+    "11 个 9，靠把数据冗余保存在至少三个 Availability Zone（One Zone 类别除外）。"
+   ]
+  },
+  {
+   "id": "storage-c4",
+   "lesson": "storage-2",
+   "q": [
+    "What are the minimum billed durations: IA classes, Glacier Instant and Flexible, Deep Archive?",
+    "最短计费时长分别是多少：IA 类别、Glacier Instant 与 Flexible、Deep Archive？"
+   ],
+   "a": [
+    "30 days for Standard-IA and One Zone-IA, 90 days for both Glacier Instant and Flexible Retrieval, 180 days for Deep Archive.",
+    "Standard-IA 和 One Zone-IA 为 30 天，Glacier Instant 和 Flexible Retrieval 均为 90 天，Deep Archive 为 180 天。"
+   ]
+  },
+  {
+   "id": "storage-c5",
+   "lesson": "storage-2",
+   "q": [
+    "How long do standard retrievals take from Glacier Flexible Retrieval and from Deep Archive?",
+    "Glacier Flexible Retrieval 和 Deep Archive 的标准取回各需多久？"
+   ],
+   "a": [
+    "3 to 5 hours from Flexible Retrieval; within 12 hours from Deep Archive.",
+    "Flexible Retrieval 为 3 到 5 小时；Deep Archive 为 12 小时内。"
+   ]
+  },
+  {
+   "id": "storage-c6",
+   "lesson": "storage-2",
+   "q": [
+    "What does Intelligent-Tiering charge that Standard doesn't, and what does it not charge that Standard-IA does?",
+    "Intelligent-Tiering 比 Standard 多收什么费？又免去了 Standard-IA 的什么费？"
+   ],
+   "a": [
+    "It adds a small per-object monitoring fee and has no retrieval fee.",
+    "多收少量按对象计的监控费，但没有取回费。"
+   ]
+  },
+  {
+   "id": "storage-c7",
+   "lesson": "storage-3",
+   "q": [
+    "Object Lock: what is the difference between governance and compliance mode?",
+    "Object Lock：governance 与 compliance 模式有何区别？"
+   ],
+   "a": [
+    "Governance can be overridden by users with a special permission; compliance can't be shortened or removed by anyone, including root.",
+    "governance 可由具有特殊权限的用户绕过；compliance 任何人（包括 root）都不能缩短或移除。"
+   ]
+  },
+  {
+   "id": "storage-c8",
+   "lesson": "storage-3",
+   "q": [
+    "What must be in place before S3 replication works, and what does it skip?",
+    "S3 复制的前提是什么？它会跳过什么？"
+   ],
+   "a": [
+    "Versioning on both buckets and an IAM role S3 can use. It skips objects that existed before the rule.",
+    "两个存储桶都开启版本控制，并有 S3 可使用的 IAM 角色。它会跳过规则创建之前已有的对象。"
+   ]
+  },
+  {
+   "id": "storage-c9",
+   "lesson": "storage-3",
+   "q": [
+    "When do you choose SSE-KMS over SSE-S3?",
+    "什么时候选 SSE-KMS 而不是 SSE-S3？"
+   ],
+   "a": [
+    "When you must control the key's permissions or rotation, or audit each use in CloudTrail.",
+    "需要控制密钥的权限或轮换，或在 CloudTrail 中审计每次使用时。"
+   ]
+  },
+  {
+   "id": "storage-c10",
+   "lesson": "storage-4",
+   "q": [
+    "Why is gp3 usually cheaper than gp2 for a small volume that needs many IOPS?",
+    "小容量但需要高 IOPS 时，为什么 gp3 通常比 gp2 便宜？"
+   ],
+   "a": [
+    "gp3 lets you buy IOPS and throughput separately from size; gp2 gives more IOPS only when you add GB.",
+    "gp3 可以独立于容量购买 IOPS 和吞吐量；gp2 只有增加 GB 才能得到更多 IOPS。"
+   ]
+  },
+  {
+   "id": "storage-c11",
+   "lesson": "storage-4",
+   "q": [
+    "How do you encrypt an existing unencrypted EBS volume?",
+    "如何加密一个已有的未加密 EBS 卷？"
+   ],
+   "a": [
+    "Take a snapshot, create a new volume from it with encryption turned on, and swap it for the old one.",
+    "做快照，用快照创建启用加密的新卷，再替换原卷。"
+   ]
+  },
+  {
+   "id": "storage-c12",
+   "lesson": "storage-4",
+   "q": [
+    "Which events erase instance store data, and which doesn't?",
+    "哪些事件会清除实例存储的数据？哪个不会？"
+   ],
+   "a": [
+    "Stop, hibernate, terminate and host hardware failure erase it. A reboot doesn't.",
+    "停止、休眠、终止和主机硬件故障会清除；重启不会。"
+   ]
+  },
+  {
+   "id": "storage-c13",
+   "lesson": "storage-5",
+   "q": [
+    "Which file service fits SMB with Active Directory, and which fits NFS on Linux with no capacity planning?",
+    "SMB 加 Active Directory 用哪个文件服务？Linux 上 NFS 且无需容量规划用哪个？"
+   ],
+   "a": [
+    "FSx for Windows File Server for SMB with Active Directory; EFS for NFS on Linux.",
+    "SMB 加 Active Directory 用 FSx for Windows File Server；Linux 的 NFS 用 EFS。"
+   ]
+  },
+  {
+   "id": "storage-c14",
+   "lesson": "storage-5",
+   "q": [
+    "What makes FSx for Lustre different from EFS?",
+    "FSx for Lustre 与 EFS 有何不同？"
+   ],
+   "a": [
+    "It is built for very high throughput computing and can link to an S3 bucket, but it lives in a single AZ.",
+    "它为极高吞吐量的计算而设计，可以关联 S3 存储桶，但只在单个 AZ。"
+   ]
+  },
+  {
+   "id": "storage-c15",
+   "lesson": "storage-5",
+   "q": [
+    "Which FSx option serves the same data over both NFS and SMB?",
+    "哪种 FSx 可以同时用 NFS 和 SMB 提供同一份数据？"
+   ],
+   "a": [
+    "FSx for NetApp ONTAP, which also offers iSCSI block access.",
+    "FSx for NetApp ONTAP，它还提供 iSCSI 块访问。"
+   ]
+  }
+ ],
+ "questions": [
+  {
+   "id": "storage-q1",
+   "lesson": "storage-1",
+   "domain": "cost",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A travel site stores each customer photo as binary data in an Amazon RDS for MySQL table. The database has reached 4 TB, backups are slow and storage cost is rising. Photos are never edited. What is the most cost-effective change?",
+    "一个旅游网站把每张客户照片以二进制数据存进 Amazon RDS for MySQL 表。数据库已达 4 TB，备份缓慢，存储费用不断上升。照片从不修改。最具成本效益的改动是什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Move the photos to Amazon S3 and keep only each object key in the table",
+      "把照片移到 Amazon S3，表中只保留每个对象的键"
+     ],
+     [
+      "S3 costs far less per GB, and the database shrinks to searchable data only.",
+      "S3 每 GB 便宜得多，数据库只剩需要检索的数据。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move the photos to a second RDS instance that is used only for binary data",
+      "把照片移到另一个专门存放二进制数据的 RDS 实例"
+     ],
+     [
+      "It still pays database prices for the same bytes, plus a second instance.",
+      "同样的字节仍按数据库价格付费，还多了一个实例。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move the photos to an Amazon EFS file system mounted by the web servers",
+      "把照片移到由 Web 服务器挂载的 Amazon EFS 文件系统"
+     ],
+     [
+      "It works, but EFS costs much more per GB than S3 and nothing here needs a mounted folder.",
+      "可行，但 EFS 每 GB 比 S3 贵得多，而这里并不需要挂载文件夹。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Turn on RDS storage autoscaling so that the table can keep growing",
+      "开启 RDS 存储自动扩展，让表可以继续增长"
+     ],
+     [
+      "Autoscaling adds space automatically; it lowers neither cost nor backup size.",
+      "自动扩展只会自动增加空间，既不降低费用也不减小备份。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "storage-q2",
+   "lesson": "storage-1",
+   "domain": "performance",
+   "exam": 0,
+   "level": 1,
+   "q": [
+    "A company installs its own PostgreSQL server on one Amazon EC2 instance. The database changes small parts of its files all day. Which storage should hold the data files?",
+    "一家公司在一台 Amazon EC2 实例上自行安装 PostgreSQL。数据库整天都在修改文件中的小块内容。数据文件应放在哪种存储上？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "An Amazon EBS volume attached to the instance",
+      "挂载到该实例的 Amazon EBS 卷"
+     ],
+     [
+      "Block storage allows small in-place changes with low latency, which is what a database engine expects.",
+      "块存储支持低延迟的就地小块修改，正是数据库引擎所需要的。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An Amazon S3 bucket in the same Region",
+      "同一 Region 的 Amazon S3 存储桶"
+     ],
+     [
+      "Objects can only be replaced whole, so a database engine can't edit pages in them.",
+      "对象只能整体替换，数据库引擎无法修改其中的页。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An Amazon S3 Glacier Instant Retrieval class",
+      "Amazon S3 Glacier Instant Retrieval 类别"
+     ],
+     [
+      "It is a class of object storage for rarely read data, not a disk for active files.",
+      "它是面向少读数据的对象存储类别，不是供活跃文件使用的磁盘。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An Amazon FSx for Windows File Server share",
+      "Amazon FSx for Windows File Server 共享"
+     ],
+     [
+      "It is a shared SMB folder for Windows, which adds cost and suits this single server poorly.",
+      "它是面向 Windows 的 SMB 共享文件夹，增加成本，也不适合这台单独的服务器。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "storage-q3",
+   "lesson": "storage-1",
+   "domain": "cost",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "EC2 instances in private subnets copy several terabytes a day to an S3 bucket in the same Region through a NAT gateway. The NAT gateway's data processing charge is now the largest item on the bill. What should the company do?",
+    "私有子网中的 EC2 实例每天通过 NAT gateway 向同一 Region 的 S3 存储桶复制数 TB 数据。NAT gateway 的数据处理费已成为账单中最大的一项。公司应该怎么做？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Add a gateway VPC endpoint for S3 to the private route tables",
+      "在私有路由表中添加 S3 的 gateway VPC endpoint"
+     ],
+     [
+      "Traffic to S3 then bypasses the NAT gateway, and gateway endpoints have no charge.",
+      "到 S3 的流量不再经过 NAT gateway，且 gateway endpoint 免费。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Turn on S3 Transfer Acceleration for the destination bucket",
+      "为目标存储桶开启 S3 Transfer Acceleration"
+     ],
+     [
+      "It speeds up long-distance uploads for an extra fee and the traffic still leaves through NAT.",
+      "它收取额外费用来加速远距离上传，流量仍然经过 NAT。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move the bucket's objects to the S3 One Zone-IA class",
+      "把存储桶中的对象改为 S3 One Zone-IA 类别"
+     ],
+     [
+      "That lowers the storage price but leaves the NAT data processing charge unchanged.",
+      "这会降低存储单价，但 NAT 数据处理费不变。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Create one more NAT gateway to share the daily traffic",
+      "再创建一个 NAT gateway 来分担每日流量"
+     ],
+     [
+      "Processing is charged per GB, so a second gateway adds an hourly fee and saves nothing.",
+      "处理费按 GB 收取，第二个网关只会增加小时费用，毫无节省。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "storage-q4",
+   "lesson": "storage-1",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 1,
+   "q": [
+    "Which statement describes how S3 Standard protects a stored object?",
+    "哪一项描述了 S3 Standard 如何保护存储的对象？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "It keeps the data in at least three Availability Zones of one Region",
+      "在一个 Region 的至少三个 Availability Zone 中保存数据"
+     ],
+     [
+      "This is what gives S3 Standard its 11 nines design durability.",
+      "这正是 S3 Standard 达到 11 个 9 设计持久性的原因。"
+     ]
+    ],
+    [
+     0,
+     [
+      "It copies the data to a second Region that AWS chooses for the account",
+      "把数据复制到 AWS 为该账户选择的第二个 Region"
+     ],
+     [
+      "Data stays in the Region you chose unless you set up replication yourself.",
+      "除非你自己配置复制，数据始终留在所选的 Region。"
+     ]
+    ],
+    [
+     0,
+     [
+      "It keeps every earlier version of the object for a default of 30 days",
+      "默认把对象的每个旧版本保留 30 天"
+     ],
+     [
+      "Versioning is off until you turn it on, and then has no default 30-day limit.",
+      "版本控制默认关闭；开启后也没有默认 30 天的限制。"
+     ]
+    ],
+    [
+     0,
+     [
+      "It stores the data on one server and takes a snapshot of it each night",
+      "把数据存放在一台服务器上，每晚制作一次快照"
+     ],
+     [
+      "Snapshots are an EBS idea; S3 stores data redundantly when it is written.",
+      "快照是 EBS 的概念；S3 在写入时就冗余保存。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "storage-q5",
+   "lesson": "storage-2",
+   "domain": "cost",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "Monthly finance reports of about 20 MB each are read about once every two months and must open immediately. They can't be re-created and are kept for a year. Which S3 storage class costs least while meeting these needs?",
+    "每份约 20 MB 的月度财务报告大约每两个月被读取一次，必须立即打开。它们无法重新生成，需保存一年。哪种 S3 存储类别在满足需求的同时费用最低？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "S3 Standard-IA",
+      "S3 Standard-IA"
+     ],
+     [
+      "It has a lower storage price, millisecond access and several Availability Zones for data that can't be re-created.",
+      "存储单价较低、毫秒级访问，并且用多个 Availability Zone 保护无法重建的数据。"
+     ]
+    ],
+    [
+     0,
+     [
+      "S3 One Zone-IA",
+      "S3 One Zone-IA"
+     ],
+     [
+      "It is cheaper, but one Availability Zone is a poor home for data that can't be re-created.",
+      "更便宜，但单个 Availability Zone 不适合存放无法重建的数据。"
+     ]
+    ],
+    [
+     0,
+     [
+      "S3 Standard",
+      "S3 Standard"
+     ],
+     [
+      "It meets the needs but charges the frequent-access storage price for data that is seldom read.",
+      "满足需求，但对很少读取的数据收取频繁访问的存储价格。"
+     ]
+    ],
+    [
+     0,
+     [
+      "S3 Glacier Flexible Retrieval",
+      "S3 Glacier Flexible Retrieval"
+     ],
+     [
+      "Objects must be restored before reading, so reports would not open immediately.",
+      "对象必须先恢复才能读取，报告无法立即打开。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "storage-q6",
+   "lesson": "storage-2",
+   "domain": "cost",
+   "exam": 0,
+   "level": 1,
+   "q": [
+    "A team moves files to S3 Glacier Flexible Retrieval and deletes them 45 days later. The bill shows storage for longer than 45 days. Why?",
+    "一个团队把文件移到 S3 Glacier Flexible Retrieval，45 天后将其删除。账单显示的存储时间却超过 45 天。为什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "The class has a minimum storage duration charge of 90 days",
+      "该类别的最短存储计费时长为 90 天"
+     ],
+     [
+      "Deleting earlier still bills the days that remain up to 90.",
+      "提前删除仍会收取剩余至 90 天的费用。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The class has a minimum storage duration charge of 180 days",
+      "该类别的最短存储计费时长为 180 天"
+     ],
+     [
+      "180 days is the minimum for S3 Glacier Deep Archive, not for Flexible Retrieval.",
+      "180 天是 S3 Glacier Deep Archive 的最短时长，而不是 Flexible Retrieval。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Deleted archive files stay in a recycle bin for 60 days",
+      "被删除的归档文件会在回收站中保留 60 天"
+     ],
+     [
+      "S3 has no such automatic recycle bin for archived objects.",
+      "S3 对归档对象没有这种自动回收站。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Deleting an archived file requires a paid restore first",
+      "删除归档文件之前必须先付费恢复"
+     ],
+     [
+      "Archived objects can be deleted directly, without a restore.",
+      "归档对象可以直接删除，无需恢复。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "storage-q7",
+   "lesson": "storage-2",
+   "domain": "cost",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A studio archives finished film projects in S3. About twice a year an old project is requested, and the editors can wait up to 5 hours for it. Which storage class is the cheapest that meets the requirement?",
+    "一家影视工作室把完成的影片项目归档到 S3。每年大约有两次会要求调取旧项目，剪辑师最多可以等待 5 小时。满足要求的最便宜的存储类别是哪个？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "S3 Glacier Flexible Retrieval",
+      "S3 Glacier Flexible Retrieval"
+     ],
+     [
+      "Its standard retrieval takes 3 to 5 hours at a very low storage price.",
+      "它的标准取回需要 3 到 5 小时，存储单价非常低。"
+     ]
+    ],
+    [
+     0,
+     [
+      "S3 Glacier Deep Archive",
+      "S3 Glacier Deep Archive"
+     ],
+     [
+      "It is cheaper to store, but its fastest retrieval can take up to 12 hours.",
+      "存储更便宜，但最快的取回也可能需要 12 小时。"
+     ]
+    ],
+    [
+     0,
+     [
+      "S3 Glacier Instant Retrieval",
+      "S3 Glacier Instant Retrieval"
+     ],
+     [
+      "It answers in milliseconds, which costs more per GB than a class that can wait hours.",
+      "它毫秒级响应，每 GB 比可以等待数小时的类别更贵。"
+     ]
+    ],
+    [
+     0,
+     [
+      "S3 Standard-IA",
+      "S3 Standard-IA"
+     ],
+     [
+      "It suits monthly access; its storage price is well above the archive classes.",
+      "它适合每月访问的数据，存储单价远高于归档类别。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "storage-q8",
+   "lesson": "storage-2",
+   "domain": "cost",
+   "exam": 0,
+   "level": 3,
+   "q": [
+    "A company stores hundreds of millions of 20 KB sensor files. To save money it uploads them directly to S3 Standard-IA, but the bill rises. The files are rarely read. What is the most likely cause?",
+    "一家公司存储数亿个 20 KB 的传感器文件。为了省钱，它把文件直接上传到 S3 Standard-IA，但账单反而上升。这些文件很少被读取。最可能的原因是什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Each file is billed as if it were at least 128 KB in size",
+      "每个文件至少按 128 KB 的大小计费"
+     ],
+     [
+      "A 20 KB file pays for over six times its size, which outweighs the lower price per GB.",
+      "20 KB 的文件要付六倍多的容量费，抵消了较低的单价。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Each file is billed for copies in three Availability Zones",
+      "每个文件按三个 Availability Zone 的副本分别计费"
+     ],
+     [
+      "Redundancy is already included in the price per GB of every multi-AZ class.",
+      "冗余已包含在所有多 AZ 类别的每 GB 单价中。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Each file is billed a monthly monitoring and tiering fee",
+      "每个文件每月都要付监控与分层费"
+     ],
+     [
+      "That fee belongs to Intelligent-Tiering, and it isn't charged for objects under 128 KB.",
+      "该费用属于 Intelligent-Tiering，并且不对小于 128 KB 的对象收取。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Each file is billed for a restore before it can be listed",
+      "每个文件在列出之前都要付恢复费"
+     ],
+     [
+      "Standard-IA objects need no restore, and listing never reads the object's data.",
+      "Standard-IA 对象无需恢复，列出操作也不会读取对象数据。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "storage-q9",
+   "lesson": "storage-3",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "Staff sometimes delete or overwrite the wrong files in an S3 bucket. The company wants to undo such mistakes with the least operational overhead. What should it do?",
+    "员工有时会误删或误覆盖 S3 存储桶中的文件。公司希望以最少的运维工作撤销此类错误。应该怎么做？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Turn on S3 Versioning for the bucket",
+      "为存储桶开启 S3 Versioning"
+     ],
+     [
+      "Old versions stay available, and removing a delete marker brings a deleted file back.",
+      "旧版本仍可使用，移除删除标记即可恢复被删文件。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Turn on S3 Transfer Acceleration for the bucket",
+      "为存储桶开启 S3 Transfer Acceleration"
+     ],
+     [
+      "It only speeds up long-distance transfers and keeps no history.",
+      "它只加速远距离传输，不保留任何历史。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Run a nightly script that copies the bucket to EBS",
+      "每晚运行脚本把存储桶复制到 EBS"
+     ],
+     [
+      "It misses changes made during the day and adds servers and scripts to manage.",
+      "它会漏掉白天的变更，还增加了需要管理的服务器和脚本。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move the files to the S3 Standard-IA storage class",
+      "把文件移到 S3 Standard-IA 存储类别"
+     ],
+     [
+      "The class changes price, not protection against wrong deletes.",
+      "存储类别改变的是价格，不能防止误删。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "storage-q10",
+   "lesson": "storage-3",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A mobile app must let signed-in users upload one large video each directly to a private S3 bucket. The users have no AWS credentials, and the backend should not carry the video traffic. What should the backend do?",
+    "一个移动应用需要让已登录用户把各自的一个大视频直接上传到私有 S3 存储桶。用户没有 AWS 凭证，且后端不应承载视频流量。后端应该怎么做？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Create a presigned URL for each upload and return it to the app",
+      "为每次上传生成预签名 URL 并返回给应用"
+     ],
+     [
+      "The URL grants one upload for a short time and the bucket stays private.",
+      "该 URL 只在短时间内授权一次上传，存储桶保持私有。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Store an IAM user's access key inside the app for uploading",
+      "在应用中内置一个 IAM 用户的访问密钥用于上传"
+     ],
+     [
+      "Anyone can extract a long-lived key from an app and use it freely.",
+      "任何人都能从应用中提取长期密钥并随意使用。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add a bucket policy that allows uploads from any principal",
+      "添加允许任何主体上传的存储桶策略"
+     ],
+     [
+      "That opens the bucket to everyone on the internet, not only signed-in users.",
+      "这会把存储桶开放给整个互联网，而不只是已登录用户。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Receive each video on the backend and copy it to the bucket",
+      "由后端接收每个视频再复制到存储桶"
+     ],
+     [
+      "It is secure, but the backend then carries all the video traffic.",
+      "这样是安全的，但后端要承载全部视频流量。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "storage-q11",
+   "lesson": "storage-3",
+   "domain": "secure",
+   "exam": 0,
+   "level": 1,
+   "q": [
+    "A security team wants to be sure that no bucket in an AWS account can be made public, even if someone writes a careless bucket policy later. Which feature should it use?",
+    "安全团队希望确保 AWS 账户中的任何存储桶都不会被公开，即使以后有人写了疏忽的存储桶策略。应使用哪项功能？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "S3 Block Public Access at the account level",
+      "账户级别的 S3 Block Public Access"
+     ],
+     [
+      "It overrides any policy or ACL that would allow public access, in every bucket.",
+      "它在每个存储桶上压过任何会允许公开访问的策略或 ACL。"
+     ]
+    ],
+    [
+     0,
+     [
+      "S3 Object Lock in compliance mode on each bucket",
+      "在每个存储桶上使用 compliance 模式的 S3 Object Lock"
+     ],
+     [
+      "It stops deletion and overwriting, and has no effect on who can read.",
+      "它阻止删除和覆盖，与谁能读取无关。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Default encryption with SSE-S3 on each bucket",
+      "在每个存储桶上使用 SSE-S3 默认加密"
+     ],
+     [
+      "S3 decrypts for any allowed caller, so a public policy would still expose the data.",
+      "S3 会为任何被允许的调用者解密，公开策略仍会暴露数据。"
+     ]
+    ],
+    [
+     0,
+     [
+      "S3 server access logging on each bucket",
+      "在每个存储桶上开启 S3 服务器访问日志"
+     ],
+     [
+      "Logs show who read the data after the fact; they prevent nothing.",
+      "日志只能事后显示谁读取了数据，无法预防。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "storage-q12",
+   "lesson": "storage-3",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A company must keep a copy of all new objects in a second Region for disaster recovery. It will use S3 Cross-Region Replication. Which two things must be in place? (Choose two.)",
+    "一家公司必须把所有新对象的副本保存在第二个 Region，用于灾难恢复。它将使用 S3 Cross-Region Replication。必须具备哪两项？（选择两项。）"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Versioning turned on in both of the buckets",
+      "两个存储桶都开启版本控制"
+     ],
+     [
+      "Replication works on object versions, so both buckets need versioning.",
+      "复制基于对象版本，所以两个存储桶都需要版本控制。"
+     ]
+    ],
+    [
+     1,
+     [
+      "An IAM role that S3 can use to read and copy the objects",
+      "一个供 S3 用来读取并复制对象的 IAM 角色"
+     ],
+     [
+      "S3 assumes this role to copy the objects for you.",
+      "S3 担任此角色来替你复制对象。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Transfer Acceleration turned on in the destination bucket",
+      "目标存储桶开启 Transfer Acceleration"
+     ],
+     [
+      "It speeds up client uploads and plays no part in replication.",
+      "它加速客户端上传，与复制无关。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A VPC peering connection between the two Regions",
+      "两个 Region 之间的 VPC peering 连接"
+     ],
+     [
+      "S3 replicates inside the AWS network without using your VPCs.",
+      "S3 在 AWS 网络内部复制，不经过你的 VPC。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The same storage class for the source and the copied objects",
+      "源对象与副本使用相同的存储类别"
+     ],
+     [
+      "The replication rule can place copies in a different, cheaper class.",
+      "复制规则可以把副本放到不同的、更便宜的类别。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "storage-q13",
+   "lesson": "storage-4",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "An application keeps customer orders on the instance store of one EC2 instance. After the team stopped and started the instance to change its size, all orders were gone. Which change prevents this most simply?",
+    "一个应用把客户订单保存在一台 EC2 实例的实例存储上。团队为更改实例大小而停止并启动实例后，所有订单都消失了。哪种改动能最简单地防止此问题？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Keep the orders on an Amazon EBS volume",
+      "把订单保存在 Amazon EBS 卷上"
+     ],
+     [
+      "EBS data exists apart from the instance and survives a stop and start.",
+      "EBS 数据独立于实例存在，停止再启动后仍然保留。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Reboot the instance after each size change",
+      "每次更改大小后重启实例"
+     ],
+     [
+      "The size change needs a stop, and the stop has already erased the data.",
+      "更改大小需要停止实例，而停止时数据已被清除。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Take EBS snapshots of the instance store",
+      "为实例存储制作 EBS 快照"
+     ],
+     [
+      "Snapshots work on EBS volumes, not on instance store disks.",
+      "快照适用于 EBS 卷，不适用于实例存储磁盘。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Choose an instance with a larger instance store",
+      "选择实例存储更大的实例"
+     ],
+     [
+      "A bigger temporary disk loses its data in exactly the same way.",
+      "更大的临时磁盘同样会丢失数据。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "storage-q14",
+   "lesson": "storage-4",
+   "domain": "performance",
+   "exam": 0,
+   "level": 1,
+   "q": [
+    "Which EBS volume type is the sensible default for the boot disk of a general web server?",
+    "一般 Web 服务器的启动盘，合理的默认 EBS 卷类型是哪个？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "gp3",
+      "gp3"
+     ],
+     [
+      "It is general purpose SSD with a solid baseline at any size, and it can boot.",
+      "它是通用 SSD，任何大小都有不错的基准性能，并且可以启动。"
+     ]
+    ],
+    [
+     0,
+     [
+      "st1",
+      "st1"
+     ],
+     [
+      "It is a hard disk type for sequential reads and can't be a boot volume.",
+      "它是面向顺序读取的机械硬盘类型，不能作启动卷。"
+     ]
+    ],
+    [
+     0,
+     [
+      "sc1",
+      "sc1"
+     ],
+     [
+      "It is the coldest hard disk type and can't be a boot volume.",
+      "它是最冷的机械硬盘类型，不能作启动卷。"
+     ]
+    ],
+    [
+     0,
+     [
+      "io2",
+      "io2"
+     ],
+     [
+      "It can boot, but its provisioned IOPS price is wasted on an ordinary web server.",
+      "可以启动，但为普通 Web 服务器支付预置 IOPS 的费用是浪费。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "storage-q15",
+   "lesson": "storage-4",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "An EC2 instance and its EBS data volume run in one Availability Zone. The company wants to be able to bring the data up in another Availability Zone of the same Region if the first one fails. What should it prepare?",
+    "一台 EC2 实例及其 EBS 数据卷运行在一个 Availability Zone。公司希望在该 AZ 故障时能在同一 Region 的另一个 Availability Zone 恢复数据。应准备什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Regular snapshots, which can become a new volume in any AZ",
+      "定期快照，可据此在任意 AZ 创建新卷"
+     ],
+     [
+      "Snapshots are Regional, so they outlive the failure of one AZ.",
+      "快照属于 Region 级别，单个 AZ 故障不影响它。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A script that attaches the volume to an instance in another AZ",
+      "一个把该卷挂到另一 AZ 实例的脚本"
+     ],
+     [
+      "A volume can attach only to instances in its own AZ.",
+      "卷只能挂到自己所在 AZ 的实例。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Multi-Attach, so that instances in two AZs share the volume",
+      "Multi-Attach，让两个 AZ 的实例共享该卷"
+     ],
+     [
+      "Multi-Attach works only within one AZ, and the volume fails with that AZ.",
+      "Multi-Attach 只在一个 AZ 内有效，卷会随该 AZ 一起失效。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A larger volume, so that EBS spreads the data over more AZs",
+      "更大的卷，让 EBS 把数据分散到更多 AZ"
+     ],
+     [
+      "EBS replicates a volume only inside its own AZ, at any size.",
+      "无论大小，EBS 只在卷所在的 AZ 内复制。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "storage-q16",
+   "lesson": "storage-4",
+   "domain": "performance",
+   "exam": 0,
+   "level": 3,
+   "q": [
+    "A clustered database on three EC2 instances needs all nodes to write to the same block volume. The team plans to use EBS Multi-Attach. Which two conditions must the design meet? (Choose two.)",
+    "一个运行在三台 EC2 实例上的集群数据库要求所有节点写入同一个块存储卷。团队计划使用 EBS Multi-Attach。设计必须满足哪两个条件？（选择两项。）"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "All three instances are in the volume's Availability Zone",
+      "三台实例都与该卷位于同一 Availability Zone"
+     ],
+     [
+      "Multi-Attach doesn't cross Availability Zones.",
+      "Multi-Attach 不能跨 Availability Zone。"
+     ]
+    ],
+    [
+     1,
+     [
+      "The software coordinates writes between the nodes",
+      "软件会在节点之间协调写入"
+     ],
+     [
+      "Without coordination, such as a clustered file system, several writers corrupt the data.",
+      "没有集群文件系统之类的协调机制，多个写入者会损坏数据。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The volume is gp3 with extra provisioned throughput",
+      "该卷是额外购买了吞吐量的 gp3"
+     ],
+     [
+      "Multi-Attach needs a Provisioned IOPS volume such as io2; gp3 doesn't support it.",
+      "Multi-Attach 需要 io2 之类的预置 IOPS 卷；gp3 不支持。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The volume is the boot disk of each of the three instances",
+      "该卷是三台实例各自的启动盘"
+     ],
+     [
+      "Multi-Attach is for shared data volumes; every instance needs its own boot disk.",
+      "Multi-Attach 用于共享数据卷；每台实例都需要自己的启动盘。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The volume is unencrypted so that all instances can read it",
+      "该卷不加密，以便所有实例都能读取"
+     ],
+     [
+      "Multi-Attach volumes can be encrypted; EBS decrypts for each attached instance.",
+      "Multi-Attach 卷可以加密；EBS 会为每个挂载的实例解密。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "storage-q17",
+   "lesson": "storage-5",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A content site runs on Linux EC2 instances in an Auto Scaling group across three Availability Zones. All instances must read and write the same folder. The company wants no capacity planning. Which storage fits?",
+    "一个内容网站运行在跨三个 Availability Zone 的 Auto Scaling 组中的 Linux EC2 实例上。所有实例必须读写同一个文件夹。公司不想做容量规划。哪种存储合适？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "An Amazon EFS Regional file system",
+      "Amazon EFS Regional 文件系统"
+     ],
+     [
+      "It is an NFS folder that instances in all AZs can mount, and it grows by itself.",
+      "它是所有 AZ 的实例都能挂载的 NFS 文件夹，并自动增长。"
+     ]
+    ],
+    [
+     0,
+     [
+      "One EBS volume with Multi-Attach",
+      "一个启用 Multi-Attach 的 EBS 卷"
+     ],
+     [
+      "It is limited to one AZ and needs a cluster-aware file system.",
+      "它限于一个 AZ，并且需要支持集群的文件系统。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An EBS volume for each instance",
+      "为每个实例配一个 EBS 卷"
+     ],
+     [
+      "Each instance would then have its own files instead of one shared folder.",
+      "这样每个实例各有各的文件，而不是共享文件夹。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An FSx for Lustre scratch file system",
+      "FSx for Lustre scratch 文件系统"
+     ],
+     [
+      "It sits in one AZ without replication and is meant for short computing jobs.",
+      "它只在一个 AZ 且没有复制，用于短期计算任务。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "storage-q18",
+   "lesson": "storage-5",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A company moves Windows applications to EC2. They use a file share over SMB, and folder permissions are tied to users in Microsoft Active Directory. Which managed service keeps this working with the fewest changes?",
+    "一家公司把 Windows 应用迁移到 EC2。应用通过 SMB 使用文件共享，文件夹权限与 Microsoft Active Directory 中的用户关联。哪种托管服务能以最少改动保持原样运行？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Amazon FSx for Windows File Server",
+      "Amazon FSx for Windows File Server"
+     ],
+     [
+      "It offers native SMB, Windows permissions and Active Directory integration.",
+      "它原生支持 SMB、Windows 权限和 Active Directory 集成。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon EFS with access points",
+      "Amazon EFS 配合 access point"
+     ],
+     [
+      "EFS speaks NFS for Linux and has no Windows access control lists.",
+      "EFS 面向 Linux 使用 NFS，没有 Windows 访问控制列表。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon S3 with bucket policies",
+      "Amazon S3 配合存储桶策略"
+     ],
+     [
+      "The applications would have to be rewritten to use an API instead of a share.",
+      "应用必须改写为使用 API，而不是共享文件夹。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon FSx for OpenZFS volumes",
+      "Amazon FSx for OpenZFS 卷"
+     ],
+     [
+      "It serves NFS and doesn't offer SMB shares with Active Directory permissions.",
+      "它提供 NFS，不提供带 Active Directory 权限的 SMB 共享。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "storage-q19",
+   "lesson": "storage-5",
+   "domain": "performance",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A company runs an on-premises NetApp system. Linux servers read a dataset over NFS while Windows workstations open the same files over SMB. It wants a managed AWS service with the same behaviour. Which one fits?",
+    "一家公司在本地运行 NetApp 系统。Linux 服务器通过 NFS 读取数据集，Windows 工作站通过 SMB 打开相同的文件。它希望有一个行为相同的 AWS 托管服务。哪个合适？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Amazon FSx for NetApp ONTAP",
+      "Amazon FSx for NetApp ONTAP"
+     ],
+     [
+      "It serves the same data over NFS and SMB and keeps NetApp features and tools.",
+      "它可以同时用 NFS 和 SMB 提供同一份数据，并保留 NetApp 的功能和工具。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon FSx for OpenZFS",
+      "Amazon FSx for OpenZFS"
+     ],
+     [
+      "It serves NFS only, so the Windows workstations lose their SMB access.",
+      "它只提供 NFS，Windows 工作站将失去 SMB 访问。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon EFS with Elastic throughput",
+      "使用 Elastic throughput 的 Amazon EFS"
+     ],
+     [
+      "EFS serves NFS to Linux clients and has no SMB support.",
+      "EFS 只为 Linux 客户端提供 NFS，不支持 SMB。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon FSx for Lustre linked to S3",
+      "关联 S3 的 Amazon FSx for Lustre"
+     ],
+     [
+      "It uses the Lustre client on Linux and serves neither SMB nor NFS.",
+      "它使用 Linux 上的 Lustre 客户端，既不提供 SMB 也不提供 NFS。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "storage-q20",
+   "lesson": "storage-5",
+   "domain": "cost",
+   "exam": 0,
+   "level": 3,
+   "q": [
+    "A research team runs a 6-hour simulation once a week. Hundreds of Linux nodes need a very fast shared file system. Input and results live in S3, and the working files can be thrown away. Which option costs least?",
+    "一个研究团队每周运行一次 6 小时的模拟。数百个 Linux 节点需要非常快的共享文件系统。输入和结果保存在 S3，工作文件可以丢弃。哪种方案费用最低？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "An FSx for Lustre scratch file system, created for each run and linked to S3",
+      "FSx for Lustre scratch 文件系统，每次运行时创建并关联 S3"
+     ],
+     [
+      "Scratch is the cheaper Lustre type, and the team pays only while the run lasts.",
+      "scratch 是较便宜的 Lustre 类型，且只在运行期间付费。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An FSx for Lustre persistent file system, linked to S3 and kept running all week",
+      "FSx for Lustre persistent 文件系统，关联 S3 并整周保持运行"
+     ],
+     [
+      "It pays for replication and for six idle days that this disposable data doesn't need.",
+      "要为复制和六天闲置付费，而这些可丢弃数据并不需要。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An FSx for NetApp ONTAP Multi-AZ file system, resized before each run",
+      "FSx for NetApp ONTAP Multi-AZ 文件系统，每次运行前调整大小"
+     ],
+     [
+      "Multi-AZ storage costs more and protects files that can be thrown away.",
+      "Multi-AZ 存储更贵，保护的却是可以丢弃的文件。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An io2 volume for each node, loaded from S3 before each run",
+      "每个节点一个 io2 卷，每次运行前从 S3 加载"
+     ],
+     [
+      "Separate volumes aren't a shared file system, and hundreds of io2 volumes are expensive.",
+      "各自独立的卷不是共享文件系统，而且数百个 io2 卷很贵。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "storage-q21",
+   "lesson": "storage-4",
+   "domain": "performance",
+   "exam": 1,
+   "level": 2,
+   "q": [
+    "A video rendering application on Amazon EC2 writes hundreds of gigabytes of intermediate frames during each job and needs the lowest possible disk latency with very high random IOPS. The frames are discarded when the job ends, and a failed job is simply run again. Which storage best meets these requirements at no extra storage charge?",
+    "一个运行在 Amazon EC2 上的视频渲染应用，每个任务会写入数百 GB 的中间帧，要求尽可能低的磁盘延迟和极高的随机 IOPS。任务结束后中间帧即被丢弃，失败的任务直接重跑即可。哪种存储最能满足要求且不产生额外存储费用？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Instance store volumes on an instance type that includes NVMe disks",
+      "在自带 NVMe 磁盘的实例类型上使用实例存储卷"
+     ],
+     [
+      "The disks sit in the host, so latency is lowest, and the price is part of the instance.",
+      "磁盘就在主机内，延迟最低，费用已含在实例价格中。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An EBS io2 volume with the maximum number of provisioned IOPS",
+      "预置最大 IOPS 的 EBS io2 卷"
+     ],
+     [
+      "It is fast and durable, but it is billed separately and durability is not needed here.",
+      "它快速且持久，但要单独计费，而这里不需要持久性。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An EBS st1 volume sized for the largest expected rendering job",
+      "按最大渲染任务确定容量的 EBS st1 卷"
+     ],
+     [
+      "Hard disks suit sequential throughput and are poor at random IOPS.",
+      "机械硬盘适合顺序吞吐，随机 IOPS 很差。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An EFS file system that uses the Elastic throughput mode",
+      "使用 Elastic throughput 模式的 EFS 文件系统"
+     ],
+     [
+      "A network file system has higher latency than local disks and is charged per use.",
+      "网络文件系统的延迟高于本地磁盘，并按用量收费。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "storage-q22",
+   "lesson": "storage-3",
+   "domain": "performance",
+   "exam": 1,
+   "level": 2,
+   "q": [
+    "Photographers in Australia, Brazil and Germany upload 5 GB to 40 GB files over the public internet to one Amazon S3 bucket in us-east-1. Uploads are slow, and one network error forces a file to start again. The company must keep a single bucket. Which two actions will improve the uploads? (Choose two.)",
+    "澳大利亚、巴西和德国的摄影师通过公共互联网把 5 GB 到 40 GB 的文件上传到 us-east-1 的一个 Amazon S3 存储桶。上传很慢，且一次网络错误就要让整个文件重来。公司必须保持单一存储桶。哪两项措施能改善上传？（选择两项。）"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Use multipart upload to send each file in parallel parts",
+      "使用分段上传，把每个文件分成多个部分并行发送"
+     ],
+     [
+      "Parts travel in parallel, and only a failed part has to be sent again.",
+      "各部分并行传输，只需重传失败的部分。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Turn on S3 Transfer Acceleration and upload to its endpoint",
+      "开启 S3 Transfer Acceleration 并上传到其端点"
+     ],
+     [
+      "Data enters the AWS network at a nearby edge location and avoids most of the public internet.",
+      "数据在附近的边缘站点进入 AWS 网络，避开大部分公共互联网。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Set up S3 Cross-Region Replication from the bucket to each country",
+      "设置从该存储桶到各国的 S3 Cross-Region Replication"
+     ],
+     [
+      "It copies objects after they arrive, breaks the single-bucket rule and speeds up no upload.",
+      "它在对象到达之后才复制，违反单一存储桶要求，也不会加快上传。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Create an S3 gateway VPC endpoint in the us-east-1 Region",
+      "在 us-east-1 Region 创建 S3 gateway VPC endpoint"
+     ],
+     [
+      "It serves traffic from inside a VPC, not from users on the internet.",
+      "它服务于 VPC 内部的流量，而不是互联网用户。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Change the storage class of the bucket's objects to S3 Standard-IA",
+      "把存储桶对象的存储类别改为 S3 Standard-IA"
+     ],
+     [
+      "The class affects storage and retrieval price, not upload speed.",
+      "存储类别影响存储和取回价格，不影响上传速度。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "storage-q23",
+   "lesson": "storage-2",
+   "domain": "cost",
+   "exam": 1,
+   "level": 2,
+   "q": [
+    "A bank stores application logs in Amazon S3 Standard. Engineers search them often during the first 30 days. After that they are never read, except when a regulator asks for them, which happens about once every two years with several days' notice. Logs must be kept for 7 years and then removed. What is the most cost-effective solution?",
+    "一家银行把应用日志存放在 Amazon S3 Standard。前 30 天工程师经常检索。之后基本不再读取，只有监管机构要求时才需要，大约两年一次，并会提前数天通知。日志必须保留 7 年后删除。最具成本效益的方案是什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "A lifecycle rule that moves logs to S3 Glacier Deep Archive after 30 days and expires them after 7 years",
+      "用生命周期规则在 30 天后把日志移到 S3 Glacier Deep Archive，并在 7 年后过期"
+     ],
+     [
+      "Deep Archive has the lowest storage price, and retrieval within 12 to 48 hours fits several days' notice.",
+      "Deep Archive 存储单价最低，12 到 48 小时内取回满足提前数天通知的条件。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A lifecycle rule that moves logs to S3 Glacier Flexible Retrieval after 30 days and expires them after 7 years",
+      "用生命周期规则在 30 天后把日志移到 S3 Glacier Flexible Retrieval，并在 7 年后过期"
+     ],
+     [
+      "It works, but it charges more per GB for a faster retrieval that nobody needs.",
+      "可行，但为没人需要的更快取回付出更高的每 GB 价格。"
+     ]
+    ],
+    [
+     0,
+     [
+      "S3 Intelligent-Tiering from the first day, with a lifecycle rule that expires the logs after 7 years",
+      "从第一天起使用 S3 Intelligent-Tiering，并用生命周期规则在 7 年后过期"
+     ],
+     [
+      "The access pattern is known, and its default tiers cost more than Deep Archive over seven years.",
+      "访问模式是已知的，七年里其默认层比 Deep Archive 更贵。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A lifecycle rule that moves logs to S3 Standard-IA after 30 days and a script that deletes them after 7 years",
+      "用生命周期规则在 30 天后把日志移到 S3 Standard-IA，并用脚本在 7 年后删除"
+     ],
+     [
+      "Standard-IA is meant for monthly reads and costs many times more, and a script is needless work.",
+      "Standard-IA 面向每月读取，价格高出许多倍，而脚本是多余的工作。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "storage-q24",
+   "lesson": "storage-4",
+   "domain": "cost",
+   "exam": 1,
+   "level": 3,
+   "q": [
+    "A company runs 200 EC2 instances, each with a 2 TB gp2 volume. The volumes hold about 150 GB of data. They were made that large only to reach 6,000 IOPS, which the workload does need. The company wants to lower storage cost without reducing performance. What should it do?",
+    "一家公司运行 200 台 EC2 实例，每台配有 2 TB 的 gp2 卷，实际数据约 150 GB。当初做这么大只是为了达到 6,000 IOPS，而工作负载确实需要这一性能。公司希望在不降低性能的前提下减少存储费用。应该怎么做？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Move the data to smaller gp3 volumes and provision 6,000 IOPS on each",
+      "把数据迁移到较小的 gp3 卷，并为每个卷预置 6,000 IOPS"
+     ],
+     [
+      "gp3 sells IOPS and throughput separately from size, so the company stops paying for empty space.",
+      "gp3 的 IOPS 和吞吐量可以独立于容量购买，公司不再为空闲空间付费。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move the data to smaller gp2 volumes and rely on their burst credits",
+      "把数据迁移到较小的 gp2 卷，并依靠其突发积分"
+     ],
+     [
+      "Small gp2 volumes burst only to 3,000 IOPS and for a limited time.",
+      "小的 gp2 卷只能突发到 3,000 IOPS，且时间有限。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move the data to smaller io2 volumes and provision 6,000 IOPS on each",
+      "把数据迁移到较小的 io2 卷，并为每个卷预置 6,000 IOPS"
+     ],
+     [
+      "It performs well, but io2 charges far more per IOPS than gp3 for the same result.",
+      "性能足够，但同样结果下 io2 每 IOPS 的费用远高于 gp3。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move the data to st1 volumes of the same size and keep the gp2 snapshots",
+      "把数据迁移到同样大小的 st1 卷，并保留 gp2 快照"
+     ],
+     [
+      "Hard disks can't deliver 6,000 random IOPS, so performance would drop sharply.",
+      "机械硬盘无法提供 6,000 随机 IOPS，性能会大幅下降。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "storage-q25",
+   "lesson": "storage-2",
+   "domain": "cost",
+   "exam": 1,
+   "level": 2,
+   "q": [
+    "A design marketplace stores 80 TB of files, most of them several megabytes, in S3 Standard. Some files stay popular for years, others are never opened after a week, and old files sometimes become popular again without warning. All must open immediately. The company wants lower storage cost without analysing access itself. What should it do?",
+    "一个设计素材市场在 S3 Standard 中存储 80 TB 文件，多数为数 MB 大小。有些文件多年受欢迎，有些一周后再没人打开，旧文件有时又会毫无预兆地重新流行。所有文件必须能立即打开。公司希望降低存储费用，又不想自己分析访问情况。应该怎么做？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Store the files in S3 Intelligent-Tiering with its default access tiers",
+      "把文件存入 S3 Intelligent-Tiering，使用默认访问层"
+     ],
+     [
+      "It moves each file by its own use, in both directions, with no retrieval fee or delay.",
+      "它根据每个文件的使用情况双向移动，没有取回费或延迟。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add a lifecycle rule that moves files to S3 Standard-IA after 30 days",
+      "添加生命周期规则，在 30 天后把文件移到 S3 Standard-IA"
+     ],
+     [
+      "Popular old files would then incur retrieval fees on every read and never move back.",
+      "受欢迎的旧文件每次读取都要付取回费，且不会移回。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add a lifecycle rule that moves files to S3 Glacier Flexible Retrieval after 30 days",
+      "添加生命周期规则，在 30 天后把文件移到 S3 Glacier Flexible Retrieval"
+     ],
+     [
+      "Files would need a restore of minutes to hours, so they could not open immediately.",
+      "文件需要数分钟到数小时的恢复，无法立即打开。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Keep the files in S3 Standard and put them behind S3 Transfer Acceleration",
+      "把文件保留在 S3 Standard，并使用 S3 Transfer Acceleration"
+     ],
+     [
+      "Acceleration adds a transfer fee and does nothing for the storage price.",
+      "加速会增加传输费，对存储单价毫无帮助。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "storage-q26",
+   "lesson": "storage-4",
+   "domain": "resilient",
+   "exam": 1,
+   "level": 2,
+   "q": [
+    "A legacy application runs on one EC2 instance with several EBS volumes in eu-west-1. The volumes hold business data. Policy now requires that they can be restored in eu-central-1 with no more than 24 hours of lost data. The company wants the least operational overhead. What should a solutions architect recommend?",
+    "一个遗留应用运行在 eu-west-1 的一台 EC2 实例上，配有多个存放业务数据的 EBS 卷。新政策要求这些卷能在 eu-central-1 恢复，且数据丢失不超过 24 小时。公司希望运维工作最少。解决方案架构师应推荐什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "An Amazon Data Lifecycle Manager policy with daily snapshots and copies to eu-central-1",
+      "用 Amazon Data Lifecycle Manager 策略每日创建快照并复制到 eu-central-1"
+     ],
+     [
+      "It automates both the snapshots and the cross-Region copies, with no servers or scripts.",
+      "它自动完成快照和跨 Region 复制，无需服务器或脚本。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An EBS Multi-Attach setup that joins the volumes to a standby instance in eu-central-1",
+      "用 EBS Multi-Attach 把这些卷连接到 eu-central-1 的备用实例"
+     ],
+     [
+      "Multi-Attach works only inside one Availability Zone, never across Regions.",
+      "Multi-Attach 只在一个 Availability Zone 内有效，绝不跨 Region。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A cron job on the instance that copies all files each night to a volume in eu-central-1",
+      "在实例上用 cron 任务每晚把所有文件复制到 eu-central-1 的卷"
+     ],
+     [
+      "It could meet the target, but needs a second running instance and scripts to maintain.",
+      "可能达标，但需要第二台运行中的实例和要维护的脚本。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Daily snapshots in eu-west-1 that are restored in eu-central-1 when a disaster happens",
+      "在 eu-west-1 每日创建快照，灾难发生时在 eu-central-1 恢复"
+     ],
+     [
+      "Snapshots are Regional; without a copy they are unreachable when eu-west-1 is down.",
+      "快照属于 Region；没有副本，eu-west-1 故障时无法访问。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "storage-q27",
+   "lesson": "storage-3",
+   "domain": "secure",
+   "exam": 1,
+   "level": 3,
+   "q": [
+    "A broker must keep trade records in Amazon S3 for 6 years to satisfy a regulator. During that time nobody may delete or change a record or shorten its retention, including administrators and the AWS account root user. Which solution meets the requirement?",
+    "为满足监管要求，一家经纪商必须在 Amazon S3 中保存交易记录 6 年。在此期间任何人都不得删除或更改记录，也不得缩短保留期，包括管理员和 AWS 账户 root 用户。哪个方案满足要求？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "S3 Object Lock in compliance mode with a default retention of 6 years",
+      "使用 compliance 模式的 S3 Object Lock，默认保留期 6 年"
+     ],
+     [
+      "In compliance mode no user, not even root, can remove the lock or shorten the period.",
+      "compliance 模式下任何用户，包括 root，都不能解除锁定或缩短期限。"
+     ]
+    ],
+    [
+     0,
+     [
+      "S3 Object Lock in governance mode with a default retention of 6 years",
+      "使用 governance 模式的 S3 Object Lock，默认保留期 6 年"
+     ],
+     [
+      "Users with the bypass permission can still delete records in governance mode.",
+      "在 governance 模式下，拥有绕过权限的用户仍可删除记录。"
+     ]
+    ],
+    [
+     0,
+     [
+      "S3 Versioning with MFA delete, and a lifecycle rule that expires records after 6 years",
+      "启用 MFA delete 的 S3 Versioning，并用生命周期规则在 6 年后使记录过期"
+     ],
+     [
+      "The root user with an MFA device can still delete versions permanently.",
+      "持有 MFA 设备的 root 用户仍可永久删除版本。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A bucket policy that denies s3:DeleteObject to every principal in the account",
+      "拒绝账户内所有主体执行 s3:DeleteObject 的存储桶策略"
+     ],
+     [
+      "An administrator can change the policy, and overwriting isn't blocked.",
+      "管理员可以修改该策略，而且覆盖没有被阻止。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "storage-q28",
+   "lesson": "storage-5",
+   "domain": "performance",
+   "exam": 2,
+   "level": 2,
+   "q": [
+    "A genomics company keeps 300 TB of input data in Amazon S3. A Linux cluster of 1,000 EC2 instances must process it through a shared file system with sub-millisecond latency and hundreds of GB per second of throughput. Results must end up back in S3. Which solution meets the requirements?",
+    "一家基因组公司在 Amazon S3 中存有 300 TB 输入数据。由 1,000 台 EC2 实例组成的 Linux 集群必须通过共享文件系统处理数据，要求亚毫秒延迟和每秒数百 GB 的吞吐量。结果最终必须回到 S3。哪个方案满足要求？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "An Amazon FSx for Lustre file system linked to the S3 bucket",
+      "关联到该 S3 存储桶的 Amazon FSx for Lustre 文件系统"
+     ],
+     [
+      "Lustre is built for this scale, loads objects as files and exports results to S3.",
+      "Lustre 专为这种规模设计，把对象作为文件加载，并把结果导出到 S3。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An Amazon EFS file system filled from S3 by AWS DataSync",
+      "由 AWS DataSync 从 S3 填充的 Amazon EFS 文件系统"
+     ],
+     [
+      "EFS can't reach that throughput, and copying the data both ways is extra work.",
+      "EFS 达不到这样的吞吐量，来回复制数据也是额外工作。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An Amazon FSx for Windows File Server Multi-AZ file system",
+      "Amazon FSx for Windows File Server Multi-AZ 文件系统"
+     ],
+     [
+      "It targets Windows SMB shares, not large Linux computing clusters.",
+      "它面向 Windows SMB 共享，而不是大型 Linux 计算集群。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon EBS io2 volumes shared by the cluster with Multi-Attach",
+      "通过 Multi-Attach 在集群中共享的 Amazon EBS io2 卷"
+     ],
+     [
+      "Multi-Attach stops at 16 instances, far below the 1,000 needed.",
+      "Multi-Attach 最多 16 个实例，远低于所需的 1,000 台。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "storage-q29",
+   "lesson": "storage-4",
+   "domain": "performance",
+   "exam": 2,
+   "level": 3,
+   "q": [
+    "A payments company runs a self-managed Oracle database on a Nitro-based EC2 instance. It needs a sustained 100,000 IOPS on a single volume, consistent sub-millisecond latency and the highest volume durability that Amazon EBS offers. Which storage should it use?",
+    "一家支付公司在基于 Nitro 的 EC2 实例上自行管理 Oracle 数据库。它需要单个卷持续提供 100,000 IOPS、稳定的亚毫秒延迟，以及 Amazon EBS 能提供的最高卷持久性。应使用哪种存储？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "An io2 volume with provisioned IOPS",
+      "预置 IOPS 的 io2 卷"
+     ],
+     [
+      "io2 supports this rate on one volume and is designed for 99.999% durability.",
+      "io2 单卷即可支持该速率，设计持久性为 99.999%。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A gp3 volume with provisioned IOPS",
+      "预置 IOPS 的 gp3 卷"
+     ],
+     [
+      "gp3 has a lower IOPS ceiling per volume and lower designed durability than io2.",
+      "gp3 的单卷 IOPS 上限和设计持久性都低于 io2。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An io1 volume with provisioned IOPS",
+      "预置 IOPS 的 io1 卷"
+     ],
+     [
+      "The older io1 stops at 64,000 IOPS and has lower durability than io2.",
+      "较旧的 io1 上限为 64,000 IOPS，持久性也低于 io2。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An instance store NVMe disk",
+      "实例存储 NVMe 磁盘"
+     ],
+     [
+      "It is fast enough but loses data on a stop or failure, which a payments database can't accept.",
+      "速度足够，但停止或故障时会丢数据，支付数据库无法接受。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "storage-q30",
+   "lesson": "storage-2",
+   "domain": "cost",
+   "exam": 2,
+   "level": 2,
+   "q": [
+    "An online shop generates several small preview versions, each about 300 KB, of every product image. The originals are kept safely in S3 Standard, and any preview can be generated again within seconds. Most previews are viewed less than once a month but must load immediately. What is the most cost-effective storage class for the previews?",
+    "一家网店为每张商品图片生成多个预览版本，每个约 300 KB。原图安全地保存在 S3 Standard，任何预览都能在几秒内重新生成。多数预览每月被查看不到一次，但必须立即加载。预览图最具成本效益的存储类别是什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "S3 One Zone-IA",
+      "S3 One Zone-IA"
+     ],
+     [
+      "It costs less than Standard-IA, and previews lost with an Availability Zone can be generated again.",
+      "它比 Standard-IA 便宜，即使随 Availability Zone 丢失，预览图也能重新生成。"
+     ]
+    ],
+    [
+     0,
+     [
+      "S3 Standard-IA",
+      "S3 Standard-IA"
+     ],
+     [
+      "It works, but pays for several Availability Zones to protect data that is easy to re-create.",
+      "可行，但为易于重建的数据支付了多个 Availability Zone 的保护费用。"
+     ]
+    ],
+    [
+     0,
+     [
+      "S3 Express One Zone",
+      "S3 Express One Zone"
+     ],
+     [
+      "It also uses one zone, but it is a high-speed class with a much higher storage price.",
+      "它同样只用一个可用区，但它是高速类别，存储单价高得多。"
+     ]
+    ],
+    [
+     0,
+     [
+      "S3 Glacier Flexible Retrieval",
+      "S3 Glacier Flexible Retrieval"
+     ],
+     [
+      "It is cheap to store, but a preview would need a restore before it could load.",
+      "存储便宜，但预览图需要先恢复才能加载。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "storage-q31",
+   "lesson": "storage-4",
+   "domain": "cost",
+   "exam": 2,
+   "level": 2,
+   "q": [
+    "A company processes 10 TB of log files on one EC2 instance. The job reads the files from beginning to end in large blocks, needs about 350 MiB/s, and runs most of the day. Random access is rare. Which EBS volume type is the most cost-effective?",
+    "一家公司在一台 EC2 实例上处理 10 TB 日志文件。任务以大块方式从头到尾读取文件，需要约 350 MiB/s，每天大部分时间都在运行。随机访问很少。哪种 EBS 卷类型最具成本效益？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Throughput Optimized HDD (st1)",
+      "吞吐优化 HDD（st1）"
+     ],
+     [
+      "It delivers this sequential throughput at 10 TB for a much lower price per GB than SSD.",
+      "10 TB 容量下它能提供该顺序吞吐量，每 GB 价格远低于 SSD。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Cold HDD (sc1)",
+      "冷 HDD（sc1）"
+     ],
+     [
+      "It is cheaper still, but its maximum throughput is 250 MiB/s per volume.",
+      "它更便宜，但单卷最大吞吐量为 250 MiB/s。"
+     ]
+    ],
+    [
+     0,
+     [
+      "General Purpose SSD (gp3)",
+      "通用 SSD（gp3）"
+     ],
+     [
+      "It can reach the throughput, but costs more per GB and its random IOPS go unused.",
+      "它能达到该吞吐量，但每 GB 更贵，随机 IOPS 也用不上。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Provisioned IOPS SSD (io2)",
+      "预置 IOPS SSD（io2）"
+     ],
+     [
+      "It is the most expensive type and is meant for low-latency random access.",
+      "它是最贵的类型，面向低延迟随机访问。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "storage-q32",
+   "lesson": "storage-5",
+   "domain": "cost",
+   "exam": 2,
+   "level": 2,
+   "q": [
+    "A media company stores 60 TB on an Amazon EFS Regional file system that Linux servers in three Availability Zones mount. Only about 5% of the files are opened after their first month, but any file may still be needed through the same path. The application can't be changed. How can the company cut storage cost with the least effort?",
+    "一家媒体公司在 Amazon EFS Regional 文件系统上存储 60 TB，由三个 Availability Zone 的 Linux 服务器挂载。首月之后只有约 5% 的文件会被打开，但任何文件仍可能需要通过相同路径访问。应用无法修改。公司如何以最少的工作降低存储费用？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Turn on EFS lifecycle management to move unread files to the IA and Archive classes",
+      "开启 EFS 生命周期管理，把未读文件移到 IA 和 Archive 类别"
+     ],
+     [
+      "Cold files get much cheaper and stay at the same path, with no application change.",
+      "冷文件变得便宜得多，路径不变，应用无需修改。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move files older than a month to S3 Standard-IA and delete them from the file system",
+      "把超过一个月的文件移到 S3 Standard-IA，并从文件系统删除"
+     ],
+     [
+      "S3 is cheaper, but the files leave their path and the application can't be changed.",
+      "S3 更便宜，但文件不再位于原路径，而应用无法修改。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Replace the file system with an EFS One Zone file system in one Availability Zone",
+      "用位于一个 Availability Zone 的 EFS One Zone 文件系统替换"
+     ],
+     [
+      "It saves less, needs a migration and gives up protection against losing an Availability Zone.",
+      "节省较少，需要迁移，还放弃了对 Availability Zone 故障的防护。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Copy the files to an FSx for Lustre file system that uses persistent storage",
+      "把文件复制到使用 persistent 存储的 FSx for Lustre 文件系统"
+     ],
+     [
+      "It is a high-performance service in one Availability Zone and needs a migration and a new client.",
+      "它是位于一个 Availability Zone 的高性能服务，需要迁移和新的客户端。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "storage-q33",
+   "lesson": "storage-3",
+   "domain": "resilient",
+   "exam": 2,
+   "level": 3,
+   "q": [
+    "An insurer stores claims in an S3 bucket in us-east-1. A new rule requires a copy in us-west-2, with new objects normally copied within 15 minutes and a metric that proves it. The claims already in the bucket must be copied too. The insurer wants the least custom code. Which solution meets the requirements?",
+    "一家保险公司把理赔文件存放在 us-east-1 的 S3 存储桶。新规定要求在 us-west-2 保留副本，新对象通常须在 15 分钟内复制完成，并有指标可以证明。桶中已有的理赔文件也必须复制。公司希望自定义代码最少。哪个方案满足要求？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Cross-Region Replication with Replication Time Control, plus S3 Batch Replication for the existing objects",
+      "启用 Replication Time Control 的 Cross-Region Replication，并用 S3 Batch Replication 处理已有对象"
+     ],
+     [
+      "Time Control adds the 15-minute target and metrics, and Batch Replication covers older objects.",
+      "Time Control 提供 15 分钟目标和指标，Batch Replication 覆盖旧对象。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Cross-Region Replication with Replication Time Control, which also copies the existing objects when it is turned on",
+      "启用 Replication Time Control 的 Cross-Region Replication，开启时也会复制已有对象"
+     ],
+     [
+      "Turning on replication doesn't copy objects that were already in the bucket.",
+      "开启复制不会复制桶中已有的对象。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An S3 event notification that starts an AWS Lambda function to copy each new object to us-west-2",
+      "用 S3 事件通知启动 AWS Lambda 函数，把每个新对象复制到 us-west-2"
+     ],
+     [
+      "It is custom code to maintain, gives no built-in proof of timing and misses existing objects.",
+      "这是需要维护的自定义代码，没有内置的时效证明，也漏掉已有对象。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An S3 lifecycle rule that moves every object to a bucket in us-west-2 on the day it is created",
+      "用 S3 生命周期规则在创建当天把每个对象移到 us-west-2 的存储桶"
+     ],
+     [
+      "Lifecycle rules change storage class or delete objects; they never move them between buckets.",
+      "生命周期规则只能更改存储类别或删除对象，不能在存储桶之间移动。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "storage-q34",
+   "lesson": "storage-3",
+   "domain": "secure",
+   "exam": 2,
+   "level": 2,
+   "q": [
+    "A company hosts a static documentation site in an Amazon S3 bucket. The security team requires HTTPS on the company's own domain name, and nobody may read files by going to the bucket directly. S3 Block Public Access must stay on. Which solution meets the requirements?",
+    "一家公司在 Amazon S3 存储桶中托管静态文档网站。安全团队要求在公司自己的域名上使用 HTTPS，并且任何人都不能直接从存储桶读取文件。S3 Block Public Access 必须保持开启。哪个方案满足要求？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "An Amazon CloudFront distribution that uses origin access control for the bucket",
+      "对存储桶使用 origin access control 的 Amazon CloudFront 分配"
+     ],
+     [
+      "CloudFront provides HTTPS on the domain, and the bucket policy trusts only that distribution.",
+      "CloudFront 在该域名上提供 HTTPS，存储桶策略只信任该分配。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The S3 static website endpoint with an ACM certificate attached to the bucket",
+      "S3 静态网站端点，并在存储桶上附加 ACM 证书"
+     ],
+     [
+      "The website endpoint supports only HTTP, and a certificate can't be attached to a bucket.",
+      "网站端点只支持 HTTP，且证书不能附加到存储桶。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An Amazon CloudFront distribution in front of the public S3 static website endpoint",
+      "在公开的 S3 静态网站端点前放置 Amazon CloudFront 分配"
+     ],
+     [
+      "The website endpoint needs public read access, so files stay readable outside CloudFront.",
+      "网站端点需要公开读取权限，文件仍可绕过 CloudFront 读取。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Presigned URLs with a 7-day lifetime that are published on the company's home page",
+      "在公司主页上发布有效期 7 天的预签名 URL"
+     ],
+     [
+      "They point directly at the bucket, expire, and don't use the company's domain name.",
+      "它们直接指向存储桶，会过期，也不使用公司的域名。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "storage-q35",
+   "lesson": "storage-2",
+   "domain": "performance",
+   "exam": 3,
+   "level": 3,
+   "q": [
+    "A team trains machine learning models on EC2 GPU instances in one Availability Zone. Each run makes hundreds of millions of small reads through the Amazon S3 API, and S3 Standard's latency leaves the GPUs waiting. The code must keep using the S3 API, and a master copy exists elsewhere. Which change improves performance most?",
+    "一个团队在一个 Availability Zone 的 EC2 GPU 实例上训练机器学习模型。每次训练通过 Amazon S3 API 进行数亿次小读取，S3 Standard 的延迟让 GPU 处于等待。代码必须继续使用 S3 API，且主副本另有保存。哪项改动最能提升性能？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Copy the training data to an S3 Express One Zone directory bucket in the same Availability Zone",
+      "把训练数据复制到同一 Availability Zone 的 S3 Express One Zone 目录存储桶"
+     ],
+     [
+      "It gives consistent single-digit millisecond access next to the instances and keeps the S3 API.",
+      "它在实例旁边提供稳定的个位数毫秒访问，并保留 S3 API。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Turn on S3 Transfer Acceleration for the bucket and use the accelerated endpoint from the instances",
+      "为存储桶开启 S3 Transfer Acceleration，并让实例使用加速端点"
+     ],
+     [
+      "It helps distant internet clients, not instances already in the same Region.",
+      "它帮助远距离的互联网客户端，而不是已在同一 Region 的实例。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Copy the training data to an Amazon EFS file system that the instances mount in that zone",
+      "把训练数据复制到实例在该可用区挂载的 Amazon EFS 文件系统"
+     ],
+     [
+      "A mounted file system would mean changing code that must keep using the S3 API.",
+      "挂载文件系统意味着要改动必须继续使用 S3 API 的代码。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move the training data to S3 Intelligent-Tiering so that hot objects reach the frequent tier",
+      "把训练数据移到 S3 Intelligent-Tiering，让热对象进入频繁访问层"
+     ],
+     [
+      "Its frequent tier performs like S3 Standard, so the latency stays the same.",
+      "其频繁访问层的性能与 S3 Standard 相同，延迟不变。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "storage-q36",
+   "lesson": "storage-5",
+   "domain": "performance",
+   "exam": 3,
+   "level": 2,
+   "q": [
+    "A web application runs on Linux containers in three Availability Zones and stores user files on Amazon EFS with Bursting throughput. The file system is small, so during unpredictable traffic peaks it runs out of burst credits and slows down. What should the company do with the least operational overhead?",
+    "一个 Web 应用运行在三个 Availability Zone 的 Linux 容器中，用户文件存放在使用 Bursting throughput 的 Amazon EFS 上。文件系统较小，在不可预测的流量高峰时会耗尽突发积分并变慢。公司应如何以最少的运维工作解决？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Change the file system to Elastic throughput",
+      "把文件系统改为 Elastic throughput"
+     ],
+     [
+      "Throughput then follows demand by itself and no longer depends on size or credits.",
+      "吞吐量随需求自动变化，不再依赖容量或积分。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Change the file system to Provisioned throughput",
+      "把文件系统改为 Provisioned throughput"
+     ],
+     [
+      "It removes the credit limit, but someone must guess and adjust the value for unpredictable peaks.",
+      "它消除了积分限制，但需要有人为不可预测的高峰估算并调整数值。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add large dummy files to raise the burst baseline",
+      "添加大型占位文件以提高突发基线"
+     ],
+     [
+      "It is a paid workaround that must be managed and still has a credit limit.",
+      "这是要付费又要管理的变通办法，仍有积分限制。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move the files to an EBS volume for each container",
+      "把文件移到每个容器各自的 EBS 卷"
+     ],
+     [
+      "Separate volumes would no longer be a shared folder across Availability Zones.",
+      "各自独立的卷不再是跨 Availability Zone 的共享文件夹。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "storage-q37",
+   "lesson": "storage-2",
+   "domain": "cost",
+   "exam": 3,
+   "level": 3,
+   "q": [
+    "A hospital group stores 500 TB of medical scans, each larger than 50 MB. After 90 days a scan is opened about once a quarter, but a doctor who opens it must see it within a second. Scans are kept for 10 years. Which storage class is the most cost-effective for scans older than 90 days?",
+    "一家医院集团存储 500 TB 医学影像，每份大于 50 MB。90 天后，一份影像大约每季度被打开一次，但医生打开时必须在一秒内看到。影像需保存 10 年。对于超过 90 天的影像，哪种存储类别最具成本效益？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "S3 Glacier Instant Retrieval",
+      "S3 Glacier Instant Retrieval"
+     ],
+     [
+      "It gives millisecond access at an archive price, which suits data read about once a quarter.",
+      "以归档价格提供毫秒级访问，适合约每季度读取一次的数据。"
+     ]
+    ],
+    [
+     0,
+     [
+      "S3 Standard-IA",
+      "S3 Standard-IA"
+     ],
+     [
+      "It is just as fast, but its storage price is higher and only pays off with more frequent reads.",
+      "同样快速，但存储单价更高，只有读取更频繁时才划算。"
+     ]
+    ],
+    [
+     0,
+     [
+      "S3 Glacier Flexible Retrieval",
+      "S3 Glacier Flexible Retrieval"
+     ],
+     [
+      "Its fastest retrieval normally takes 1 to 5 minutes, far more than a second.",
+      "其最快取回通常需要 1 到 5 分钟，远超一秒。"
+     ]
+    ],
+    [
+     0,
+     [
+      "S3 Glacier Deep Archive",
+      "S3 Glacier Deep Archive"
+     ],
+     [
+      "It has the lowest storage price, but retrieval takes up to 12 hours or more.",
+      "存储单价最低，但取回需要 12 小时甚至更久。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "storage-q38",
+   "lesson": "storage-3",
+   "domain": "cost",
+   "exam": 3,
+   "level": 3,
+   "q": [
+    "A company turned on S3 Versioning for a bucket whose objects are rewritten every day by multipart upload. The current objects total 2 TB, yet the company is billed for 40 TB. Some uploads fail halfway. Old versions are needed for only 14 days. Which two lifecycle actions will reduce the cost? (Choose two.)",
+    "一家公司为某存储桶开启了 S3 Versioning，其对象每天通过分段上传重写。当前对象共 2 TB，但账单按 40 TB 计费。有些上传会中途失败。旧版本只需保留 14 天。哪两项生命周期操作可以降低费用？（选择两项。）"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Permanently delete noncurrent versions after 14 days",
+      "14 天后永久删除非当前版本"
+     ],
+     [
+      "Every rewrite leaves an old version that is billed until something removes it.",
+      "每次重写都会留下一个旧版本，在被删除之前一直计费。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Abort incomplete multipart uploads after a few days",
+      "几天后中止未完成的分段上传"
+     ],
+     [
+      "Parts of failed uploads are billed although they never appear as objects.",
+      "失败上传的分段不会显示为对象，但仍然计费。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Expire current versions of all objects after 14 days",
+      "14 天后使所有对象的当前版本过期"
+     ],
+     [
+      "It would remove current data the company still uses and leave the old versions in place.",
+      "它会移除公司仍在使用的当前数据，旧版本却仍然留着。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move current versions to S3 One Zone-IA after 1 day",
+      "1 天后把当前版本移到 S3 One Zone-IA"
+     ],
+     [
+      "Objects rewritten daily would pay the 30-day minimum each time, and old versions would remain.",
+      "每天重写的对象每次都要付 30 天的最短计费，旧版本仍然存在。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Remove expired delete markers every 14 days",
+      "每 14 天清理过期的删除标记"
+     ],
+     [
+      "Delete markers hold almost no data; the cost comes from old versions and parts.",
+      "删除标记几乎不占空间；费用来自旧版本和分段。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "storage-q39",
+   "lesson": "storage-4",
+   "domain": "cost",
+   "exam": 3,
+   "level": 2,
+   "q": [
+    "For audits a company keeps one full EBS snapshot of each of its 300 database volumes per year, for 7 years. Most of the data changes within a year. A snapshot has been restored only once so far, and auditors accept a wait of three days. The snapshots are in the standard tier. What is the most cost-effective change with little effort?",
+    "为满足审计，一家公司每年为 300 个数据库卷各保留一个完整的 EBS 快照，保存 7 年。一年内大部分数据都会变化。至今只恢复过一次快照，审计人员接受三天的等待。快照目前处于标准层。工作量较小且最具成本效益的改动是什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Move the yearly snapshots to the EBS Snapshots Archive tier",
+      "把年度快照移到 EBS Snapshots Archive 层"
+     ],
+     [
+      "The archive tier is much cheaper for long-kept snapshots, and a restore takes up to 72 hours.",
+      "归档层对长期保留的快照便宜得多，恢复最多需要 72 小时。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Turn on fast snapshot restore for the yearly snapshots",
+      "为年度快照开启快速快照恢复"
+     ],
+     [
+      "It adds an hourly charge per snapshot to make restores faster, which nobody needs.",
+      "它按快照每小时收费以加快恢复，而没人需要。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Restore each snapshot to an sc1 volume and delete the snapshot",
+      "把每个快照恢复到 sc1 卷并删除快照"
+     ],
+     [
+      "Volumes bill for their whole provisioned size, all the time, and lose the point-in-time backup.",
+      "卷始终按全部预置容量计费，也失去了时间点备份。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Use an S3 lifecycle rule to move the snapshots to Glacier Deep Archive",
+      "用 S3 生命周期规则把快照移到 Glacier Deep Archive"
+     ],
+     [
+      "EBS snapshots sit in S3 storage that AWS manages, so your lifecycle rules can't reach them.",
+      "EBS 快照位于 AWS 管理的 S3 存储中，你的生命周期规则无法作用于它们。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "storage-q40",
+   "lesson": "storage-5",
+   "domain": "resilient",
+   "exam": 3,
+   "level": 2,
+   "q": [
+    "A law firm's Windows document system uses an SMB share with Active Directory permissions. It runs on one Windows file server on EC2, and a recent Availability Zone problem stopped work for a day. The firm wants the share to survive the loss of an Availability Zone automatically, with minimal administration. What should it use?",
+    "一家律师事务所的 Windows 文档系统使用带 Active Directory 权限的 SMB 共享。它运行在 EC2 上的单台 Windows 文件服务器上，最近一次 Availability Zone 问题导致停工一天。事务所希望共享能在失去一个 Availability Zone 时自动继续工作，且管理工作最少。应使用什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "An Amazon FSx for Windows File Server file system with Multi-AZ deployment",
+      "采用 Multi-AZ 部署的 Amazon FSx for Windows File Server 文件系统"
+     ],
+     [
+      "It keeps a synchronised standby in a second zone and fails over by itself.",
+      "它在第二个可用区保持同步的备用服务器，并自动故障转移。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An Amazon EFS Regional file system with a mount target in every Availability Zone",
+      "在每个 Availability Zone 都有挂载目标的 Amazon EFS Regional 文件系统"
+     ],
+     [
+      "It survives a zone failure, but it speaks NFS and has no Active Directory permissions.",
+      "它能承受可用区故障，但使用 NFS，也没有 Active Directory 权限。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A second Windows file server on EC2 in another zone, kept in step by DFS Replication",
+      "在另一可用区的 EC2 上再建一台 Windows 文件服务器，用 DFS Replication 保持同步"
+     ],
+     [
+      "It can work, but the firm must patch, watch and fail over two servers itself.",
+      "可行，但事务所必须自己修补、监控并切换两台服务器。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An Amazon FSx for Windows File Server file system with Single-AZ deployment and daily backups",
+      "采用 Single-AZ 部署并每日备份的 Amazon FSx for Windows File Server 文件系统"
+     ],
+     [
+      "Losing the zone would still stop work until a backup was restored by hand.",
+      "失去该可用区仍会导致停工，直到手动恢复备份。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "storage-q41",
+   "lesson": "storage-4",
+   "domain": "secure",
+   "exam": 3,
+   "level": 3,
+   "q": [
+    "An audit finds that many EBS volumes in one Region are unencrypted, including the data volume of a running database. The company must encrypt that volume's data and make sure that every new volume in the Region is encrypted. Which two steps meet the requirements? (Choose two.)",
+    "审计发现某个 Region 中许多 EBS 卷未加密，包括一个运行中数据库的数据卷。公司必须加密该卷的数据，并确保该 Region 中所有新卷都被加密。哪两个步骤满足要求？（选择两项。）"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Take a snapshot of the volume, create an encrypted volume from it and swap the volumes",
+      "为该卷创建快照，用快照创建加密卷，然后替换原卷"
+     ],
+     [
+      "A volume can't be encrypted in place, so the data moves to a new encrypted one.",
+      "卷不能就地加密，因此要把数据转移到新的加密卷。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Turn on EBS encryption by default in the account settings for that Region",
+      "在该 Region 的账户设置中开启 EBS 默认加密"
+     ],
+     [
+      "All volumes created in the Region from then on are encrypted without further action.",
+      "此后在该 Region 创建的所有卷都会自动加密。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Modify the running volume and turn on its encryption setting with a KMS key",
+      "修改正在使用的卷，用 KMS 密钥开启其加密设置"
+     ],
+     [
+      "Volume modification changes type, size and performance, never encryption.",
+      "修改卷只能改变类型、大小和性能，不能改变加密状态。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Turn on EBS encryption by default, which also encrypts the existing volumes in time",
+      "开启 EBS 默认加密，它也会逐步加密已有的卷"
+     ],
+     [
+      "The setting has no effect on volumes that already exist.",
+      "该设置对已存在的卷没有影响。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Attach an IAM policy that denies the EC2 instances access to unencrypted volumes",
+      "附加 IAM 策略，拒绝 EC2 实例访问未加密的卷"
+     ],
+     [
+      "IAM policies control API calls, not disk reads by an instance with the volume attached.",
+      "IAM 策略控制 API 调用，不能控制已挂载该卷的实例读取磁盘。"
+     ]
+    ]
+   ]
+  }
+ ]
+}

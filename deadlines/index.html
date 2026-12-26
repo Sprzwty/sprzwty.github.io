@@ -1,0 +1,100 @@
+
+  <!DOCTYPE html>
+  <html lang="en">
+    <head>
+      
+      <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-bMv4KViYm0sReSIAJjpZeumspCnFTojAtGelxzLaFvs=' 'sha256-QqH873/3Wgfea4YadKgxLPhjnOK3jdcquHpsS2ysKmI=' 'sha256-xf1UJ6EZdOa5G1oUUNkMC/5dOM1T5j+7gWfCq3p7C+c=' 'sha256-49dosna+lNL5jX/UmVSM/9htMet/gT6O9GuGP103ZKo='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.notion.com; frame-src https://giscus.app; form-action 'self'; object-src 'none'; base-uri 'none'" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <title>Deadlines · Wang Tongyu</title>
+      <meta name="description" content="" />
+      <meta property="og:type" content="website" />
+      <meta property="og:site_name" content="Wang Tongyu" />
+      <meta property="og:title" content="Deadlines · Wang Tongyu" />
+      <meta property="og:description" content="" />
+      <meta property="og:url" content="https://sprzwty.github.io/deadlines" />
+      <meta property="og:image" content="https://sprzwty.github.io/assets/profile.webp" />
+      <meta name="twitter:card" content="summary" />
+      <meta name="twitter:title" content="Deadlines · Wang Tongyu" />
+      <meta name="twitter:description" content="" />
+      <meta name="twitter:image" content="https://sprzwty.github.io/assets/profile.webp" />
+      <link rel="canonical" href="https://sprzwty.github.io/deadlines" />
+      <link rel="alternate" type="application/rss+xml" title="Wang Tongyu RSS" href="/feed.xml" />
+      <link rel="icon" href="/favicon.ico" />
+      <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+      <!-- The bars of the phone browser take the background of the page. Dark: below and in accent.tsx. -->
+      <meta name="theme-color" content="#ffffff" />
+      <!-- Every deploy renames the script and style files. A page kept by the browser still asks for the
+           old ones, so load it again, once. RouteError.tsx does the same for pages opened later on. -->
+      <script>
+        addEventListener("error", function (event) {
+          var tag = event.target;
+          if (document.readyState === "complete" || !navigator.onLine) return;
+          if (!/^(SCRIPT|LINK)$/.test(tag.tagName) || !/\/assets\//.test(tag.src || tag.href)) return;
+          try {
+            if (Date.now() - Number(sessionStorage.getItem("chunk-reload-at") || 0) < 10000) return;
+            sessionStorage.setItem("chunk-reload-at", String(Date.now()));
+            location.reload();
+          } catch (e) {}
+        }, true);
+      </script>
+      <!-- Light or dark before the first paint, by the same rules as next-themes in App.tsx. -->
+      <script>
+        (function () {
+          try {
+            var saved = localStorage.getItem("theme");
+            var dark = saved === "dark" || (saved !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+            document.documentElement.classList.add(dark ? "dark" : "light");
+            document.documentElement.style.colorScheme = dark ? "dark" : "light";
+            if (dark) document.querySelector("meta[name=theme-color]").content = "#0d0e10";
+          } catch (e) {}
+        })();
+      </script>
+      <!-- Reading typeface for long-form content (diary entries, article bodies): Source Serif 4,
+           paired with Source Han Serif's SC/JP cuts (loaded per language in I18nProvider, served by
+           Google Fonts under the "Noto Serif SC/JP" name — same glyphs, dual-published). Text must
+           not wait for it: a list for print doesn't hold up the page, and becomes valid once here. -->
+      <link rel="preconnect" href="https://fonts.googleapis.com" />
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+      <script>
+        (function () {
+          var fonts = document.createElement("link");
+          fonts.rel = "stylesheet";
+          fonts.media = "print";
+          fonts.onload = function () { fonts.media = "all"; };
+          fonts.href = "https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,wght@0,400..700;1,400&display=swap";
+          document.head.appendChild(fonts);
+        })();
+      </script>
+      <style>html, body { height: 100%; margin: 0; } #root { height: 100%; }</style>
+      
+      <script type="module" crossorigin src="/assets/index-CD7vKubG.js"></script>
+      <link rel="stylesheet" crossorigin href="/assets/index-BNFZHbeP.css">
+      <meta name="robots" content="noindex" />
+    <link rel="stylesheet" crossorigin href="/assets/DeadlinesPage-BM0c8-Ex.css">
+    <link rel="modulepreload" fetchpriority="low" crossorigin href="/assets/DeadlinesPage-CuFw_Wh0.js">
+    <link rel="modulepreload" fetchpriority="low" crossorigin href="/assets/dataset-CrL2ZnZ4.js">
+    <link rel="modulepreload" fetchpriority="low" crossorigin href="/assets/external-link-DANOgCAP.js">
+    <link rel="modulepreload" fetchpriority="low" crossorigin href="/assets/card-CWZwz2L9.js">
+    <link rel="modulepreload" fetchpriority="low" crossorigin href="/assets/useDocumentTitle-2rOHDRRS.js">
+    </head>
+
+    <body>
+      <script>
+        (function () {
+          var hash = location.hash || "";
+          if (hash.indexOf("#/") === 0) {
+            history.replaceState(null, "", hash.slice(1));
+            return;
+          }
+          var path = location.pathname;
+          if (path.length > 1 && path.charAt(path.length - 1) === "/") {
+            history.replaceState(null, "", path.slice(0, -1) + location.search + location.hash);
+          }
+        })();
+      </script>
+      <div id="root"><div class="site-container py-12 sm:py-16"><h1 class="text-3xl sm:text-4xl tracking-tight text-foreground">Deadlines</h1><p class="mt-2 text-muted-foreground"></p></div></div>
+      
+    </body>
+  </html>
+  

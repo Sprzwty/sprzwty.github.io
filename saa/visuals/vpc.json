@@ -1,0 +1,2023 @@
+{
+ "vpc-1": [
+  {
+   "type": "flow",
+   "title": [
+    "Two gateways, two different jobs",
+    "两个网关，两种职责"
+   ],
+   "nodes": [
+    {
+     "id": "net",
+     "at": [
+      1,
+      0
+     ],
+     "name": [
+      "Internet",
+      "互联网"
+     ]
+    },
+    {
+     "id": "igw",
+     "at": [
+      1,
+      1
+     ],
+     "name": [
+      "Internet gateway",
+      "互联网网关"
+     ]
+    },
+    {
+     "id": "nat",
+     "at": [
+      0,
+      2
+     ],
+     "name": [
+      "NAT gateway",
+      "NAT 网关"
+     ]
+    },
+    {
+     "id": "web",
+     "at": [
+      2,
+      2
+     ],
+     "name": [
+      "Web server",
+      "Web 服务器"
+     ]
+    },
+    {
+     "id": "app",
+     "at": [
+      1,
+      3
+     ],
+     "name": [
+      "Private server",
+      "私有服务器"
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "name": [
+      "VPC",
+      "VPC"
+     ],
+     "from": [
+      0,
+      2
+     ],
+     "to": [
+      2,
+      3
+     ]
+    },
+    {
+     "name": [
+      "Public subnet",
+      "公有子网"
+     ],
+     "from": [
+      0,
+      2
+     ],
+     "to": [
+      2,
+      2
+     ]
+    },
+    {
+     "name": [
+      "Private subnet",
+      "私有子网"
+     ],
+     "from": [
+      0,
+      3
+     ],
+     "to": [
+      2,
+      3
+     ]
+    }
+   ],
+   "links": [
+    [
+     "app",
+     "nat"
+    ],
+    [
+     "nat",
+     "igw"
+    ],
+    [
+     "igw",
+     "net"
+    ],
+    [
+     "igw",
+     "web"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "Patch download",
+      "下载补丁"
+     ],
+     "steps": [
+      {
+       "on": [
+        "app",
+        "app>nat",
+        "nat"
+       ],
+       "say": [
+        "The private route table sends `0.0.0.0/0` to the NAT gateway. The server itself has only a private address.",
+        "私有路由表把 `0.0.0.0/0` 指向 NAT 网关。服务器自己只有私有地址。"
+       ]
+      },
+      {
+       "on": [
+        "nat",
+        "nat>igw",
+        "igw",
+        "igw>net",
+        "net"
+       ],
+       "say": [
+        "NAT replaces the source address with its own. Then the packet still leaves through the internet gateway, the VPC's only door to the internet.",
+        "NAT 把源地址换成自己的地址。然后数据包仍要从互联网网关出去，它是 VPC 通往互联网的唯一大门。"
+       ]
+      },
+      {
+       "on": [
+        "net",
+        "net>igw",
+        "igw",
+        "igw>nat",
+        "nat"
+       ],
+       "say": [
+        "The reply comes in through the same internet gateway. So the gateway is on the path in both directions.",
+        "回复从同一个互联网网关进来。所以两个方向的路径上都有它。"
+       ]
+      },
+      {
+       "on": [
+        "nat",
+        "nat>app",
+        "app"
+       ],
+       "say": [
+        "NAT remembers who asked and passes the patch on to the private server.",
+        "NAT 记得是谁发起的请求，把补丁交给私有服务器。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Outsiders call in",
+      "外部主动连接"
+     ],
+     "steps": [
+      {
+       "on": [
+        "net",
+        "net>igw",
+        "igw",
+        "igw>web",
+        "web"
+       ],
+       "say": [
+        "A visitor opens the website. The internet gateway is two-way, so a connection may start outside.",
+        "访客打开网站。互联网网关是双向的，所以连接可以从外部发起。"
+       ]
+      },
+      {
+       "on": [
+        "web",
+        "web>igw",
+        "igw",
+        "igw>net",
+        "net"
+       ],
+       "say": [
+        "The page goes back through the same gateway. The web server has a public address, and its subnet routes to the gateway.",
+        "页面经同一个网关返回。Web 服务器有公网地址，它的子网也有指向该网关的路由。"
+       ]
+      },
+      {
+       "on": [
+        "net",
+        "net>igw",
+        "igw",
+        "igw>nat",
+        "nat"
+       ],
+       "bad": true,
+       "say": [
+        "Someone tries to start a connection to the private server. It ends at NAT, which passes only replies to connections started inside. That is what you want: the server stays protected.",
+        "有人想主动连接私有服务器。连接到 NAT 就结束了，因为 NAT 只放行内部所发起连接的回复。这正是你想要的结果：服务器受到保护。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Gateway detached",
+      "分离互联网网关"
+     ],
+     "off": [
+      "igw"
+     ],
+     "steps": [
+      {
+       "on": [
+        "app",
+        "app>nat",
+        "nat"
+       ],
+       "say": [
+        "A colleague detached the internet gateway because \"NAT does the work\". The server still sends its request to NAT.",
+        "同事以为“NAT 就够了”，把互联网网关分离了。服务器仍然把请求发给 NAT。"
+       ]
+      },
+      {
+       "on": [
+        "nat",
+        "nat>igw",
+        "igw"
+       ],
+       "bad": true,
+       "say": [
+        "NAT changes the address but has no door to the internet. The public route table points to a gateway that is gone, so the download fails.",
+        "NAT 替换了地址，却没有通往互联网的门。公有路由表指向的网关已经不在，所以下载失败。"
+       ]
+      },
+      {
+       "on": [
+        "igw",
+        "igw>web",
+        "web"
+       ],
+       "bad": true,
+       "say": [
+        "Visitors lose the website too. **Every internet packet, in or out, passes the internet gateway at the VPC's edge.**",
+        "访客也打不开网站了。**每个进出互联网的数据包都要经过 VPC 边缘的互联网网关。**"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "decide",
+   "title": [
+    "Which internet route does it need?",
+    "它需要哪种互联网路由？"
+   ],
+   "start": "q1",
+   "nodes": {
+    "q1": {
+     "ask": [
+      "Must people on the internet be able to start a connection to this resource?",
+      "互联网上的人需要能主动连接这个资源吗？"
+     ],
+     "options": [
+      [
+       [
+        "Yes",
+        "需要"
+       ],
+       "pub"
+      ],
+      [
+       [
+        "No",
+        "不需要"
+       ],
+       "q2"
+      ]
+     ]
+    },
+    "q2": {
+     "ask": [
+      "Must it start connections to the internet itself, for example for patches?",
+      "它自己需要主动连接互联网吗（例如下载补丁）？"
+     ],
+     "options": [
+      [
+       [
+        "Yes",
+        "需要"
+       ],
+       "q3"
+      ],
+      [
+       [
+        "No",
+        "不需要"
+       ],
+       "none"
+      ]
+     ]
+    },
+    "q3": {
+     "ask": [
+      "Must this keep working when one AZ fails?",
+      "一个可用区故障时也必须能用吗？"
+     ],
+     "options": [
+      [
+       [
+        "No, a test system",
+        "不必，是测试系统"
+       ],
+       "one"
+      ],
+      [
+       [
+        "Yes",
+        "必须"
+       ],
+       "q4"
+      ]
+     ]
+    },
+    "q4": {
+     "ask": [
+      "Does the question mention the newer regional NAT gateway?",
+      "题目提到较新的区域级 NAT 网关了吗？"
+     ],
+     "options": [
+      [
+       [
+        "Yes",
+        "提到了"
+       ],
+       "reg"
+      ],
+      [
+       [
+        "No",
+        "没有"
+       ],
+       "each"
+      ]
+     ]
+    },
+    "pub": {
+     "result": [
+      "Public subnet with a route to the internet gateway",
+      "公有子网，路由指向互联网网关"
+     ],
+     "why": [
+      "The internet gateway is two-way. The resource also needs a public address and an open security group rule.",
+      "互联网网关是双向的。资源还需要公网地址和放行的安全组规则。"
+     ]
+    },
+    "none": {
+     "result": [
+      "Private subnet without an internet route",
+      "没有互联网路由的私有子网"
+     ],
+     "why": [
+      "The `local` route already connects all subnets of the VPC. That is the usual place for a database.",
+      "`local` 路由已经连通 VPC 的所有子网。数据库通常就放在这里。"
+     ]
+    },
+    "one": {
+     "result": [
+      "One zonal NAT gateway",
+      "一个可用区级 NAT 网关"
+     ],
+     "why": [
+      "It is cheaper, but every subnet that routes to it loses internet access with its AZ.",
+      "更便宜，但它所在的可用区故障时，所有指向它的子网都会断网。"
+     ]
+    },
+    "reg": {
+     "result": [
+      "One regional NAT gateway",
+      "一个区域级 NAT 网关"
+     ],
+     "why": [
+      "It spreads over the AZs by itself, and it still sends traffic through the internet gateway.",
+      "它会自动分布到各可用区，流量仍然经过互联网网关。"
+     ]
+    },
+    "each": {
+     "result": [
+      "A zonal NAT gateway and a route table in each AZ",
+      "每个可用区一个 NAT 网关和一个路由表"
+     ],
+     "why": [
+      "You need both. If all subnets route to one NAT gateway, the others don't help.",
+      "两者缺一不可。如果所有子网都指向同一个 NAT 网关，其他的就没有用。"
+     ]
+    }
+   }
+  }
+ ],
+ "vpc-2": [
+  {
+   "type": "flow",
+   "title": [
+    "Follow a request and its reply",
+    "跟踪一个请求和它的回复"
+   ],
+   "nodes": [
+    {
+     "id": "vis",
+     "at": [
+      0,
+      0
+     ],
+     "name": [
+      "Visitor",
+      "访客"
+     ]
+    },
+    {
+     "id": "igw",
+     "at": [
+      1,
+      0
+     ],
+     "name": [
+      "Internet gateway",
+      "互联网网关"
+     ]
+    },
+    {
+     "id": "site",
+     "at": [
+      2,
+      0
+     ],
+     "name": [
+      "Patch site",
+      "补丁网站"
+     ]
+    },
+    {
+     "id": "nin",
+     "at": [
+      0,
+      1
+     ],
+     "name": [
+      "NACL inbound rules",
+      "NACL 入站规则"
+     ]
+    },
+    {
+     "id": "nout",
+     "at": [
+      2,
+      1
+     ],
+     "name": [
+      "NACL outbound rules",
+      "NACL 出站规则"
+     ]
+    },
+    {
+     "id": "sg",
+     "at": [
+      1,
+      2
+     ],
+     "name": [
+      "Security group",
+      "安全组"
+     ]
+    },
+    {
+     "id": "web",
+     "at": [
+      1,
+      3
+     ],
+     "name": [
+      "Web server",
+      "Web 服务器"
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "name": [
+      "VPC",
+      "VPC"
+     ],
+     "from": [
+      0,
+      1
+     ],
+     "to": [
+      2,
+      3
+     ]
+    },
+    {
+     "name": [
+      "Public subnet",
+      "公有子网"
+     ],
+     "from": [
+      0,
+      2
+     ],
+     "to": [
+      2,
+      3
+     ]
+    }
+   ],
+   "links": [
+    [
+     "vis",
+     "igw"
+    ],
+    [
+     "igw",
+     "site"
+    ],
+    [
+     "igw",
+     "nin"
+    ],
+    [
+     "nin",
+     "sg"
+    ],
+    [
+     "sg",
+     "web"
+    ],
+    [
+     "sg",
+     "nout"
+    ],
+    [
+     "nout",
+     "igw"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "The page loads",
+      "页面能打开"
+     ],
+     "steps": [
+      {
+       "on": [
+        "vis",
+        "vis>igw",
+        "igw"
+       ],
+       "say": [
+        "The visitor's computer opens a random port, say 51000, and calls your server on port 443.",
+        "访客的电脑打开一个随机端口，例如 51000，然后连接你服务器的 443 端口。"
+       ]
+      },
+      {
+       "on": [
+        "igw",
+        "igw>nin",
+        "nin",
+        "nin>sg",
+        "sg",
+        "sg>web",
+        "web"
+       ],
+       "say": [
+        "The NACL allows inbound 443 at the subnet's border. The security group allows inbound 443 at the server.",
+        "NACL 在子网边界放行入站 443，安全组在服务器处放行入站 443。"
+       ]
+      },
+      {
+       "on": [
+        "web",
+        "web>sg",
+        "sg"
+       ],
+       "say": [
+        "The security group is **stateful**. It remembers the visitor's connection, so the reply passes without any outbound rule.",
+        "安全组是**有状态**的。它记得访客的连接，所以回复不需要任何出站规则就能通过。"
+       ]
+      },
+      {
+       "on": [
+        "sg",
+        "sg>nout",
+        "nout"
+       ],
+       "say": [
+        "The NACL remembers nothing. The reply goes **to port 51000**, so it needs an outbound rule for ports 1024–65535.",
+        "NACL 什么都不记得。回复是**发往 51000 端口**的，所以需要放行 1024–65535 的出站规则。"
+       ]
+      },
+      {
+       "on": [
+        "nout",
+        "nout>igw",
+        "igw",
+        "igw>vis",
+        "vis"
+       ],
+       "say": [
+        "The reply leaves through the same internet gateway, and the page appears.",
+        "回复从同一个互联网网关出去，页面显示出来。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Reply dropped",
+      "回复被丢弃"
+     ],
+     "off": [
+      "nout"
+     ],
+     "steps": [
+      {
+       "on": [
+        "vis",
+        "vis>igw",
+        "igw",
+        "igw>nin",
+        "nin",
+        "nin>sg",
+        "sg",
+        "sg>web",
+        "web"
+       ],
+       "say": [
+        "Someone added a custom NACL that allows 443 in and 443 out. The request arrives without trouble.",
+        "有人添加了自定义 NACL，入站和出站都只放行 443。请求顺利到达。"
+       ]
+      },
+      {
+       "on": [
+        "web",
+        "web>sg",
+        "sg"
+       ],
+       "say": [
+        "The server answers, and the security group lets the reply pass. So far everything looks correct.",
+        "服务器作出回答，安全组放行回复。到这里一切看起来都正常。"
+       ]
+      },
+      {
+       "on": [
+        "sg",
+        "sg>nout",
+        "nout"
+       ],
+       "bad": true,
+       "say": [
+        "The reply is addressed to port 51000, not to 443. No outbound rule matches, so the NACL drops it and the browser hangs.",
+        "回复发往 51000 端口，不是 443。没有匹配的出站规则，NACL 把它丢弃，浏览器一直等待。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Server fetches a patch",
+      "服务器下载补丁"
+     ],
+     "off": [
+      "nin"
+     ],
+     "steps": [
+      {
+       "on": [
+        "web",
+        "web>sg",
+        "sg"
+       ],
+       "say": [
+        "Now **your server** starts the connection. This is not a reply, so the security group needs an outbound rule for 443.",
+        "现在由**你的服务器**发起连接。这不是回复，所以安全组需要一条 443 的出站规则。"
+       ]
+      },
+      {
+       "on": [
+        "sg",
+        "sg>nout",
+        "nout",
+        "nout>igw",
+        "igw",
+        "igw>site",
+        "site"
+       ],
+       "say": [
+        "The NACL allows outbound 443, and the request reaches the patch site.",
+        "NACL 放行出站 443，请求到达补丁网站。"
+       ]
+      },
+      {
+       "on": [
+        "site",
+        "site>igw",
+        "igw",
+        "igw>nin",
+        "nin"
+       ],
+       "bad": true,
+       "say": [
+        "This time the reply comes **in**, to your server's ephemeral port. The NACL allows only 443 inbound, so it drops the patch.",
+        "这一次回复是**进来**的，发往你服务器的临时端口。NACL 入站只放行 443，所以补丁被丢弃。"
+       ]
+      },
+      {
+       "on": [
+        "web",
+        "nin"
+       ],
+       "say": [
+        "Ask who starts the connection. The rule for 1024–65535 always belongs in the opposite direction, here inbound.",
+        "先问是谁发起连接。放行 1024–65535 的规则总在相反方向，这里就是入站。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "match",
+   "title": [
+    "Which rule solves it?",
+    "哪条规则能解决？"
+   ],
+   "pairs": [
+    [
+     [
+      "One address keeps attacking the whole subnet",
+      "某个地址不断攻击整个子网"
+     ],
+     [
+      "NACL deny with a low number",
+      "编号较小的 NACL 拒绝规则"
+     ]
+    ],
+    [
+     [
+      "Only the app servers may use the cache, and their addresses change",
+      "只有应用服务器能用缓存，而它们的地址会变"
+     ],
+     [
+      "Security group named as the source",
+      "以安全组作为来源"
+     ]
+    ],
+    [
+     [
+      "Custom NACL: visitors call your server on 443",
+      "自定义 NACL：访客连接你服务器的 443"
+     ],
+     [
+      "NACL outbound 1024–65535",
+      "NACL 出站 1024–65535"
+     ]
+    ],
+    [
+     [
+      "Custom NACL: your server calls a payment site on 443",
+      "自定义 NACL：你的服务器连接支付网站的 443"
+     ],
+     [
+      "NACL inbound 1024–65535",
+      "NACL 入站 1024–65535"
+     ]
+    ],
+    [
+     [
+      "Default NACL: replies work, but the server can't start any connection",
+      "默认 NACL：回复正常，但服务器无法主动发起连接"
+     ],
+     [
+      "Security group outbound rule",
+      "安全组出站规则"
+     ]
+    ]
+   ]
+  }
+ ],
+ "vpc-3": [
+  {
+   "type": "flow",
+   "title": [
+    "Two private doors to S3",
+    "通往 S3 的两扇专用门"
+   ],
+   "nodes": [
+    {
+     "id": "s3",
+     "at": [
+      1,
+      0
+     ],
+     "name": [
+      "Amazon S3",
+      "Amazon S3"
+     ]
+    },
+    {
+     "id": "gw",
+     "at": [
+      0,
+      1
+     ],
+     "name": [
+      "Gateway endpoint",
+      "网关终端节点"
+     ]
+    },
+    {
+     "id": "app",
+     "at": [
+      0,
+      2
+     ],
+     "name": [
+      "App server",
+      "应用服务器"
+     ]
+    },
+    {
+     "id": "eni",
+     "at": [
+      2,
+      2
+     ],
+     "name": [
+      "Interface endpoint",
+      "接口终端节点"
+     ]
+    },
+    {
+     "id": "off",
+     "at": [
+      2,
+      3
+     ],
+     "name": [
+      "Office server",
+      "办公室服务器"
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "name": [
+      "VPC",
+      "VPC"
+     ],
+     "from": [
+      0,
+      1
+     ],
+     "to": [
+      2,
+      2
+     ]
+    },
+    {
+     "name": [
+      "Subnet",
+      "子网"
+     ],
+     "from": [
+      0,
+      2
+     ],
+     "to": [
+      2,
+      2
+     ]
+    }
+   ],
+   "links": [
+    [
+     "app",
+     "gw"
+    ],
+    [
+     "gw",
+     "s3"
+    ],
+    [
+     "eni",
+     "s3"
+    ],
+    [
+     "off",
+     "eni",
+     [
+      "VPN",
+      "VPN"
+     ]
+    ],
+    [
+     "off",
+     "gw"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "Server inside the VPC",
+      "VPC 内的服务器"
+     ],
+     "off": [
+      "off>gw"
+     ],
+     "steps": [
+      {
+       "on": [
+        "app"
+       ],
+       "say": [
+        "S3 is outside your VPC. Without an endpoint, this traffic would need NAT and the internet gateway, and NAT charges for every GB.",
+        "S3 在你的 VPC 之外。没有终端节点时，这些流量要经过 NAT 和互联网网关，而 NAT 按每 GB 收费。"
+       ]
+      },
+      {
+       "on": [
+        "app",
+        "app>gw",
+        "gw"
+       ],
+       "say": [
+        "The gateway endpoint is an entry in the subnet's route table: \"S3 addresses go this way\". The server needs no change.",
+        "网关终端节点是子网路由表中的一条记录：“去 S3 的地址走这边”。服务器不需要改动。"
+       ]
+      },
+      {
+       "on": [
+        "gw",
+        "gw>s3",
+        "s3"
+       ],
+       "say": [
+        "The request reaches S3 on a private path. No NAT, no internet gateway and no charge for the endpoint.",
+        "请求通过专用路径到达 S3。不经过 NAT，不经过互联网网关，终端节点也不收费。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Office, gateway endpoint",
+      "办公室走网关终端节点"
+     ],
+     "off": [
+      "eni"
+     ],
+     "steps": [
+      {
+       "on": [
+        "off"
+       ],
+       "say": [
+        "An office server also wants private access to S3. The office is connected to the VPC by VPN.",
+        "办公室的一台服务器也想私密访问 S3。办公室通过 VPN 连接到 VPC。"
+       ]
+      },
+      {
+       "on": [
+        "off",
+        "off>gw",
+        "gw"
+       ],
+       "bad": true,
+       "say": [
+        "The gateway endpoint has no address to connect to. It works only for traffic that starts in subnets whose route table contains it.",
+        "网关终端节点没有可以连接的地址。它只对从子网发起的流量有效，而且该子网的路由表要包含它。"
+       ]
+      },
+      {
+       "on": [
+        "gw",
+        "app"
+       ],
+       "say": [
+        "So the free endpoint still serves the servers in this VPC, but never an office, a peered VPC or a Transit Gateway.",
+        "所以这个免费终端节点继续服务本 VPC 的服务器，但不能服务办公室、对等 VPC 或 Transit Gateway。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Office, interface endpoint",
+      "办公室走接口终端节点"
+     ],
+     "off": [
+      "off>gw"
+     ],
+     "steps": [
+      {
+       "on": [
+        "eni"
+       ],
+       "say": [
+        "An interface endpoint is a network interface with a private IP in your subnet. That is something the office can reach.",
+        "接口终端节点是你子网中带私有 IP 的网络接口。办公室可以连接到它。"
+       ]
+      },
+      {
+       "on": [
+        "off",
+        "off>eni",
+        "eni"
+       ],
+       "say": [
+        "The office server connects to that IP over the VPN. The endpoint's security group must allow inbound 443 from the office.",
+        "办公室服务器通过 VPN 连接这个 IP。终端节点的安全组必须放行来自办公室的入站 443。"
+       ]
+      },
+      {
+       "on": [
+        "eni",
+        "eni>s3",
+        "s3"
+       ],
+       "say": [
+        "PrivateLink carries the request to S3. This endpoint costs money per hour in each AZ, plus a charge per GB.",
+        "PrivateLink 把请求送到 S3。这种终端节点在每个可用区按小时收费，另外按 GB 收费。"
+       ]
+      },
+      {
+       "on": [
+        "eni",
+        "app"
+       ],
+       "say": [
+        "Keep both if you need both: the free gateway endpoint for servers in the VPC, the interface endpoint for the office.",
+        "两种需求都有时就两个都保留：VPC 内的服务器用免费的网关终端节点，办公室用接口终端节点。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "decide",
+   "title": [
+    "Which path to the service?",
+    "走哪条路访问服务？"
+   ],
+   "start": "q1",
+   "nodes": {
+    "q1": {
+     "ask": [
+      "What must be reached?",
+      "要访问什么？"
+     ],
+     "options": [
+      [
+       [
+        "S3 or DynamoDB",
+        "S3 或 DynamoDB"
+       ],
+       "q2"
+      ],
+      [
+       [
+        "Another AWS service, such as Secrets Manager",
+        "其他 AWS 服务，例如 Secrets Manager"
+       ],
+       "int"
+      ],
+      [
+       [
+        "My own app, used by customers in their VPCs",
+        "我自己的应用，供客户从他们的 VPC 使用"
+       ],
+       "own"
+      ],
+      [
+       [
+        "Any website on the internet",
+        "互联网上的任意网站"
+       ],
+       "nat"
+      ]
+     ]
+    },
+    "q2": {
+     "ask": [
+      "Where does the traffic start?",
+      "流量从哪里发起？"
+     ],
+     "options": [
+      [
+       [
+        "Only in this VPC",
+        "只在这个 VPC 内"
+       ],
+       "gate"
+      ],
+      [
+       [
+        "Also in the office or in another VPC",
+        "还有办公室或其他 VPC"
+       ],
+       "ints3"
+      ]
+     ]
+    },
+    "gate": {
+     "result": [
+      "Gateway endpoint",
+      "网关终端节点"
+     ],
+     "why": [
+      "It is free and only needs an entry in the route tables.",
+      "它免费，只需要路由表中的一条记录。"
+     ]
+    },
+    "ints3": {
+     "result": [
+      "Interface endpoint for that service",
+      "该服务的接口终端节点"
+     ],
+     "why": [
+      "It has a private IP, so networks that are connected to the VPC can reach it.",
+      "它有私有 IP，所以与 VPC 相连的网络能访问它。"
+     ]
+    },
+    "int": {
+     "result": [
+      "Interface endpoint",
+      "接口终端节点"
+     ],
+     "why": [
+      "Gateway endpoints exist only for S3 and DynamoDB. Allow inbound 443 in the endpoint's security group.",
+      "网关终端节点只支持 S3 和 DynamoDB。记得在终端节点的安全组中放行入站 443。"
+     ]
+    },
+    "own": {
+     "result": [
+      "Endpoint service behind an NLB (PrivateLink)",
+      "NLB 后面的终端节点服务（PrivateLink）"
+     ],
+     "why": [
+      "Customers reach this one service only, and their address ranges may overlap with yours.",
+      "客户只能访问这一项服务，而且双方地址范围可以重叠。"
+     ]
+    },
+    "nat": {
+     "result": [
+      "NAT gateway",
+      "NAT 网关"
+     ],
+     "why": [
+      "An endpoint covers one service. General internet traffic still needs NAT and the internet gateway.",
+      "终端节点只覆盖一项服务。普通互联网流量仍然需要 NAT 和互联网网关。"
+     ]
+    }
+   }
+  }
+ ],
+ "vpc-4": [
+  {
+   "type": "flow",
+   "title": [
+    "From VPC A to VPC C",
+    "从 VPC A 到 VPC C"
+   ],
+   "nodes": [
+    {
+     "id": "b",
+     "at": [
+      1,
+      0
+     ],
+     "name": [
+      "VPC B shared tools",
+      "VPC B 共享工具"
+     ]
+    },
+    {
+     "id": "a",
+     "at": [
+      0,
+      1
+     ],
+     "name": [
+      "VPC A app server",
+      "VPC A 应用"
+     ]
+    },
+    {
+     "id": "c",
+     "at": [
+      2,
+      1
+     ],
+     "name": [
+      "VPC C database",
+      "VPC C 数据库"
+     ]
+    },
+    {
+     "id": "tgw",
+     "at": [
+      1,
+      2
+     ],
+     "name": [
+      "Transit Gateway",
+      "Transit Gateway"
+     ]
+    }
+   ],
+   "groups": [],
+   "links": [
+    [
+     "a",
+     "b",
+     [
+      "peering",
+      "对等"
+     ]
+    ],
+    [
+     "b",
+     "c",
+     [
+      "peering",
+      "对等"
+     ]
+    ],
+    [
+     "a",
+     "tgw"
+    ],
+    [
+     "tgw",
+     "c"
+    ],
+    [
+     "tgw",
+     "b"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "Peering in a chain",
+      "对等连接串联"
+     ],
+     "off": [
+      "tgw"
+     ],
+     "steps": [
+      {
+       "on": [
+        "a",
+        "a>b",
+        "b"
+       ],
+       "say": [
+        "A and B are peered. With routes on both sides and open security groups, A reaches the tools in B directly.",
+        "A 与 B 建立了对等连接。双方都有路由、安全组也放行时，A 能直接访问 B 中的工具。"
+       ]
+      },
+      {
+       "on": [
+        "b",
+        "b>c",
+        "c"
+       ],
+       "say": [
+        "B and C are peered as well, so B reaches the database in C.",
+        "B 与 C 也建立了对等连接，所以 B 能访问 C 中的数据库。"
+       ]
+      },
+      {
+       "on": [
+        "a",
+        "a>b",
+        "b",
+        "b>c"
+       ],
+       "bad": true,
+       "say": [
+        "A colleague adds a route in A that sends C's range to B. B doesn't forward traffic between its peers, so it is dropped.",
+        "同事在 A 中添加路由，把 C 的地址范围指向 B。B 不会在对等方之间转发流量，所以被丢弃。"
+       ]
+      },
+      {
+       "on": [
+        "a",
+        "c"
+       ],
+       "say": [
+        "**Peering is never transitive.** A needs its own peering with C, or all three need a hub.",
+        "**对等连接永远不可传递。**A 需要与 C 直接对等，或者三者都接入一个中心。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Transit Gateway as hub",
+      "以 Transit Gateway 为中心"
+     ],
+     "off": [
+      "a>b",
+      "b>c"
+     ],
+     "steps": [
+      {
+       "on": [
+        "a",
+        "a>tgw",
+        "tgw"
+       ],
+       "say": [
+        "Each VPC attaches once to the hub. A's route table sends C's address range to the Transit Gateway.",
+        "每个 VPC 只需与中心连接一次。A 的路由表把 C 的地址范围指向 Transit Gateway。"
+       ]
+      },
+      {
+       "on": [
+        "tgw",
+        "tgw>c",
+        "c"
+       ],
+       "say": [
+        "Forwarding is the hub's job. Its route table knows where C is and passes the packet on.",
+        "转发就是中心的工作。它的路由表知道 C 在哪里，并把数据包传过去。"
+       ]
+      },
+      {
+       "on": [
+        "c",
+        "c>tgw",
+        "tgw",
+        "tgw>a",
+        "a"
+       ],
+       "say": [
+        "C's route table also needs a route back to A through the hub. Without it, the reply gets lost.",
+        "C 的路由表也需要一条经中心返回 A 的路由。没有它，回复就会丢失。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Keep A and C apart",
+      "隔离 A 与 C"
+     ],
+     "off": [
+      "a>b",
+      "b>c"
+     ],
+     "steps": [
+      {
+       "on": [
+        "a",
+        "a>tgw",
+        "tgw",
+        "tgw>b",
+        "b"
+       ],
+       "say": [
+        "A is development and C is production. Each uses its own Transit Gateway route table, and both know the way to the shared tools.",
+        "A 是开发环境，C 是生产环境。两者各用一个 Transit Gateway 路由表，都有到共享工具的路由。"
+       ]
+      },
+      {
+       "on": [
+        "c",
+        "c>tgw",
+        "tgw",
+        "tgw>b",
+        "b"
+       ],
+       "say": [
+        "Production reaches the same tools. The table used by B has routes back to both, so B can answer both.",
+        "生产环境也能访问同样的工具。B 使用的路由表有返回两者的路由，所以 B 能回应双方。"
+       ]
+      },
+      {
+       "on": [
+        "a",
+        "a>tgw",
+        "tgw"
+       ],
+       "bad": true,
+       "say": [
+        "Development calls production. A's table has no route to C, so the hub drops the packet. Here this is the goal.",
+        "开发环境想连接生产环境。A 的路由表里没有到 C 的路由，所以中心丢弃数据包。这正是设计目的。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "match",
+   "title": [
+    "How should these be connected?",
+    "这些该怎样连接？"
+   ],
+   "pairs": [
+    [
+     [
+      "Two VPCs exchange terabytes every day at the lowest cost",
+      "两个 VPC 每天交换数 TB 数据，成本要最低"
+     ],
+     [
+      "VPC peering",
+      "VPC 对等连接"
+     ]
+    ],
+    [
+     [
+      "35 VPCs and two offices must all reach each other",
+      "35 个 VPC 和两个办公室都要互通"
+     ],
+     [
+      "Transit Gateway",
+      "Transit Gateway"
+     ]
+    ],
+    [
+     [
+      "App teams start servers but may never touch a route",
+      "应用团队可以启动服务器，但不能改路由"
+     ],
+     [
+      "Subnets shared with AWS RAM",
+      "用 AWS RAM 共享子网"
+     ]
+    ],
+    [
+     [
+      "Customers with overlapping addresses use one of your services",
+      "地址重叠的客户使用你的一项服务"
+     ],
+     [
+      "AWS PrivateLink",
+      "AWS PrivateLink"
+     ]
+    ],
+    [
+     [
+      "On one hub, test systems must not see production",
+      "同一个中心上，测试环境不能访问生产环境"
+     ],
+     [
+      "Separate hub route tables",
+      "中心使用不同的路由表"
+     ]
+    ],
+    [
+     [
+      "A hub in Tokyo must reach a hub in Ireland",
+      "东京的中心要连通爱尔兰的中心"
+     ],
+     [
+      "Peering of two Transit Gateways",
+      "两个 Transit Gateway 对等"
+     ]
+    ]
+   ]
+  }
+ ],
+ "vpc-5": [
+  {
+   "type": "flow",
+   "title": [
+    "Three tiers and a way in for admins",
+    "三层架构与管理员入口"
+   ],
+   "nodes": [
+    {
+     "id": "ssm",
+     "at": [
+      0,
+      0
+     ],
+     "name": [
+      "Systems Manager",
+      "Systems Manager"
+     ]
+    },
+    {
+     "id": "net",
+     "at": [
+      1,
+      0
+     ],
+     "name": [
+      "Visitors",
+      "访客"
+     ]
+    },
+    {
+     "id": "adm",
+     "at": [
+      0,
+      1
+     ],
+     "name": [
+      "Admin",
+      "管理员"
+     ]
+    },
+    {
+     "id": "igw",
+     "at": [
+      1,
+      1
+     ],
+     "name": [
+      "Internet gateway",
+      "互联网网关"
+     ]
+    },
+    {
+     "id": "nat",
+     "at": [
+      0,
+      2
+     ],
+     "name": [
+      "NAT gateway",
+      "NAT 网关"
+     ]
+    },
+    {
+     "id": "alb",
+     "at": [
+      2,
+      2
+     ],
+     "name": [
+      "Load balancer",
+      "负载均衡器"
+     ]
+    },
+    {
+     "id": "app",
+     "at": [
+      1,
+      3
+     ],
+     "name": [
+      "App servers",
+      "应用服务器"
+     ]
+    },
+    {
+     "id": "db",
+     "at": [
+      1,
+      4
+     ],
+     "name": [
+      "Database",
+      "数据库"
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "name": [
+      "VPC",
+      "VPC"
+     ],
+     "from": [
+      0,
+      2
+     ],
+     "to": [
+      2,
+      4
+     ]
+    },
+    {
+     "name": [
+      "Public subnets",
+      "公有子网"
+     ],
+     "from": [
+      0,
+      2
+     ],
+     "to": [
+      2,
+      2
+     ]
+    },
+    {
+     "name": [
+      "Private app subnets",
+      "私有应用子网"
+     ],
+     "from": [
+      0,
+      3
+     ],
+     "to": [
+      2,
+      3
+     ]
+    },
+    {
+     "name": [
+      "Private data subnets",
+      "私有数据库子网"
+     ],
+     "from": [
+      0,
+      4
+     ],
+     "to": [
+      2,
+      4
+     ]
+    }
+   ],
+   "links": [
+    [
+     "net",
+     "igw"
+    ],
+    [
+     "igw",
+     "alb"
+    ],
+    [
+     "alb",
+     "app"
+    ],
+    [
+     "app",
+     "db"
+    ],
+    [
+     "app",
+     "nat"
+    ],
+    [
+     "nat",
+     "igw"
+    ],
+    [
+     "igw",
+     "ssm"
+    ],
+    [
+     "adm",
+     "ssm"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "A visitor's request",
+      "访客的请求"
+     ],
+     "steps": [
+      {
+       "on": [
+        "net",
+        "net>igw",
+        "igw",
+        "igw>alb",
+        "alb"
+       ],
+       "say": [
+        "Visitors connect to the load balancer. It is the only tier they touch, so only it needs a public subnet, together with the NAT gateway.",
+        "访客连接的是负载均衡器。他们只接触这一层，所以只有它（以及 NAT 网关）需要公有子网。"
+       ]
+      },
+      {
+       "on": [
+        "alb",
+        "alb>app",
+        "app"
+       ],
+       "say": [
+        "The load balancer calls the app servers on their private addresses. Every route table has a `local` route for this.",
+        "负载均衡器用私有地址连接应用服务器。每个路由表都有用于此的 `local` 路由。"
+       ]
+      },
+      {
+       "on": [
+        "app",
+        "app>db",
+        "db"
+       ],
+       "say": [
+        "The app asks the database. Its subnets have no internet route at all, so nobody outside can reach it, and it can't call out.",
+        "应用查询数据库。它的子网完全没有互联网路由，所以外部无法访问它，它也不能向外连接。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Admin, no open port",
+      "管理员不开端口"
+     ],
+     "steps": [
+      {
+       "on": [
+        "app",
+        "app>nat",
+        "nat",
+        "nat>igw",
+        "igw",
+        "igw>ssm",
+        "ssm"
+       ],
+       "say": [
+        "The Systems Manager agent on the server opens an **outbound** connection. Its role allows this, so inbound port 22 can stay closed.",
+        "服务器上的 Systems Manager agent 主动建立**出站**连接。它的角色允许这样做，所以入站 22 端口可以保持关闭。"
+       ]
+      },
+      {
+       "on": [
+        "adm",
+        "adm>ssm",
+        "ssm"
+       ],
+       "say": [
+        "The admin starts a Session Manager session. IAM decides who may do this, not an SSH key.",
+        "管理员启动 Session Manager 会话。由 IAM 决定谁可以这样做，而不是 SSH 密钥。"
+       ]
+      },
+      {
+       "on": [
+        "ssm",
+        "ssm>igw",
+        "igw",
+        "igw>nat",
+        "nat",
+        "nat>app",
+        "app"
+       ],
+       "say": [
+        "Commands travel back over the connection that the agent opened. The session can be recorded in CloudWatch Logs or S3.",
+        "命令沿着 agent 建立的连接传回服务器。会话可以记录到 CloudWatch Logs 或 S3。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "No NAT gateway",
+      "没有 NAT 网关"
+     ],
+     "off": [
+      "nat"
+     ],
+     "steps": [
+      {
+       "on": [
+        "net",
+        "net>igw",
+        "igw",
+        "igw>alb",
+        "alb",
+        "alb>app",
+        "app"
+       ],
+       "say": [
+        "To save money, someone removed the NAT gateway. The website still works, because visitors never used NAT.",
+        "为了省钱，有人移除了 NAT 网关。网站仍然正常，因为访客从来不经过 NAT。"
+       ]
+      },
+      {
+       "on": [
+        "app",
+        "app>nat",
+        "nat"
+       ],
+       "bad": true,
+       "say": [
+        "The app servers can't start connections to the internet any more. Patches fail, and the agent can't reach Systems Manager.",
+        "应用服务器无法再主动连接互联网。补丁下载失败，agent 也连不上 Systems Manager。"
+       ]
+      },
+      {
+       "on": [
+        "app",
+        "ssm"
+       ],
+       "say": [
+        "For Session Manager alone, the interface endpoints `ssm` and `ssmmessages` replace NAT. Patches from the internet still need NAT.",
+        "如果只是为了 Session Manager，可以用接口终端节点 `ssm` 和 `ssmmessages` 代替 NAT。从互联网下载补丁仍然需要 NAT。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "decide",
+   "title": [
+    "Where to put it, how to check it",
+    "放在哪里，如何排查"
+   ],
+   "start": "q1",
+   "nodes": {
+    "q1": {
+     "ask": [
+      "What does the scenario ask?",
+      "题目问的是什么？"
+     ],
+     "options": [
+      [
+       [
+        "In which subnet a resource belongs",
+        "资源应放在哪个子网"
+       ],
+       "q2"
+      ],
+      [
+       [
+        "How admins reach a private server",
+        "管理员如何访问私有服务器"
+       ],
+       "ssm"
+      ],
+      [
+       [
+        "Why a connection fails, with flow logs at hand",
+        "有流日志，问连接为什么失败"
+       ],
+       "q4"
+      ]
+     ]
+    },
+    "q2": {
+     "ask": [
+      "Do visitors on the internet connect to it directly?",
+      "互联网访客会直接连接它吗？"
+     ],
+     "options": [
+      [
+       [
+        "Yes",
+        "会"
+       ],
+       "pub"
+      ],
+      [
+       [
+        "No",
+        "不会"
+       ],
+       "q3"
+      ]
+     ]
+    },
+    "q3": {
+     "ask": [
+      "Does it have to start connections to the internet?",
+      "它需要主动连接互联网吗？"
+     ],
+     "options": [
+      [
+       [
+        "Yes, over IPv4",
+        "需要，用 IPv4"
+       ],
+       "nat"
+      ],
+      [
+       [
+        "Yes, over IPv6",
+        "需要，用 IPv6"
+       ],
+       "eigw"
+      ],
+      [
+       [
+        "No",
+        "不需要"
+       ],
+       "iso"
+      ]
+     ]
+    },
+    "q4": {
+     "ask": [
+      "What do the flow logs show?",
+      "流日志显示什么？"
+     ],
+     "options": [
+      [
+       [
+        "Request REJECT",
+        "请求 REJECT"
+       ],
+       "both"
+      ],
+      [
+       [
+        "Request ACCEPT, reply REJECT",
+        "请求 ACCEPT，回复 REJECT"
+       ],
+       "nacl"
+      ]
+     ]
+    },
+    "pub": {
+     "result": [
+      "Public subnet",
+      "公有子网"
+     ],
+     "why": [
+      "Typical for an internet-facing load balancer. The servers behind it stay private.",
+      "典型例子是面向互联网的负载均衡器，后面的服务器保持私有。"
+     ]
+    },
+    "nat": {
+     "result": [
+      "Private subnet with a route to a NAT gateway",
+      "路由到 NAT 网关的私有子网"
+     ],
+     "why": [
+      "The server can fetch patches, and nobody outside can connect to it.",
+      "服务器能下载补丁，而外部无法连接它。"
+     ]
+    },
+    "eigw": {
+     "result": [
+      "Egress-only internet gateway",
+      "仅出口互联网网关"
+     ],
+     "why": [
+      "IPv6 addresses from Amazon are public, so this gateway keeps the traffic outbound only.",
+      "Amazon 分配的 IPv6 地址是公网地址，这个网关让流量只能出站。"
+     ]
+    },
+    "iso": {
+     "result": [
+      "Private subnet without an internet route",
+      "没有互联网路由的私有子网"
+     ],
+     "why": [
+      "The usual place for a database. The app tier reaches it through the `local` route.",
+      "数据库通常放在这里，应用层通过 `local` 路由访问它。"
+     ]
+    },
+    "ssm": {
+     "result": [
+      "Session Manager",
+      "Session Manager"
+     ],
+     "why": [
+      "No open inbound port and no SSH key. Access is controlled by IAM and can be recorded.",
+      "不开放入站端口，也没有 SSH 密钥。访问由 IAM 控制，并且可以记录。"
+     ]
+    },
+    "both": {
+     "result": [
+      "Check the security group and the NACL",
+      "检查安全组和 NACL"
+     ],
+     "why": [
+      "Either of them can block the request on its way in.",
+      "两者都可能在请求进入时把它拦下。"
+     ]
+    },
+    "nacl": {
+     "result": [
+      "Check the NACL's rules for replies",
+      "检查 NACL 的回复规则"
+     ],
+     "why": [
+      "A security group lets replies pass by itself, so only the stateless NACL can block this one.",
+      "安全组会自动放行回复，所以只有无状态的 NACL 会拦下它。"
+     ]
+    }
+   }
+  }
+ ]
+}
