@@ -121,8 +121,8 @@ export const posts: Post[] = [
     "readTimeMin": 23,
     "featured": false,
     "languages": [
-      "zh",
       "en",
+      "zh",
     ],
     "updatedAt": "2026-12-24",
   },
