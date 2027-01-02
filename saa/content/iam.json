@@ -1,0 +1,2516 @@
+{
+ "lessons": [
+  {
+   "id": "iam-1",
+   "title": [
+    "Roles, policies and how AWS decides",
+    "角色、策略以及 AWS 如何判定请求"
+   ],
+   "ask": [
+    "A role has one policy that allows every S3 action and a second policy that denies deleting objects. A colleague later attaches full administrator access to the same role. Can the role delete an object now?",
+    "一个角色有两条策略：一条允许所有 S3 操作，另一条拒绝删除对象。后来同事又给这个角色附加了完全管理员权限。现在这个角色能删除对象吗？"
+   ],
+   "answer": [
+    "No. An explicit deny beats every allow, no matter how many allows there are or when they were added.",
+    "不能。显式拒绝优先于所有允许，不管有多少条允许，也不管它们是什么时候添加的。"
+   ],
+   "body": [
+    "### Who is asking\n\n**IAM** (Identity and Access Management) checks every request. The identity that makes the request is the **principal**.\n\n| Identity | Credentials | Use it for |\n|---|---|---|\n| IAM user | Permanent until someone disables them | Rare cases that cannot use a role |\n| User group | None, it only shares policies | Giving many users the same permissions |\n| Role | Temporary, issued by **STS** (Security Token Service) | Apps, AWS services, other accounts, people signing in through a company login |\n\nAn EC2 instance receives its role through an **instance profile**.\n\n### How the decision is made\n\n1. An explicit deny in any policy: refused.\n2. Every limit that applies must also allow the action. The limits are service control policies, resource control policies and permissions boundaries (next lessons).\n3. Within one account, an allow in the identity's policy or in the resource's policy is enough.\n4. No allow anywhere: refused. This is the **default deny**.\n\n### Reading a policy\n\n```\nEffect:    Allow\nAction:    s3:GetObject\nResource:  arn:aws:s3:::reports/*\nCondition: (optional)\n```\n\nAn **ARN** (Amazon Resource Name) is the full name of a resource. S3 has two levels, and mixing them up is a common fault:\n\n| Action | Works on | ARN |\n|---|---|---|\n| `s3:ListBucket` | The bucket | `arn:aws:s3:::reports` |\n| `s3:GetObject`, `s3:PutObject` | The objects | `arn:aws:s3:::reports/*` |\n\nA **resource-based policy**, such as a bucket policy, also has a `Principal` line that says who it applies to. An identity's own policy has no such line.\n\n### Getting to least privilege\n\n**IAM Access Analyzer** reads the activity recorded by **CloudTrail** (the log of API calls) and drafts a policy with only the actions a role really used. It does not list data events, such as reading S3 objects, so add those actions yourself. It also reports resources that are shared outside your account.",
+    "### 是谁在请求\n\n**IAM**（Identity and Access Management，身份与访问管理）检查每一个请求。发出请求的身份叫**主体**（principal）。\n\n| 身份 | 凭证 | 用途 |\n|---|---|---|\n| IAM 用户 | 永久有效，直到有人停用 | 少数无法使用角色的情况 |\n| 用户组 | 没有，只用来共享策略 | 给多个用户相同的权限 |\n| 角色 | 临时，由 **STS**（Security Token Service）签发 | 应用、AWS 服务、其他账户、通过公司登录的人员 |\n\nEC2 实例通过**实例配置文件**（instance profile）获得角色。\n\n### 判定过程\n\n1. 任何策略里有显式拒绝：拒绝。\n2. 所有适用的上限也必须允许该操作。上限包括服务控制策略、资源控制策略和权限边界（见后面的课）。\n3. 在同一个账户内，身份的策略或资源的策略有一处允许就够了。\n4. 哪里都没有允许：拒绝。这就是**默认拒绝**。\n\n### 读懂策略\n\n```\nEffect:    Allow\nAction:    s3:GetObject\nResource:  arn:aws:s3:::reports/*\nCondition: （可选）\n```\n\n**ARN**（Amazon Resource Name）是资源的完整名称。S3 有两个层级，混淆它们是常见错误：\n\n| 操作 | 作用于 | ARN |\n|---|---|---|\n| `s3:ListBucket` | 存储桶 | `arn:aws:s3:::reports` |\n| `s3:GetObject`、`s3:PutObject` | 对象 | `arn:aws:s3:::reports/*` |\n\n**基于资源的策略**（例如存储桶策略）还有一行 `Principal`，说明它对谁生效。身份自己的策略没有这一行。\n\n### 逐步做到最小权限\n\n**IAM Access Analyzer** 会读取 **CloudTrail**（API 调用日志）记录的活动，草拟一份只包含角色实际用过的操作的策略。数据事件（例如读取 S3 对象）不会列入，需要自己补上这些操作。它还会报告哪些资源被共享到了账户之外。"
+   ],
+   "cues": [
+    [
+     [
+      "An application on EC2, Lambda or ECS needs to call AWS services",
+      "EC2、Lambda 或 ECS 上的应用需要调用 AWS 服务"
+     ],
+     [
+      "An IAM role attached to the compute resource, with no stored keys",
+      "附加到计算资源上的 IAM 角色，不存放任何密钥"
+     ]
+    ],
+    [
+     [
+      "Reduce a role's permissions to what it actually uses",
+      "把角色的权限缩减到实际使用的范围"
+     ],
+     [
+      "IAM Access Analyzer policy generation from CloudTrail activity",
+      "IAM Access Analyzer 根据 CloudTrail 活动生成策略"
+     ]
+    ],
+    [
+     [
+      "Downloads work but listing the bucket is denied",
+      "可以下载对象，但列出存储桶被拒绝"
+     ],
+     [
+      "`s3:ListBucket` must name the bucket ARN, without `/*`",
+      "`s3:ListBucket` 必须写存储桶 ARN，不带 `/*`"
+     ]
+    ],
+    [
+     [
+      "Secure the root user of a new account",
+      "保护新账户的根用户"
+     ],
+     [
+      "Turn on MFA (multi-factor authentication), keep no access keys, and do not use it for daily work",
+      "启用 MFA（多重身份验证），不保留访问密钥，日常工作不使用它"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "\"Moving access keys into Secrets Manager solves the stored-key problem.\" The app still needs a credential to open Secrets Manager. A role removes the stored credential completely.",
+     "“把访问密钥移到 Secrets Manager 就解决了存放密钥的问题。”应用仍然需要凭证才能打开 Secrets Manager。角色则完全不需要存放凭证。"
+    ],
+    [
+     "\"A later, broader allow can override a deny.\" Policies have no order. One explicit deny always wins.",
+     "“后来添加的更宽泛的允许可以覆盖拒绝。”策略没有先后顺序，只要有一条显式拒绝就一定生效。"
+    ],
+    [
+     "\"A role is a set of keys that AWS manages for me.\" A role is an identity with permissions. The temporary credentials are issued each time someone or something uses it.",
+     "“角色就是 AWS 替我管理的一组密钥。”角色是带有权限的身份，临时凭证是在有人或程序使用它时才签发的。"
+    ]
+   ]
+  },
+  {
+   "id": "iam-2",
+   "title": [
+    "Cross-account access, boundaries and conditions",
+    "跨账户访问、权限边界与条件"
+   ],
+   "ask": [
+    "An auditor's software runs in its own AWS account and must read your `reports` bucket. You create a role in your account whose policy allows reading the bucket. The auditor's software still cannot use the role. What is missing on your side?",
+    "审计公司的软件运行在他们自己的 AWS 账户里，需要读取你的 `reports` 存储桶。你在自己的账户里创建了一个角色，它的策略允许读取该存储桶，但对方的软件仍然无法使用这个角色。你这边缺了什么？"
+   ],
+   "answer": [
+    "The trust policy. The permissions policy says what the role may do, but only the trust policy says who may borrow the role, and it must name the auditor's account.",
+    "缺的是信任策略。权限策略说明角色可以做什么，只有信任策略说明谁可以借用角色，其中必须写上审计公司的账户。"
+   ],
+   "body": [
+    "### Two ways to cross accounts\n\n| | Borrow a role | Resource-based policy |\n|---|---|---|\n| Set up in the owner's account | A role with a **trust policy** (who may borrow it) and a **permissions policy** (what it allows) | A policy on the bucket, queue or key that names the outside role |\n| Set up in the caller's account | Allow `sts:AssumeRole` on that role | Allow the action on that resource |\n| While in use | The caller gives up its own permissions | The caller keeps its own permissions |\n\nAcross accounts, **both sides must allow**. Within one account, either side is enough.\n\nFor a role, always say it in this order: role in the owner's account, trust policy, permissions policy, then `sts:AssumeRole` on the caller's side.\n\n### External ID\n\nA software vendor may use one AWS account to borrow roles from thousands of customers. Another customer could give the vendor your role's ARN and reach your data through it. This is the **confused deputy** problem. The vendor assigns you a unique **external ID**, and your trust policy accepts the borrow only when that ID is sent.\n\n### Permissions boundary\n\nA **permissions boundary** is a policy that sets the most a user or role can ever do. It grants nothing.\n\n| Identity policy | Boundary | Result |\n|---|---|---|\n| S3, EC2 | S3, CloudWatch | S3 only |\n\nTypical use: developers may create roles for their apps, but only if they attach the approved boundary. They can't give an app more power than the boundary allows.\n\n### Useful conditions\n\n| Condition key | Limits a request to |\n|---|---|\n| `aws:PrincipalOrgID` | Callers from your organization |\n| `aws:SourceIp` | Public IP ranges |\n| `aws:SourceVpce` | One VPC endpoint |\n| `aws:MultiFactorAuthPresent` | Sessions signed in with MFA (a second sign-in factor) |\n| `aws:PrincipalTag` | Callers with a certain tag |\n| `aws:CurrentTime` | A date range |\n\nComparing the caller's tag with the resource's tag is **ABAC** (attribute-based access control). One policy then serves every project.",
+    "### 跨账户的两种方式\n\n| | 借用角色 | 基于资源的策略 |\n|---|---|---|\n| 在资源所有者账户中设置 | 一个角色，带**信任策略**（谁可以借用）和**权限策略**（可以做什么） | 在存储桶、队列或密钥上写策略，指明外部角色 |\n| 在调用方账户中设置 | 允许对该角色执行 `sts:AssumeRole` | 允许对该资源执行相应操作 |\n| 使用期间 | 调用方暂时放弃自己的权限 | 调用方保留自己的权限 |\n\n跨账户时，**两边都必须允许**。同一账户内，任意一边允许就够了。\n\n使用角色时，按这个顺序检查：资源所有者账户中的角色、信任策略、权限策略，最后是调用方的 `sts:AssumeRole` 权限。\n\n### 外部 ID\n\n一家软件供应商可能用同一个 AWS 账户借用成千上万个客户的角色。别的客户可以把你的角色 ARN 填给供应商，借它之手访问你的数据。这就是**混淆代理**（confused deputy）问题。供应商会分配给你一个唯一的**外部 ID**，你的信任策略只在请求带有这个 ID 时才允许借用。\n\n### 权限边界\n\n**权限边界**（permissions boundary）是一条策略，规定某个用户或角色最多能做什么。它本身不授予任何权限。\n\n| 身份策略 | 边界 | 结果 |\n|---|---|---|\n| S3、EC2 | S3、CloudWatch | 只有 S3 |\n\n典型用法：允许开发人员为应用创建角色，但必须附加批准过的边界。这样他们就无法给应用超出边界的权限。\n\n### 常用条件\n\n| 条件键 | 把请求限制为 |\n|---|---|\n| `aws:PrincipalOrgID` | 来自你的组织的调用方 |\n| `aws:SourceIp` | 指定的公有 IP 范围 |\n| `aws:SourceVpce` | 某一个 VPC 终端节点 |\n| `aws:MultiFactorAuthPresent` | 使用 MFA（第二种登录验证）登录的会话 |\n| `aws:PrincipalTag` | 带有某个标签的调用方 |\n| `aws:CurrentTime` | 某个时间范围 |\n\n把调用方的标签与资源的标签进行比较，就是 **ABAC**（基于属性的访问控制）。一条策略就能服务所有项目。"
+   ],
+   "cues": [
+    [
+     [
+      "A third-party vendor needs access to resources in your account",
+      "第三方供应商需要访问你账户中的资源"
+     ],
+     [
+      "A role in your account, with a trust policy that names the vendor's account and an external ID",
+      "在你的账户中创建角色，信任策略写明供应商账户并要求外部 ID"
+     ]
+    ],
+    [
+     [
+      "Allow every account in the organization, including future ones, to use a bucket",
+      "允许组织内所有账户（包括以后新增的）使用某个存储桶"
+     ],
+     [
+      "A bucket policy with the `aws:PrincipalOrgID` condition",
+      "带 `aws:PrincipalOrgID` 条件的存储桶策略"
+     ]
+    ],
+    [
+     [
+      "Developers must create roles without being able to raise their own privileges",
+      "开发人员需要创建角色，但不能提升自己的权限"
+     ],
+     [
+      "A required permissions boundary",
+      "强制附加权限边界"
+     ]
+    ],
+    [
+     [
+      "Many projects, tags on resources, no policy change for each new project",
+      "项目很多，资源带标签，新项目不想改策略"
+     ],
+     [
+      "ABAC, by comparing `aws:PrincipalTag` with `aws:ResourceTag`",
+      "ABAC：比较 `aws:PrincipalTag` 与 `aws:ResourceTag`"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "\"The permissions policy is enough for a partner.\" Without a trust policy that names them, STS refuses the borrow and the permissions policy is never used.",
+     "“给合作方配好权限策略就够了。”如果信任策略没有写明对方，STS 会拒绝借用，权限策略根本用不上。"
+    ],
+    [
+     "\"A bucket policy that names an outside role is enough.\" Across accounts, the outside role's own policy must also allow the action.",
+     "“存储桶策略写明外部角色就够了。”跨账户时，外部角色自己的策略也必须允许该操作。"
+    ],
+    [
+     "\"A permissions boundary grants the actions it lists.\" It only sets the ceiling. The identity still needs a policy that allows the action.",
+     "“权限边界会授予它列出的操作。”它只设定上限，身份仍然需要有策略允许该操作。"
+    ],
+    [
+     "\"An external ID is a password.\" It is not a secret. It only ties the vendor's request to the right customer.",
+     "“外部 ID 是密码。”它不是机密，只是把供应商的请求和正确的客户对应起来。"
+    ]
+   ]
+  },
+  {
+   "id": "iam-3",
+   "title": [
+    "Many accounts: Organizations, SCPs, RCPs and Control Tower",
+    "多账户：Organizations、SCP、RCP 与 Control Tower"
+   ],
+   "ask": [
+    "A company attaches a policy at the top of its organization that allows only S3 and EC2. Tom's user in one of the accounts has no IAM policies at all. Can Tom read from S3?",
+    "一家公司在组织顶层附加了一条只允许 S3 和 EC2 的策略。Tom 在其中一个账户里有一个用户，但没有任何 IAM 策略。Tom 能读取 S3 吗？"
+   ],
+   "answer": [
+    "No. The organization's policy only sets the outer limit. Nothing grants Tom access, so the default deny refuses him.",
+    "不能。组织的策略只划定外部界限。没有任何策略给 Tom 授权，所以默认拒绝会拒绝他。"
+   ],
+   "body": [
+    "### The structure\n\n**AWS Organizations** groups accounts. One **management account** creates the organization and pays the bill. The others are **member accounts**, sorted into **organizational units (OUs)** such as Production and Development.\n\n**Consolidated billing** adds up the usage of all accounts, so volume discounts are reached sooner and Savings Plans or Reserved Instances can be shared between accounts.\n\n### Two kinds of limit\n\n| | Service control policy (**SCP**) | Resource control policy (**RCP**) |\n|---|---|---|\n| Limits | What principals in your accounts may do | What anyone may do to resources in your accounts |\n| Reaches outside callers | No | Yes |\n| Services | All, with few exceptions | A list that includes S3, SQS (queues), KMS (encryption keys) and Secrets Manager (stored passwords) |\n| Grants access | Never | Never |\n\nNeither affects the management account, so run no workloads there. An SCP does limit the root user of a member account.\n\n### Allows are needed at every level\n\nAn action must be allowed by an SCP at the root, at every OU on the path and at the account.\n\n| Level | SCP attached | DynamoDB allowed? |\n|---|---|---|\n| Root | `FullAWSAccess` | Yes |\n| Research OU | Only S3 and EC2 | **No** |\n| Account | `FullAWSAccess` | Yes |\n\nResult: no DynamoDB, even for an administrator. Most companies keep the default `FullAWSAccess` and add deny statements.\n\n### Control Tower\n\n**AWS Control Tower** sets up a ready-made multi-account environment (a **landing zone**) on top of Organizations: central logging, sign-in through IAM Identity Center, and **Account Factory** for creating standard accounts. It applies rules called **controls**:\n\n- **Preventive**: blocks the action (SCPs and RCPs).\n- **Detective**: reports a violation (AWS Config, which records and checks resource settings).\n- **Proactive**: checks resources before CloudFormation, which builds them from a template, creates them.",
+    "### 结构\n\n**AWS Organizations** 把多个账户组织在一起。其中一个**管理账户**创建组织并支付账单，其余是**成员账户**，按**组织单位**（OU）分类，例如生产和开发。\n\n**整合账单**（consolidated billing）把所有账户的用量加在一起，因此更快达到批量折扣，Savings Plans 或预留实例也可以在账户之间共享。\n\n### 两种上限\n\n| | 服务控制策略（**SCP**） | 资源控制策略（**RCP**） |\n|---|---|---|\n| 限制对象 | 你账户中的主体可以做什么 | 任何人可以对你账户中的资源做什么 |\n| 能否限制外部调用方 | 不能 | 能 |\n| 服务范围 | 几乎所有服务 | 一份清单，包括 S3、SQS（队列）、KMS（加密密钥）和 Secrets Manager（存放密码） |\n| 是否授权 | 从不 | 从不 |\n\n两者都不影响管理账户，所以不要在那里运行业务。SCP 可以限制成员账户的根用户。\n\n### 每一层都需要允许\n\n一个操作必须在根、路径上的每个 OU 以及账户本身都得到 SCP 允许。\n\n| 层级 | 附加的 SCP | 允许 DynamoDB？ |\n|---|---|---|\n| 根 | `FullAWSAccess` | 是 |\n| Research OU | 只有 S3 和 EC2 | **否** |\n| 账户 | `FullAWSAccess` | 是 |\n\n结果：即使是管理员也不能使用 DynamoDB。多数公司保留默认的 `FullAWSAccess`，再添加拒绝语句。\n\n### Control Tower\n\n**AWS Control Tower** 在 Organizations 之上建立一套现成的多账户环境（**landing zone**）：集中日志、通过 IAM Identity Center 登录，以及用于创建标准账户的 **Account Factory**。它应用的规则叫**控制**（controls）：\n\n- **预防性**：阻止操作（SCP 和 RCP）。\n- **检测性**：报告违规（AWS Config，记录并检查资源设置的服务）。\n- **主动性**：在 CloudFormation（按模板创建资源的服务）创建资源之前检查。"
+   ],
+   "cues": [
+    [
+     [
+      "Nobody in the account, not even administrators or root, may do something",
+      "账户中任何人都不能做某事，管理员和根用户也不行"
+     ],
+     [
+      "An SCP with an explicit deny on the OU or account",
+      "在 OU 或账户上附加带显式拒绝的 SCP"
+     ]
+    ],
+    [
+     [
+      "No one outside the organization may reach data in any account, whatever the bucket policies say",
+      "无论存储桶策略怎么写，组织外的人都不能访问任何账户的数据"
+     ],
+     [
+      "An RCP with `aws:PrincipalOrgID`",
+      "使用 `aws:PrincipalOrgID` 的 RCP"
+     ]
+    ],
+    [
+     [
+      "Set up many accounts quickly with best-practice rules and standard account creation",
+      "快速建立多个账户，带最佳实践规则和标准化的账户创建流程"
+     ],
+     [
+      "AWS Control Tower with Account Factory",
+      "AWS Control Tower 与 Account Factory"
+     ]
+    ],
+    [
+     [
+      "One bill and shared discounts for many accounts",
+      "多个账户共用一张账单并共享折扣"
+     ],
+     [
+      "AWS Organizations consolidated billing",
+      "AWS Organizations 整合账单"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "\"An SCP that allows S3 gives people S3 access.\" An SCP never grants. People still need an IAM or resource-based policy that allows it.",
+     "“SCP 允许 S3，大家就有 S3 权限。”SCP 从不授权，人员仍然需要 IAM 策略或基于资源的策略允许。"
+    ],
+    [
+     "\"An SCP at the root also protects the management account.\" The management account is never limited by SCPs or RCPs.",
+     "“附加在根上的 SCP 也能保护管理账户。”管理账户从不受 SCP 或 RCP 限制。"
+    ],
+    [
+     "\"An SCP can stop outsiders from reading a public bucket.\" SCPs limit only your own principals. To limit outside callers across accounts, use an RCP.",
+     "“SCP 可以阻止外人读取公开的存储桶。”SCP 只限制你自己的主体。要在所有账户中限制外部调用方，应使用 RCP。"
+    ]
+   ]
+  },
+  {
+   "id": "iam-4",
+   "title": [
+    "Signing people in: Identity Center, federation, directories and Cognito",
+    "人员登录：Identity Center、联合身份、目录服务与 Cognito"
+   ],
+   "ask": [
+    "A company has 300 employees who already sign in with a company login, and 40 AWS accounts. Someone suggests an IAM user for each employee in each account they need. What goes wrong when an employee leaves?",
+    "一家公司有 300 名员工，他们已经有公司登录账号；公司还有 40 个 AWS 账户。有人建议在员工需要的每个账户里都为其创建 IAM 用户。员工离职时会出什么问题？"
+   ],
+   "answer": [
+    "Someone must find and delete that person's users in every account, and any that are missed keep working. If people sign in with the company login and receive temporary credentials, disabling one login ends all access.",
+    "必须有人在每个账户里找到并删除此人的用户，漏掉的会继续有效。如果员工用公司账号登录并获得临时凭证，停用一个账号就能结束所有访问。"
+   ],
+   "body": [
+    "### First question: employees or customers?\n\n| Who signs in | Use |\n|---|---|\n| Employees, many AWS accounts | **IAM Identity Center** |\n| Customers of your web or mobile app | **Amazon Cognito** |\n| A pipeline or server outside AWS | A role through OIDC, or IAM Roles Anywhere |\n\n### Employees\n\n**Federation** means trusting an outside login system instead of creating users. That system is the **identity provider (IdP)**. It proves who someone is with **SAML 2.0** (common for company logins) or **OIDC**, OpenID Connect (common for apps and pipelines).\n\n**IAM Identity Center** gives employees one sign-in page for all accounts. Users come from its own directory, from Active Directory, or from an IdP such as Okta or Microsoft Entra ID. A **permission set** defines what a group may do. You assign it to accounts, and Identity Center creates the matching roles there.\n\n### Active Directory\n\n**Active Directory (AD)** is Microsoft's system of company users and computers. **AWS Directory Service** offers:\n\n| Option | Choose it when |\n|---|---|\n| **AWS Managed Microsoft AD** | You need a real AD in AWS: Windows servers join it, it can trust your on-premises AD, and it keeps running if the link drops |\n| **AD Connector** | Users stay on premises. It only forwards sign-in requests and stores nothing |\n| **Simple AD** | A small basic directory. Closed to new customers |\n\n### Customers: two Cognito parts\n\n| | **User pool** | **Identity pool** |\n|---|---|---|\n| Answers | Who is this customer? | Which AWS credentials do they get? |\n| Gives | Sign-up, sign-in, social login, tokens | Temporary AWS credentials for a role |\n| Used for | Your API or load balancer checks the token | The app calls S3 or DynamoDB directly |\n\nThey are often used together: user pool first, then identity pool.\n\n### Machines outside AWS\n\n**IAM Roles Anywhere** gives on-premises servers temporary credentials in exchange for a certificate. Pipelines such as GitHub Actions use OIDC.",
+    "### 第一个问题：员工还是客户？\n\n| 谁登录 | 使用 |\n|---|---|\n| 员工，多个 AWS 账户 | **IAM Identity Center** |\n| 你的网站或移动应用的客户 | **Amazon Cognito** |\n| AWS 之外的流水线或服务器 | 通过 OIDC 使用角色，或 IAM Roles Anywhere |\n\n### 员工\n\n**联合身份**（federation）是指信任外部的登录系统，而不是创建用户。这个系统叫**身份提供商**（IdP）。它用 **SAML 2.0**（常用于公司登录）或 **OIDC**（OpenID Connect，常用于应用和流水线）证明某人的身份。\n\n**IAM Identity Center** 为员工提供一个登录页面，可以进入所有账户。用户来自它自带的目录、Active Directory，或 Okta、Microsoft Entra ID 等 IdP。**权限集**（permission set）定义一个组可以做什么。你把它分配给账户，Identity Center 会在那里创建对应的角色。\n\n### Active Directory\n\n**Active Directory**（AD）是微软用来管理公司用户和计算机的系统。**AWS Directory Service** 提供：\n\n| 选项 | 适用情况 |\n|---|---|\n| **AWS Managed Microsoft AD** | 需要在 AWS 中有真正的 AD：Windows 服务器可以加入，可以与本地 AD 建立信任，连接中断时仍能工作 |\n| **AD Connector** | 用户留在本地。它只转发登录请求，不存储任何内容 |\n| **Simple AD** | 小型基础目录。不再向新客户开放 |\n\n### 客户：Cognito 的两个部分\n\n| | **用户池** | **身份池** |\n|---|---|---|\n| 回答 | 这位客户是谁？ | 他们得到什么 AWS 凭证？ |\n| 提供 | 注册、登录、社交账号登录、令牌 | 某个角色的临时 AWS 凭证 |\n| 用途 | 由你的 API 或负载均衡器检查令牌 | 应用直接调用 S3 或 DynamoDB |\n\n两者经常一起使用：先用户池，再身份池。\n\n### AWS 之外的机器\n\n**IAM Roles Anywhere** 让本地服务器用证书换取临时凭证。GitHub Actions 等流水线则使用 OIDC。"
+   ],
+   "cues": [
+    [
+     [
+      "Employees, many accounts, one sign-on with the existing company login",
+      "员工、多个账户、用现有公司账号单点登录"
+     ],
+     [
+      "IAM Identity Center with permission sets",
+      "IAM Identity Center 与权限集"
+     ]
+    ],
+    [
+     [
+      "Mobile users upload directly to S3 or read DynamoDB from the app",
+      "移动用户从应用直接上传到 S3 或读取 DynamoDB"
+     ],
+     [
+      "A Cognito identity pool",
+      "Cognito 身份池"
+     ]
+    ],
+    [
+     [
+      "Sign-up, sign-in and social login for customers",
+      "客户的注册、登录和社交账号登录"
+     ],
+     [
+      "A Cognito user pool",
+      "Cognito 用户池"
+     ]
+    ],
+    [
+     [
+      "Windows workloads must join a domain and keep working if the link to the office fails",
+      "Windows 工作负载需要加入域，并在与办公室的连接中断时继续工作"
+     ],
+     [
+      "AWS Managed Microsoft AD",
+      "AWS Managed Microsoft AD"
+     ]
+    ],
+    [
+     [
+      "Use the on-premises AD without storing directory data in AWS",
+      "使用本地 AD，且不在 AWS 中存储目录数据"
+     ],
+     [
+      "AD Connector",
+      "AD Connector"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "\"Cognito is for employees who manage AWS accounts.\" Cognito is for the customers of your apps. Employees use IAM Identity Center.",
+     "“Cognito 用于管理 AWS 账户的员工。”Cognito 面向你的应用的客户，员工应使用 IAM Identity Center。"
+    ],
+    [
+     "\"A user pool gives the app AWS credentials.\" It gives tokens that prove who the user is. An identity pool exchanges them for AWS credentials.",
+     "“用户池会给应用 AWS 凭证。”它给的是证明用户身份的令牌，由身份池把令牌换成 AWS 凭证。"
+    ],
+    [
+     "\"AD Connector keeps working when the on-premises AD is unreachable.\" It is only a relay. Without the on-premises AD, sign-ins fail.",
+     "“本地 AD 不可达时 AD Connector 仍能工作。”它只是中继，没有本地 AD，登录就会失败。"
+    ]
+   ]
+  }
+ ],
+ "cards": [
+  {
+   "id": "iam-c1",
+   "lesson": "iam-1",
+   "q": [
+    "What is the difference between a default deny and an explicit deny when someone adds an allow later?",
+    "以后有人添加允许时，默认拒绝和显式拒绝有什么区别？"
+   ],
+   "a": [
+    "A default deny disappears as soon as an allow matches the request. An explicit deny still refuses it.",
+    "只要有允许匹配该请求，默认拒绝就不再起作用；显式拒绝则仍然拒绝请求。"
+   ]
+  },
+  {
+   "id": "iam-c2",
+   "lesson": "iam-1",
+   "q": [
+    "Which ARN does `s3:ListBucket` need, and which does `s3:GetObject` need?",
+    "`s3:ListBucket` 需要哪种 ARN？`s3:GetObject` 需要哪种？"
+   ],
+   "a": [
+    "`s3:ListBucket` needs the bucket ARN. `s3:GetObject` needs the object ARN, which ends in `/*` or a key.",
+    "`s3:ListBucket` 需要存储桶 ARN；`s3:GetObject` 需要对象 ARN，以 `/*` 或对象键结尾。"
+   ]
+  },
+  {
+   "id": "iam-c3",
+   "lesson": "iam-1",
+   "q": [
+    "Which tool drafts a least-privilege policy from what a role has really done?",
+    "哪个工具可以根据角色的实际操作草拟最小权限策略？"
+   ],
+   "a": [
+    "IAM Access Analyzer. It generates the policy from the activity recorded in CloudTrail.",
+    "IAM Access Analyzer。它根据 CloudTrail 记录的活动生成策略。"
+   ]
+  },
+  {
+   "id": "iam-c4",
+   "lesson": "iam-2",
+   "q": [
+    "Name the four pieces needed for a partner account to borrow a role and read your bucket.",
+    "合作方账户要借用角色读取你的存储桶，需要哪四样东西？"
+   ],
+   "a": [
+    "A role in your account, a trust policy that names their account, a permissions policy that allows the read, and `sts:AssumeRole` allowed on their side.",
+    "你账户中的角色、写明对方账户的信任策略、允许读取的权限策略，以及对方一侧允许 `sts:AssumeRole`。"
+   ]
+  },
+  {
+   "id": "iam-c5",
+   "lesson": "iam-2",
+   "q": [
+    "How does the allow rule differ between same-account and cross-account access with a resource-based policy?",
+    "使用基于资源的策略时，同账户和跨账户的允许规则有什么不同？"
+   ],
+   "a": [
+    "In the same account, an allow on either side is enough. Across accounts, both the caller's policy and the resource's policy must allow it.",
+    "同一账户内，任意一边允许就够了；跨账户时，调用方的策略和资源的策略都必须允许。"
+   ]
+  },
+  {
+   "id": "iam-c6",
+   "lesson": "iam-2",
+   "q": [
+    "What problem does an external ID solve?",
+    "外部 ID 解决什么问题？"
+   ],
+   "a": [
+    "The confused deputy: it stops another customer of the same vendor from using the vendor to reach your role.",
+    "混淆代理问题：防止同一供应商的其他客户借供应商之手使用你的角色。"
+   ]
+  },
+  {
+   "id": "iam-c7",
+   "lesson": "iam-3",
+   "q": [
+    "SCP and RCP: whom or what does each one limit?",
+    "SCP 和 RCP 各自限制的是谁或什么？"
+   ],
+   "a": [
+    "An SCP limits what principals in your accounts can do. An RCP limits what anyone, including outsiders, can do to resources in your accounts.",
+    "SCP 限制你账户中的主体能做什么；RCP 限制任何人（包括外部人员）能对你账户中的资源做什么。"
+   ]
+  },
+  {
+   "id": "iam-c8",
+   "lesson": "iam-3",
+   "q": [
+    "Which account do SCPs and RCPs never affect, and what follows from that?",
+    "SCP 和 RCP 从不影响哪个账户？由此应该怎么做？"
+   ],
+   "a": [
+    "The management account. Keep workloads and daily users out of it.",
+    "管理账户。因此不要在其中运行业务，也不要用它做日常工作。"
+   ]
+  },
+  {
+   "id": "iam-c9",
+   "lesson": "iam-3",
+   "q": [
+    "What are the three kinds of Control Tower controls?",
+    "Control Tower 的控制分哪三种？"
+   ],
+   "a": [
+    "Preventive controls block an action, detective controls report a violation, and proactive controls check resources before CloudFormation creates them.",
+    "预防性控制阻止操作，检测性控制报告违规，主动性控制在 CloudFormation 创建资源之前进行检查。"
+   ]
+  },
+  {
+   "id": "iam-c10",
+   "lesson": "iam-4",
+   "q": [
+    "Cognito user pool and identity pool: what does each one give the app?",
+    "Cognito 用户池和身份池各自给应用什么？"
+   ],
+   "a": [
+    "A user pool signs the customer in and gives tokens. An identity pool gives temporary AWS credentials for a role.",
+    "用户池让客户登录并给出令牌；身份池给出某个角色的临时 AWS 凭证。"
+   ]
+  },
+  {
+   "id": "iam-c11",
+   "lesson": "iam-4",
+   "q": [
+    "When do you choose AWS Managed Microsoft AD over AD Connector?",
+    "什么时候选择 AWS Managed Microsoft AD 而不是 AD Connector？"
+   ],
+   "a": [
+    "When AWS needs a real directory that servers can join, or one that still works if the on-premises connection fails.",
+    "当 AWS 中需要一个服务器可以加入的真正目录，或要求在与本地的连接中断时仍能工作。"
+   ]
+  },
+  {
+   "id": "iam-c12",
+   "lesson": "iam-4",
+   "q": [
+    "What is a permission set in IAM Identity Center?",
+    "IAM Identity Center 中的权限集是什么？"
+   ],
+   "a": [
+    "A definition of what a user or group may do. When you assign it to an account, Identity Center creates the matching role there.",
+    "它定义某个用户或组可以做什么。把它分配给账户后，Identity Center 会在该账户中创建对应的角色。"
+   ]
+  }
+ ],
+ "questions": [
+  {
+   "id": "iam-q1",
+   "lesson": "iam-1",
+   "domain": "secure",
+   "exam": 0,
+   "level": 1,
+   "q": [
+    "A reporting application on EC2 reads files from one S3 bucket. Its access keys are stored in a configuration file. What is the most secure way to give the application access?",
+    "一个运行在 EC2 上的报表应用从某个 S3 存储桶读取文件，它的访问密钥存放在配置文件里。为该应用授权的最安全方式是什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Attach an IAM role that allows reading that bucket to the instance.",
+      "给实例附加一个允许读取该存储桶的 IAM 角色。"
+     ],
+     [
+      "The instance receives temporary credentials that AWS renews, so no key is stored anywhere.",
+      "实例获得由 AWS 自动更新的临时凭证，任何地方都不需要存放密钥。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move the access keys into Secrets Manager and read them at startup.",
+      "把访问密钥移到 Secrets Manager，在启动时读取。"
+     ],
+     [
+      "The application still needs a credential to open Secrets Manager, so the stored-key problem remains.",
+      "应用仍然需要凭证才能打开 Secrets Manager，存放密钥的问题依然存在。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Encrypt the configuration file and rotate the access keys every 30 days.",
+      "加密配置文件，并每 30 天轮换一次访问密钥。"
+     ],
+     [
+      "The keys stay long-lived between rotations, and the application must also hold the key to decrypt the file.",
+      "两次轮换之间密钥仍长期有效，而且应用还必须持有解密文件的密钥。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Create a separate IAM user for each instance and store its keys locally.",
+      "为每个实例创建单独的 IAM 用户，并把密钥存在本地。"
+     ],
+     [
+      "This multiplies the long-lived keys that can be copied from an instance.",
+      "这会让可能从实例上被复制的长期密钥变得更多。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "iam-q2",
+   "lesson": "iam-1",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A role's policy allows `s3:ListBucket` and `s3:GetObject` on `arn:aws:s3:::invoices/*`. The application can download a file when it knows the name, but listing the bucket is denied. What fixes this?",
+    "某角色的策略允许对 `arn:aws:s3:::invoices/*` 执行 `s3:ListBucket` 和 `s3:GetObject`。应用知道文件名时可以下载，但列出存储桶被拒绝。如何解决？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Allow `s3:ListBucket` on `arn:aws:s3:::invoices`.",
+      "对 `arn:aws:s3:::invoices` 允许 `s3:ListBucket`。"
+     ],
+     [
+      "Listing is an action on the bucket itself, so the resource must be the bucket ARN without `/*`.",
+      "列出是针对存储桶本身的操作，所以资源必须是不带 `/*` 的存储桶 ARN。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Allow `s3:GetObject` on `arn:aws:s3:::invoices`.",
+      "对 `arn:aws:s3:::invoices` 允许 `s3:GetObject`。"
+     ],
+     [
+      "Downloads already work, and `s3:GetObject` applies to objects, so this changes nothing.",
+      "下载本来就正常，而且 `s3:GetObject` 作用于对象，这样改没有任何效果。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add the role's ARN to the role's trust policy.",
+      "把该角色的 ARN 加入它的信任策略。"
+     ],
+     [
+      "The role is already in use, so borrowing it works. The trust policy does not control S3 actions.",
+      "角色已经在使用，说明借用没有问题。信任策略不控制 S3 操作。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Remove the default deny from the role's policy.",
+      "从角色的策略中移除默认拒绝。"
+     ],
+     [
+      "The default deny is how IAM works, not a statement that can be removed.",
+      "默认拒绝是 IAM 的工作方式，不是一条可以移除的语句。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "iam-q3",
+   "lesson": "iam-1",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A bucket policy allows the `analysts` role in the same account to read every object in the `data` bucket. The role's own policy has a single statement: deny reading `data/salaries/*`. What can the role read?",
+    "某存储桶策略允许同一账户中的 `analysts` 角色读取 `data` 存储桶的所有对象。该角色自己的策略只有一条语句：拒绝读取 `data/salaries/*`。这个角色能读取什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Every object except those under `salaries/`.",
+      "除 `salaries/` 之外的所有对象。"
+     ],
+     [
+      "In one account the bucket policy's allow is enough, and the explicit deny removes only the salaries prefix.",
+      "同一账户内，存储桶策略的允许就够了，显式拒绝只去掉 salaries 前缀。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Nothing, because the role's own policy has no allow.",
+      "什么都不能读，因为角色自己的策略没有允许。"
+     ],
+     [
+      "Within one account, an allow in either the identity's policy or the resource's policy is enough.",
+      "同一账户内，身份策略或资源策略中有一处允许就够了。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Every object, because the bucket policy takes priority.",
+      "所有对象，因为存储桶策略优先。"
+     ],
+     [
+      "No policy type takes priority. An explicit deny in any policy always wins.",
+      "没有哪种策略类型优先，任何策略中的显式拒绝都一定生效。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Nothing, because one deny blocks all S3 actions.",
+      "什么都不能读，因为一条拒绝会阻止所有 S3 操作。"
+     ],
+     [
+      "A deny covers only the actions and resources that it names, here the objects under `salaries/`.",
+      "拒绝只针对它写明的操作和资源，这里只是 `salaries/` 下的对象。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "iam-q4",
+   "lesson": "iam-1",
+   "domain": "secure",
+   "exam": 0,
+   "level": 1,
+   "q": [
+    "A startup has just opened an AWS account. Which two actions protect the root user? (Choose two.)",
+    "一家初创公司刚开通 AWS 账户。哪两项措施可以保护根用户？（选择两项。）"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Turn on MFA for the root user.",
+      "为根用户启用 MFA。"
+     ],
+     [
+      "A stolen password alone is then not enough to sign in as root.",
+      "这样仅凭被盗的密码无法以根用户登录。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Make sure that the root user has no access keys.",
+      "确保根用户没有访问密钥。"
+     ],
+     [
+      "Root keys give unlimited access and cannot be restricted, so none should exist.",
+      "根用户密钥拥有无限权限且无法限制，所以不应该存在。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Attach an IAM policy that denies risky actions to the root user.",
+      "给根用户附加一条拒绝高风险操作的 IAM 策略。"
+     ],
+     [
+      "IAM policies cannot be attached to the root user, so it cannot be limited this way.",
+      "IAM 策略无法附加到根用户，因此不能这样限制它。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add the root user to an administrators group.",
+      "把根用户加入管理员组。"
+     ],
+     [
+      "Groups contain only IAM users, and root already has every permission.",
+      "用户组只能包含 IAM 用户，而且根用户已经拥有所有权限。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Share the root password only with the operations team.",
+      "只把根用户密码告诉运维团队。"
+     ],
+     [
+      "Sharing the password removes any record of who did what. Each person needs their own identity.",
+      "共享密码就无法记录是谁做了什么，每个人都应该有自己的身份。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "iam-q5",
+   "lesson": "iam-1",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A role used by a deployment job allows all EC2 and CloudFormation actions. The security team wants a policy with only the actions the job has used in the last two months. What needs the least effort?",
+    "某部署作业使用的角色允许所有 EC2 和 CloudFormation 操作。安全团队希望策略只包含作业过去两个月用过的操作。哪种做法最省力？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Generate a policy with IAM Access Analyzer from CloudTrail activity.",
+      "用 IAM Access Analyzer 根据 CloudTrail 活动生成策略。"
+     ],
+     [
+      "Access Analyzer reads the recorded API calls and drafts a policy with the actions that were used.",
+      "Access Analyzer 读取已记录的 API 调用，草拟只包含用过的操作的策略。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Remove all permissions, and then add each action back when the job fails.",
+      "移除所有权限，作业失败时再逐个加回操作。"
+     ],
+     [
+      "This breaks the job repeatedly and takes far more work than reading its history.",
+      "这会让作业反复失败，工作量也远大于读取历史记录。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Attach the AWS managed read-only policies for both services.",
+      "附加这两个服务的 AWS 托管只读策略。"
+     ],
+     [
+      "These are not based on what the job used, and would break any write that it makes.",
+      "这些策略不是根据作业的实际操作制定的，还会让它的写入操作失败。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Search VPC Flow Logs for calls to EC2 and CloudFormation.",
+      "在 VPC 流日志中查找对 EC2 和 CloudFormation 的调用。"
+     ],
+     [
+      "Flow logs record IP addresses and ports, not which API actions were called.",
+      "流日志记录的是 IP 地址和端口，不记录调用了哪些 API 操作。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "iam-q6",
+   "lesson": "iam-2",
+   "domain": "secure",
+   "exam": 0,
+   "level": 3,
+   "q": [
+    "You created a role in your account for a partner. Its trust policy names the partner's account, and its permissions policy allows reading your bucket. The partner's software gets \"access denied\" when it calls AssumeRole. What is the most likely cause?",
+    "你在自己的账户中为合作方创建了一个角色，信任策略写明了对方账户，权限策略允许读取你的存储桶。对方的软件调用 AssumeRole 时收到“访问被拒绝”。最可能的原因是什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "The partner's account has not allowed `sts:AssumeRole` on your role.",
+      "合作方账户没有允许对你的角色执行 `sts:AssumeRole`。"
+     ],
+     [
+      "Across accounts both sides must allow the borrow. Your side is complete, so theirs is missing.",
+      "跨账户借用需要两边都允许。你这边已经完整，所以缺的是对方那边。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The bucket policy does not name the partner's account as a principal.",
+      "存储桶策略没有把合作方账户写为主体。"
+     ],
+     [
+      "The failure is at the borrow, before S3 is called. The role is also in the bucket's own account.",
+      "失败发生在借用阶段，还没有调用 S3；而且该角色与存储桶在同一账户。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The role must be created in the partner's account instead of yours.",
+      "该角色应该创建在合作方账户，而不是你的账户。"
+     ],
+     [
+      "The role belongs in the account that owns the data, because only the owner may grant access.",
+      "角色应该在拥有数据的账户中，因为只有所有者才能授权。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The permissions policy of the role does not include `sts:AssumeRole`.",
+      "该角色的权限策略没有包含 `sts:AssumeRole`。"
+     ],
+     [
+      "The role's own policy says what it can do after it is borrowed, not who can borrow it.",
+      "角色自己的策略说明借用之后能做什么，而不是谁可以借用它。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "iam-q7",
+   "lesson": "iam-2",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A payroll company with its own AWS account must read your `payslips` bucket until 31 March and not after. You create a role in your account. Which two settings complete it? (Choose two.)",
+    "一家有自己 AWS 账户的薪资公司需要读取你的 `payslips` 存储桶，截止到 3 月 31 日。你在自己的账户中创建了一个角色。还需要哪两项设置？（选择两项。）"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "A trust policy on the role that names the payroll company's account",
+      "在角色上设置写明薪资公司账户的信任策略"
+     ],
+     [
+      "Without it, STS refuses to lend the role to the payroll company at all.",
+      "没有它，STS 根本不会把角色借给薪资公司。"
+     ]
+    ],
+    [
+     1,
+     [
+      "A permissions policy that allows reading the bucket, with a date condition",
+      "允许读取该存储桶并带有日期条件的权限策略"
+     ],
+     [
+      "The permissions policy is checked on every request, so the date condition ends access on time.",
+      "权限策略在每次请求时都会检查，所以日期条件能准时结束访问。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An access key for the role that is deleted on 31 March",
+      "为该角色创建访问密钥，并在 3 月 31 日删除"
+     ],
+     [
+      "Roles have no permanent access keys. STS issues temporary credentials instead.",
+      "角色没有永久访问密钥，由 STS 签发临时凭证。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An SCP on your organization that allows the payroll company",
+      "在你的组织上附加允许薪资公司的 SCP"
+     ],
+     [
+      "An SCP never grants access and does not apply to principals outside your organization.",
+      "SCP 从不授权，也不适用于组织外部的主体。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A maximum session duration on the role that ends on 31 March",
+      "在角色上设置到 3 月 31 日结束的最长会话时间"
+     ],
+     [
+      "Session duration is a number of hours for one borrow. The company could simply borrow the role again.",
+      "会话时长是单次借用的小时数，对方到期后可以再次借用。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "iam-q8",
+   "lesson": "iam-2",
+   "domain": "secure",
+   "exam": 0,
+   "level": 1,
+   "q": [
+    "A vendor asks you to add an external ID to the trust policy of the role that it borrows in your account. What does the external ID prevent?",
+    "某供应商要求你在它借用的角色的信任策略中加入外部 ID。外部 ID 可以防止什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Another customer of the vendor reaching your account through the vendor",
+      "供应商的其他客户借供应商之手访问你的账户"
+     ],
+     [
+      "The vendor sends your ID only when it works for you, so another customer's request with your role ARN is refused.",
+      "供应商只在为你工作时发送你的 ID，所以别的客户拿你的角色 ARN 发起的请求会被拒绝。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The vendor using the role for longer than the agreed contract period",
+      "供应商在约定的合同期之后继续使用角色"
+     ],
+     [
+      "An external ID has no end date. A date condition would be needed for that.",
+      "外部 ID 没有截止日期，要做到这一点需要日期条件。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The role's temporary credentials being read while in transit",
+      "角色的临时凭证在传输过程中被读取"
+     ],
+     [
+      "Encryption in transit (HTTPS) handles that. The external ID is not used for encryption.",
+      "这由传输加密（HTTPS）负责，外部 ID 与加密无关。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The vendor performing actions that the permissions policy does not list",
+      "供应商执行权限策略没有列出的操作"
+     ],
+     [
+      "The default deny already refuses those, with or without an external ID.",
+      "无论有没有外部 ID，默认拒绝都会拒绝这些操作。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "iam-q9",
+   "lesson": "iam-2",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A developer's role has an identity policy that allows S3 and EC2 actions. Its permissions boundary allows S3 and CloudWatch actions. What can the role do?",
+    "某开发人员的角色有一条允许 S3 和 EC2 操作的身份策略，其权限边界允许 S3 和 CloudWatch 操作。该角色可以做什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "S3 actions only",
+      "只能执行 S3 操作"
+     ],
+     [
+      "An action needs both an allow in the identity policy and room within the boundary. Only S3 is in both.",
+      "操作既要有身份策略允许，又要在边界之内，只有 S3 同时满足。"
+     ]
+    ],
+    [
+     0,
+     [
+      "S3, EC2 and CloudWatch actions",
+      "可以执行 S3、EC2 和 CloudWatch 操作"
+     ],
+     [
+      "The two policies are not added together. The boundary limits the identity policy.",
+      "两条策略不是相加关系，边界会限制身份策略。"
+     ]
+    ],
+    [
+     0,
+     [
+      "S3 and EC2 actions",
+      "可以执行 S3 和 EC2 操作"
+     ],
+     [
+      "EC2 is outside the boundary, so it is refused even though the identity policy allows it.",
+      "EC2 在边界之外，即使身份策略允许也会被拒绝。"
+     ]
+    ],
+    [
+     0,
+     [
+      "S3 and CloudWatch actions",
+      "可以执行 S3 和 CloudWatch 操作"
+     ],
+     [
+      "The boundary never grants anything, and no identity policy allows CloudWatch.",
+      "边界从不授权，也没有身份策略允许 CloudWatch。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "iam-q10",
+   "lesson": "iam-2",
+   "domain": "secure",
+   "exam": 0,
+   "level": 3,
+   "q": [
+    "A central bucket holds approved software packages. Roles in all accounts of an organization already have a policy that allows reading it, and new accounts join every month. What should the bucket policy contain so that it needs no further changes?",
+    "一个中央存储桶存放批准使用的软件包。组织内所有账户的角色都已有允许读取它的策略，而且每月都有新账户加入。存储桶策略应该包含什么，才能以后不必再改？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "An allow with an `aws:PrincipalOrgID` condition",
+      "一条带 `aws:PrincipalOrgID` 条件的允许语句"
+     ],
+     [
+      "Every present and future account in the organization matches the condition automatically.",
+      "组织内现有和将来的所有账户都会自动满足该条件。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An allow that lists the account ID of each account in the organization",
+      "一条允许语句，列出组织中每个账户的 ID"
+     ],
+     [
+      "It works today, but the list must be edited each time an account joins.",
+      "现在可以用，但每次有新账户加入都要修改列表。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An allow for everyone, with an SCP that blocks outsiders",
+      "对所有人允许，再用 SCP 阻止外部人员"
+     ],
+     [
+      "SCPs do not limit callers outside the organization, so the bucket would be public.",
+      "SCP 不限制组织外的调用方，因此存储桶会变成公开的。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An allow with the `aws:SourceIp` condition set to the VPC address ranges",
+      "一条允许语句，`aws:SourceIp` 条件设为各 VPC 的地址范围"
+     ],
+     [
+      "That key matches public addresses, not private VPC ranges, and new accounts would bring new ranges.",
+      "该条件键匹配公有地址而不是 VPC 私有地址，而且新账户会带来新的地址范围。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "iam-q11",
+   "lesson": "iam-3",
+   "domain": "secure",
+   "exam": 0,
+   "level": 1,
+   "q": [
+    "An account has only the default `FullAWSAccess` SCP. A new IAM user in it has no policies and belongs to no group. What happens when the user tries to launch an EC2 instance?",
+    "某账户只有默认的 `FullAWSAccess` SCP。其中一个新 IAM 用户没有任何策略，也不属于任何组。该用户尝试启动 EC2 实例时会怎样？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "The request is refused, because no IAM policy allows it.",
+      "请求被拒绝，因为没有 IAM 策略允许。"
+     ],
+     [
+      "The SCP only leaves room for the action. Without an allow in IAM, the default deny applies.",
+      "SCP 只是没有限制该操作。IAM 中没有允许，就按默认拒绝处理。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The request succeeds, because the SCP allows every action.",
+      "请求成功，因为 SCP 允许所有操作。"
+     ],
+     [
+      "An SCP never grants permissions, even when it is named `FullAWSAccess`.",
+      "SCP 从不授权，即使它的名字叫 `FullAWSAccess`。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The request succeeds only if the user has signed in with MFA.",
+      "只有用户使用 MFA 登录时请求才会成功。"
+     ],
+     [
+      "MFA strengthens the sign-in. It does not add permissions.",
+      "MFA 加强的是登录，不会增加权限。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The request is refused, because SCPs block IAM users by default.",
+      "请求被拒绝，因为 SCP 默认阻止 IAM 用户。"
+     ],
+     [
+      "`FullAWSAccess` blocks nothing. The missing IAM policy is the reason.",
+      "`FullAWSAccess` 不阻止任何操作，原因是缺少 IAM 策略。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "iam-q12",
+   "lesson": "iam-3",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "An SCP attached to the organization's root denies stopping CloudTrail. An administrator in the management account stops a trail there without an error. Why?",
+    "附加在组织根上的 SCP 拒绝停止 CloudTrail。管理账户中的一名管理员在该账户里停止了一个跟踪，没有报错。为什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "SCPs never limit the management account.",
+      "SCP 从不限制管理账户。"
+     ],
+     [
+      "SCPs affect member accounts only, which is one reason to keep daily work out of the management account.",
+      "SCP 只影响成员账户，这也是不在管理账户做日常工作的原因之一。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Administrator access overrides an SCP's deny.",
+      "管理员权限可以覆盖 SCP 的拒绝。"
+     ],
+     [
+      "In a member account, an SCP's explicit deny stops administrators and even root.",
+      "在成员账户中，SCP 的显式拒绝对管理员甚至根用户都有效。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An SCP attached to the root reaches only the top-level OUs.",
+      "附加在根上的 SCP 只作用于顶层 OU。"
+     ],
+     [
+      "An SCP on the root applies to every OU and member account below it.",
+      "根上的 SCP 作用于其下的所有 OU 和成员账户。"
+     ]
+    ],
+    [
+     0,
+     [
+      "SCPs can only allow actions, not deny them.",
+      "SCP 只能允许操作，不能拒绝操作。"
+     ],
+     [
+      "SCPs support deny statements, and deny is the most common way to use them.",
+      "SCP 支持拒绝语句，而且这是最常见的用法。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "iam-q13",
+   "lesson": "iam-3",
+   "domain": "secure",
+   "exam": 0,
+   "level": 1,
+   "q": [
+    "Which statement describes the difference between an SCP and a resource control policy (RCP)?",
+    "下列哪项正确描述了 SCP 与资源控制策略（RCP）的区别？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "An SCP limits your principals, and an RCP limits your resources.",
+      "SCP 限制你的主体，RCP 限制你的资源。"
+     ],
+     [
+      "An RCP therefore also applies to callers from outside the organization, which an SCP cannot reach.",
+      "因此 RCP 对组织外部的调用方也有效，而 SCP 管不到他们。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An SCP limits member accounts, and an RCP limits the management account.",
+      "SCP 限制成员账户，RCP 限制管理账户。"
+     ],
+     [
+      "Neither of the two affects the management account.",
+      "两者都不影响管理账户。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An SCP sets limits, and an RCP grants access to shared resources.",
+      "SCP 设置上限，RCP 授予对共享资源的访问权限。"
+     ],
+     [
+      "Neither grants anything. An IAM or resource-based policy must still allow the request.",
+      "两者都不授权，仍然需要 IAM 策略或基于资源的策略允许请求。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An SCP applies to IAM users, and an RCP applies to IAM roles.",
+      "SCP 适用于 IAM 用户，RCP 适用于 IAM 角色。"
+     ],
+     [
+      "An SCP limits both users and roles in member accounts. An RCP is about resources.",
+      "SCP 对成员账户中的用户和角色都有限制，RCP 针对的是资源。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "iam-q14",
+   "lesson": "iam-3",
+   "domain": "cost",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A group of 12 subsidiaries pays 12 separate AWS bills. Some have unused Savings Plans while others pay full price. What reduces the total cost with the least effort?",
+    "某集团有 12 家子公司，各付各的 AWS 账单。有的 Savings Plans 用不完，有的却按原价付费。怎样最省力地降低总成本？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Join the accounts in one AWS organization.",
+      "把这些账户加入同一个 AWS 组织。"
+     ],
+     [
+      "Consolidated billing adds up usage for volume discounts, and unused Savings Plans cover other accounts.",
+      "整合账单会合并计算用量以获得批量折扣，未用完的 Savings Plans 也可以覆盖其他账户。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move all workloads into one account and close the others.",
+      "把所有工作负载迁到一个账户并关闭其他账户。"
+     ],
+     [
+      "Discounts would be shared, but moving 12 companies' workloads is a very large effort.",
+      "折扣可以共享，但迁移 12 家公司的工作负载工作量极大。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Create cross-account roles between the 12 accounts.",
+      "在 12 个账户之间创建跨账户角色。"
+     ],
+     [
+      "Roles give access to resources. They do not combine bills or share discounts.",
+      "角色用于访问资源，不会合并账单或共享折扣。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Set an AWS Budgets alert in each of the 12 accounts.",
+      "在 12 个账户中各设置一个 AWS Budgets 提醒。"
+     ],
+     [
+      "An alert reports the spending but does not lower it.",
+      "提醒只会报告支出，并不会降低支出。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "iam-q15",
+   "lesson": "iam-3",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A company uses AWS Control Tower. It wants to be told when an account has an unencrypted EBS volume, but creating one must not be blocked. Which type of control fits?",
+    "一家公司使用 AWS Control Tower，希望在某个账户出现未加密的 EBS 卷时得到通知，但不能阻止创建。应使用哪类控制？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "A detective control",
+      "检测性控制"
+     ],
+     [
+      "It uses AWS Config to find and report resources that break the rule, without blocking anything.",
+      "它用 AWS Config 查找并报告违规资源，不会阻止任何操作。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A preventive control",
+      "预防性控制"
+     ],
+     [
+      "It uses SCPs or RCPs to refuse the action, and the company does not want blocking.",
+      "它用 SCP 或 RCP 拒绝操作，而公司不希望阻止。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A proactive control",
+      "主动性控制"
+     ],
+     [
+      "It checks resources before CloudFormation creates them and stops the ones that fail.",
+      "它在 CloudFormation 创建资源之前检查，并阻止不合规的资源。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A permissions boundary",
+      "权限边界"
+     ],
+     [
+      "It limits what a user or role can do. It does not report on existing resources.",
+      "它限制用户或角色能做什么，不会报告已有资源的情况。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "iam-q16",
+   "lesson": "iam-4",
+   "domain": "secure",
+   "exam": 0,
+   "level": 1,
+   "q": [
+    "A company signs its employees in to 30 AWS accounts through IAM Identity Center. What defines what the finance group may do in an account?",
+    "一家公司通过 IAM Identity Center 让员工登录 30 个 AWS 账户。财务组在某个账户里能做什么由什么定义？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "A permission set assigned to the group for that account",
+      "为该组在该账户上分配的权限集"
+     ],
+     [
+      "Identity Center turns the permission set into a role in the account, which the group's members use.",
+      "Identity Center 会把权限集变成该账户中的角色，供组成员使用。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A Cognito user pool group with a role attached",
+      "附加了角色的 Cognito 用户池组"
+     ],
+     [
+      "Cognito serves the customers of an application, not employees who work in AWS accounts.",
+      "Cognito 面向应用的客户，而不是在 AWS 账户中工作的员工。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An SCP that lists the finance group's actions",
+      "列出财务组操作的 SCP"
+     ],
+     [
+      "An SCP cannot grant access and applies to a whole account, not to one group.",
+      "SCP 不能授权，而且作用于整个账户，不针对某个组。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An IAM user group with the same name in each account",
+      "每个账户中同名的 IAM 用户组"
+     ],
+     [
+      "IAM groups hold only IAM users, and these employees have none.",
+      "IAM 用户组只能包含 IAM 用户，而这些员工没有 IAM 用户。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "iam-q17",
+   "lesson": "iam-4",
+   "domain": "secure",
+   "exam": 0,
+   "level": 1,
+   "q": [
+    "Customers sign in to a mobile app through a Cognito user pool. The app must now read a DynamoDB table directly, using temporary AWS credentials. What should be added?",
+    "客户通过 Cognito 用户池登录某移动应用。现在应用需要使用临时 AWS 凭证直接读取 DynamoDB 表。应该添加什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "A Cognito identity pool",
+      "Cognito 身份池"
+     ],
+     [
+      "It exchanges the user pool's token for temporary credentials of an IAM role.",
+      "它用用户池的令牌换取某个 IAM 角色的临时凭证。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A second Cognito user pool",
+      "第二个 Cognito 用户池"
+     ],
+     [
+      "A user pool gives only tokens. It never gives AWS credentials.",
+      "用户池只给出令牌，不会给出 AWS 凭证。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An IAM Identity Center permission set",
+      "IAM Identity Center 权限集"
+     ],
+     [
+      "Identity Center is for employees who use AWS accounts, not for an app's customers.",
+      "Identity Center 面向使用 AWS 账户的员工，不面向应用的客户。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An EC2 instance profile",
+      "EC2 实例配置文件"
+     ],
+     [
+      "An instance profile gives a role to an EC2 instance, and the app runs on phones.",
+      "实例配置文件把角色交给 EC2 实例，而应用运行在手机上。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "iam-q18",
+   "lesson": "iam-4",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A company wants staff to sign in to Amazon WorkSpaces with their existing on-premises Active Directory accounts. Directory data must not be stored in AWS. A reliable private connection already exists. What should it use?",
+    "一家公司希望员工用现有的本地 Active Directory 账号登录 Amazon WorkSpaces，且目录数据不得存储在 AWS 中。已经有可靠的专用连接。应该使用什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "AD Connector",
+      "AD Connector"
+     ],
+     [
+      "It forwards sign-in requests to the on-premises directory and stores nothing in AWS.",
+      "它把登录请求转发到本地目录，不在 AWS 中存储任何内容。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Managed Microsoft AD",
+      "AWS Managed Microsoft AD"
+     ],
+     [
+      "It creates a separate directory in AWS that holds its own data, which the company does not want.",
+      "它会在 AWS 中创建一个存有自己数据的独立目录，不符合公司要求。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A Cognito user pool",
+      "Cognito 用户池"
+     ],
+     [
+      "It is a sign-in service for the customers of an app and does not serve as a directory for WorkSpaces.",
+      "它是面向应用客户的登录服务，不能作为 WorkSpaces 的目录。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Domain controllers on EC2 that replicate the directory",
+      "在 EC2 上运行并复制目录的域控制器"
+     ],
+     [
+      "Replication copies the directory data into AWS, and the company would also have to run the servers.",
+      "复制会把目录数据带到 AWS，而且公司还要自己维护服务器。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "iam-q19",
+   "lesson": "iam-4",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "Servers in a company's own data center upload backups to S3 with IAM user access keys. The company already runs a certificate authority that issues a certificate to each server. How can it remove the long-lived keys?",
+    "某公司自有数据中心的服务器用 IAM 用户访问密钥把备份上传到 S3。公司已有证书颁发机构，并为每台服务器签发证书。如何去掉这些长期密钥？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Exchange the certificates through IAM Roles Anywhere.",
+      "通过 IAM Roles Anywhere 使用这些证书。"
+     ],
+     [
+      "It trusts the company's certificate authority and gives servers outside AWS temporary credentials for a role.",
+      "它信任公司的证书颁发机构，让 AWS 之外的服务器获得角色的临时凭证。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Attach an instance profile with an S3 role to each server.",
+      "给每台服务器附加带 S3 角色的实例配置文件。"
+     ],
+     [
+      "Instance profiles work only for EC2 instances, not for servers in a data center.",
+      "实例配置文件只适用于 EC2 实例，不适用于数据中心的服务器。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Give each server its own IAM user and rotate its keys monthly.",
+      "给每台服务器一个独立的 IAM 用户，并每月轮换密钥。"
+     ],
+     [
+      "The keys are still long-lived and stored on every server.",
+      "密钥仍然是长期有效的，并且存放在每台服务器上。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Register each server as a user in IAM Identity Center.",
+      "把每台服务器注册为 IAM Identity Center 的用户。"
+     ],
+     [
+      "Identity Center signs people in through a browser. It is not meant for unattended servers.",
+      "Identity Center 供人员通过浏览器登录，不适合无人值守的服务器。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "iam-q20",
+   "lesson": "iam-4",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "Players of a mobile game must be able to register with an email address or sign in with a social account. The game then saves files directly to S3. Which two components are needed? (Choose two.)",
+    "某手机游戏的玩家需要能用电子邮件注册或用社交账号登录，之后游戏直接把文件保存到 S3。需要哪两个组件？（选择两项。）"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "A Cognito user pool",
+      "Cognito 用户池"
+     ],
+     [
+      "It handles registration, sign-in and social login for the players.",
+      "它负责玩家的注册、登录和社交账号登录。"
+     ]
+    ],
+    [
+     1,
+     [
+      "A Cognito identity pool",
+      "Cognito 身份池"
+     ],
+     [
+      "It gives signed-in players temporary AWS credentials, so the game can call S3 directly.",
+      "它给已登录的玩家临时 AWS 凭证，让游戏可以直接调用 S3。"
+     ]
+    ],
+    [
+     0,
+     [
+      "IAM Identity Center",
+      "IAM Identity Center"
+     ],
+     [
+      "It is the sign-in service for a company's employees and their AWS accounts.",
+      "它是供公司员工登录 AWS 账户的服务。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Managed Microsoft AD",
+      "AWS Managed Microsoft AD"
+     ],
+     [
+      "It is a directory for company users and Windows servers. It has no public sign-up or social login.",
+      "它是面向公司用户和 Windows 服务器的目录，没有公开注册或社交账号登录。"
+     ]
+    ],
+    [
+     0,
+     [
+      "One IAM user for each player",
+      "为每位玩家创建一个 IAM 用户"
+     ],
+     [
+      "IAM users are not meant for app customers, and their keys would be permanent.",
+      "IAM 用户不适合应用的客户，而且密钥是永久的。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "iam-e1-1",
+   "lesson": "iam-2",
+   "domain": "secure",
+   "exam": 1,
+   "level": 3,
+   "q": [
+    "A retailer connects its AWS account to a cost-reporting service that thousands of companies use. The service borrows a read-only role in each customer's account from its own single AWS account. A security reviewer worries that another customer could enter the retailer's role ARN in the service and see the retailer's data. Which change removes this risk?",
+    "一家零售商把 AWS 账户接入一个有数千家公司使用的成本报告服务。该服务从自己的一个 AWS 账户出发，借用每位客户账户中的只读角色。安全审核人员担心，别的客户可能在该服务中填入零售商的角色 ARN，从而看到零售商的数据。哪项更改可以消除这一风险？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Require the retailer's own external ID in the role's trust policy.",
+      "在角色的信任策略中要求零售商专属的外部 ID。"
+     ],
+     [
+      "The service assigns one ID per customer and would send the other customer's ID, so the trust policy refuses it.",
+      "服务为每位客户分配一个 ID，处理其他客户的请求时会发送那位客户的 ID，因此信任策略会拒绝。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Require a condition with the service's public IP range in the role's permissions policy.",
+      "在角色的权限策略中加入限定该服务公有 IP 范围的条件。"
+     ],
+     [
+      "Requests made for the other customer also come from the service, so they have the same addresses.",
+      "为其他客户发出的请求同样来自该服务，地址是一样的。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Replace the role with an IAM user and give its access keys only to the service.",
+      "用 IAM 用户代替角色，只把访问密钥交给该服务。"
+     ],
+     [
+      "This stores long-lived keys with a third party, which is a larger risk than the current role.",
+      "这会让第三方保存长期密钥，风险比现在的角色更大。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Attach an SCP to the retailer's account that denies access to other companies.",
+      "在零售商的账户上附加拒绝其他公司访问的 SCP。"
+     ],
+     [
+      "The request arrives as the retailer's own role, so the SCP cannot tell which customer started it.",
+      "请求以零售商自己角色的身份到达，SCP 无法分辨是哪位客户发起的。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "iam-e1-2",
+   "lesson": "iam-3",
+   "domain": "secure",
+   "exam": 1,
+   "level": 2,
+   "q": [
+    "A healthcare company has 35 accounts in an organization. By law, its workloads may run only in two European Regions. Nobody in the workload accounts, including account administrators and root users, may create resources in any other Region. Global services such as IAM must keep working. Which solution enforces this with the least operational overhead?",
+    "一家医疗公司在一个组织中有 35 个账户。法律要求其工作负载只能运行在两个欧洲区域。工作负载账户中的任何人，包括账户管理员和根用户，都不能在其他区域创建资源。IAM 等全球服务必须继续正常工作。哪种方案能以最少的运维工作强制做到这一点？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Attach an SCP to the workload OUs that denies other Regions, except for global services.",
+      "在工作负载 OU 上附加 SCP，拒绝其他区域，全球服务除外。"
+     ],
+     [
+      "One SCP with a Region condition limits every principal in all the accounts, including root users.",
+      "一条带区域条件的 SCP 就能限制所有账户中的每个主体，包括根用户。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Attach an IAM policy that denies the other Regions to every administrator role in each account.",
+      "在每个账户的每个管理员角色上附加拒绝其他区域的 IAM 策略。"
+     ],
+     [
+      "IAM policies do not limit the root user, and administrators could remove the policy.",
+      "IAM 策略不限制根用户，管理员也可以移除该策略。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Turn on AWS Config rules in each account that report resources created in the other Regions.",
+      "在每个账户启用 AWS Config 规则，报告在其他区域创建的资源。"
+     ],
+     [
+      "Config reports a resource after it exists. It does not stop the creation.",
+      "Config 在资源创建之后才报告，无法阻止创建。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Attach an RCP to the workload OUs that denies access from the other Regions.",
+      "在工作负载 OU 上附加 RCP，拒绝来自其他区域的访问。"
+     ],
+     [
+      "RCPs protect existing resources of certain services. They do not stop principals from creating resources such as EC2 instances.",
+      "RCP 保护的是某些服务的现有资源，不能阻止主体创建 EC2 实例等资源。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "iam-e1-3",
+   "lesson": "iam-4",
+   "domain": "secure",
+   "exam": 1,
+   "level": 2,
+   "q": [
+    "A fitness company is building a mobile app. Customers sign in with a Cognito user pool, and the app uploads their photos directly to S3 without passing through a server. Each customer must be able to read and write only the files under their own prefix. Which solution meets these requirements most securely?",
+    "一家健身公司正在开发移动应用。客户通过 Cognito 用户池登录，应用不经过服务器，直接把照片上传到 S3。每位客户只能读写自己前缀下的文件。哪种方案能最安全地满足这些要求？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Use an identity pool whose role allows only the customer's own prefix.",
+      "使用身份池，其角色只允许访问客户自己的前缀。"
+     ],
+     [
+      "Each customer gets temporary credentials, and a policy variable with the identity ID selects the prefix.",
+      "每位客户获得临时凭证，策略变量用身份 ID 确定各自的前缀。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Build an access key into the app that belongs to an IAM user with access to the bucket.",
+      "在应用中内置一个对该存储桶有访问权限的 IAM 用户的访问密钥。"
+     ],
+     [
+      "Anyone can extract the key from the app and reach every customer's photos.",
+      "任何人都能从应用中提取密钥，访问所有客户的照片。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Send the user pool token to S3, and check the customer's group in the bucket policy.",
+      "把用户池令牌发送给 S3，在存储桶策略中检查客户所属的组。"
+     ],
+     [
+      "S3 does not accept user pool tokens. They must first be exchanged for AWS credentials.",
+      "S3 不接受用户池令牌，必须先换成 AWS 凭证。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Create an IAM user for each customer at sign-up, and store the keys on the phone.",
+      "客户注册时为其创建 IAM 用户，并把密钥存放在手机上。"
+     ],
+     [
+      "IAM users are limited in number per account, and permanent keys would sit on every phone.",
+      "每个账户的 IAM 用户数量有限，而且每部手机上都会有永久密钥。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "iam-e1-4",
+   "lesson": "iam-2",
+   "domain": "secure",
+   "exam": 1,
+   "level": 3,
+   "q": [
+    "Development teams at an insurance company need to create IAM roles for their own Lambda functions without waiting for the central security team. The security team must be certain that no team can create a role with more access than DynamoDB, S3 and CloudWatch Logs, even by mistake. Which solution meets both needs?",
+    "一家保险公司的开发团队需要自行为 Lambda 函数创建 IAM 角色，而不必等待中央安全团队。安全团队必须确保任何团队都无法创建权限超出 DynamoDB、S3 和 CloudWatch Logs 的角色，误操作也不行。哪种方案同时满足这两个需求？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Allow teams to create roles only with an approved permissions boundary attached.",
+      "只有附加了批准的权限边界时，才允许团队创建角色。"
+     ],
+     [
+      "The boundary caps every role that they create at the three services, whatever policy they attach to it.",
+      "无论团队附加什么策略，边界都会把他们创建的每个角色限制在这三个服务之内。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Allow teams to create roles freely, and review new roles each week with CloudTrail.",
+      "允许团队自由创建角色，每周用 CloudTrail 审查新角色。"
+     ],
+     [
+      "A role with too much access could be used for days before anyone notices.",
+      "权限过大的角色可能使用好几天才被发现。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Attach an SCP to the development accounts that denies creating IAM roles.",
+      "在开发账户上附加拒绝创建 IAM 角色的 SCP。"
+     ],
+     [
+      "This stops excess access, but it also stops the teams from creating the roles they need.",
+      "这能防止权限过大，但团队也无法创建所需的角色了。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Give the teams a role that can use only DynamoDB, S3, CloudWatch Logs and IAM.",
+      "给团队一个只能使用 DynamoDB、S3、CloudWatch Logs 和 IAM 的角色。"
+     ],
+     [
+      "With unrestricted IAM access, a team can still create a new role that has administrator access.",
+      "有了不受限制的 IAM 权限，团队仍然可以创建拥有管理员权限的新角色。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "iam-e1-5",
+   "lesson": "iam-4",
+   "domain": "secure",
+   "exam": 1,
+   "level": 3,
+   "q": [
+    "A bank has 60 AWS accounts in one organization, and its 2,000 employees are managed in an on-premises Active Directory. Employees must reach only the accounts that their AD group needs, with their existing passwords and temporary AWS credentials. The bank wants to manage this in one place. Which two steps should it take? (Choose two.)",
+    "一家银行在一个组织中有 60 个 AWS 账户，2,000 名员工由本地 Active Directory 管理。员工必须用现有密码登录、获得临时 AWS 凭证，并且只能进入其 AD 组需要的账户。银行希望在一处集中管理。应该采取哪两个步骤？（选择两项。）"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Connect IAM Identity Center to the Active Directory through AWS Directory Service.",
+      "通过 AWS Directory Service 把 IAM Identity Center 连接到 Active Directory。"
+     ],
+     [
+      "Employees then sign in with the accounts and groups that they already have.",
+      "员工就可以用已有的账号和组登录。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Assign permission sets to the AD groups for the accounts that each group needs.",
+      "为各 AD 组在其需要的账户上分配权限集。"
+     ],
+     [
+      "Identity Center creates the roles in those accounts, and members receive temporary credentials.",
+      "Identity Center 会在这些账户中创建角色，成员获得临时凭证。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Create a Cognito user pool, and import the employees from the Active Directory.",
+      "创建 Cognito 用户池，并从 Active Directory 导入员工。"
+     ],
+     [
+      "Cognito is for the customers of applications and does not manage access to AWS accounts.",
+      "Cognito 面向应用的客户，不管理对 AWS 账户的访问。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Create an IAM user for each employee in every account, with the same password as in AD.",
+      "在每个账户中为每位员工创建 IAM 用户，密码与 AD 相同。"
+     ],
+     [
+      "This gives permanent identities in 60 places, which must be updated by hand when people move or leave.",
+      "这会在 60 个地方产生永久身份，员工调动或离职时必须手动更新。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Attach an SCP to each account that lists the AD groups allowed to use it.",
+      "在每个账户上附加 SCP，列出允许使用该账户的 AD 组。"
+     ],
+     [
+      "An SCP does not know AD groups and never grants access.",
+      "SCP 不认识 AD 组，也从不授权。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "iam-e2-1",
+   "lesson": "iam-2",
+   "domain": "secure",
+   "exam": 2,
+   "level": 3,
+   "q": [
+    "An ETL job in account A uses the role `etl-role`. In one step it reads a DynamoDB table in account A and writes the result to an S3 bucket in account B, so it must keep its own permissions while it writes. The bucket is not encrypted with a customer managed key. Which two changes are needed for the write? (Choose two.)",
+    "账户 A 中的一个 ETL 作业使用角色 `etl-role`。它在同一步骤中读取账户 A 的 DynamoDB 表，并把结果写入账户 B 的 S3 存储桶，因此写入时必须保留自己的权限。该存储桶没有使用客户托管密钥加密。要完成写入，需要哪两项更改？（选择两项。）"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "In account B, add a bucket policy that allows `etl-role` to put objects.",
+      "在账户 B 中，添加允许 `etl-role` 写入对象的存储桶策略。"
+     ],
+     [
+      "The owner of the bucket must allow the outside role, and the bucket policy does this without a role switch.",
+      "存储桶的所有者必须允许这个外部角色，存储桶策略不需要切换角色就能做到。"
+     ]
+    ],
+    [
+     1,
+     [
+      "In account A, allow `etl-role` to put objects in the bucket.",
+      "在账户 A 中，允许 `etl-role` 向该存储桶写入对象。"
+     ],
+     [
+      "Across accounts, the caller's own policy must allow the action as well as the bucket policy.",
+      "跨账户时，除了存储桶策略，调用方自己的策略也必须允许该操作。"
+     ]
+    ],
+    [
+     0,
+     [
+      "In account B, create a role that allows the write, and let the job assume it for the step.",
+      "在账户 B 中创建允许写入的角色，让作业在该步骤中代入它。"
+     ],
+     [
+      "While it uses the role in account B, the job loses its access to the table in account A.",
+      "使用账户 B 的角色期间，作业会失去对账户 A 中表的访问权限。"
+     ]
+    ],
+    [
+     0,
+     [
+      "In account B, add an SCP that allows `etl-role` to write to the bucket.",
+      "在账户 B 中添加允许 `etl-role` 写入该存储桶的 SCP。"
+     ],
+     [
+      "SCPs never grant access, and they do not apply to a principal from another account.",
+      "SCP 从不授权，也不作用于来自其他账户的主体。"
+     ]
+    ],
+    [
+     0,
+     [
+      "In account A, add the bucket's ARN to the trust policy of `etl-role`.",
+      "在账户 A 中，把该存储桶的 ARN 加入 `etl-role` 的信任策略。"
+     ],
+     [
+      "A trust policy names who may borrow the role. A bucket does not borrow roles.",
+      "信任策略写的是谁可以借用角色，而存储桶不会借用角色。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "iam-e2-2",
+   "lesson": "iam-3",
+   "domain": "secure",
+   "exam": 2,
+   "level": 3,
+   "q": [
+    "A media company has 80 accounts in one organization, and each team writes its own bucket policies. Last month a team accidentally allowed an unknown AWS account to read a bucket. The company wants to guarantee that no identity outside the organization can read S3 data in any member account, even if a bucket policy allows it. Which solution should it use?",
+    "一家媒体公司在一个组织中有 80 个账户，各团队自行编写存储桶策略。上个月，某团队误把存储桶的读取权限给了一个未知的 AWS 账户。公司希望保证：即使存储桶策略允许，组织外的任何身份也无法读取任何成员账户中的 S3 数据。应该使用哪种方案？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "An RCP on the organization's root that denies S3 access to principals outside the organization",
+      "在组织根上附加 RCP，拒绝组织外的主体访问 S3"
+     ],
+     [
+      "An RCP limits what anyone can do to the resources in member accounts, so it overrides a permissive bucket policy.",
+      "RCP 限制任何人对成员账户资源的操作，因此能压过过于宽松的存储桶策略。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An SCP on the organization's root that denies S3 access to principals outside the organization",
+      "在组织根上附加 SCP，拒绝组织外的主体访问 S3"
+     ],
+     [
+      "SCPs limit only the principals in member accounts. The unknown outside account is not affected.",
+      "SCP 只限制成员账户中的主体，对未知的外部账户没有作用。"
+     ]
+    ],
+    [
+     0,
+     [
+      "IAM Access Analyzer in every account, with alerts for buckets that are shared externally",
+      "在每个账户启用 IAM Access Analyzer，对外部共享的存储桶发出提醒"
+     ],
+     [
+      "It finds the mistake after the policy is live. It does not block the outside access.",
+      "它在策略生效后才发现错误，不能阻止外部访问。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A permissions boundary on every role in the member accounts that denies external sharing",
+      "在成员账户的每个角色上设置拒绝外部共享的权限边界"
+     ],
+     [
+      "A boundary limits those roles, not an outside identity that a bucket policy lets in.",
+      "边界只限制这些角色，不限制存储桶策略放进来的外部身份。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "iam-e2-3",
+   "lesson": "iam-3",
+   "domain": "secure",
+   "exam": 2,
+   "level": 2,
+   "q": [
+    "A fast-growing company is moving from one AWS account to about 50. It wants a central log archive, single sign-on, rules that stop teams from turning off logging, and a standard way for teams to request new accounts. The platform team has three people. Which solution has the least operational overhead?",
+    "一家快速成长的公司正在从一个 AWS 账户扩展到约 50 个。它需要集中的日志归档、单点登录、防止团队关闭日志的规则，以及让团队申请新账户的标准流程。平台团队只有三个人。哪种方案的运维工作最少？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Set up AWS Control Tower, and create accounts with Account Factory.",
+      "建立 AWS Control Tower，并用 Account Factory 创建账户。"
+     ],
+     [
+      "Control Tower sets up central logs, sign-on, controls and account creation as one managed service.",
+      "Control Tower 作为一项托管服务，一并建立集中日志、单点登录、控制和账户创建流程。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Create an organization, and write scripts that set up logs, sign-on and SCPs in each new account.",
+      "创建一个组织，并编写脚本在每个新账户中配置日志、登录和 SCP。"
+     ],
+     [
+      "It can work, but three people would have to write and maintain what Control Tower already provides.",
+      "这可以实现，但三个人要自行编写并维护 Control Tower 已经提供的功能。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Keep one account, and separate the teams with IAM groups and resource tags.",
+      "保留一个账户，用 IAM 组和资源标签区分团队。"
+     ],
+     [
+      "The company wants separate accounts, and tags give much weaker isolation than account boundaries.",
+      "公司需要独立的账户，而且标签的隔离效果远不如账户边界。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Turn on AWS Config in each account, and fix problems that it reports by hand.",
+      "在每个账户启用 AWS Config，并手动修复它报告的问题。"
+     ],
+     [
+      "Config checks settings. It does not create accounts, provide sign-on or prevent changes.",
+      "Config 检查设置，不创建账户、不提供登录，也不阻止更改。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "iam-e2-4",
+   "lesson": "iam-4",
+   "domain": "secure",
+   "exam": 2,
+   "level": 3,
+   "q": [
+    "A manufacturer is moving Windows file and SQL Server workloads to AWS. The servers must join a domain, and employees must keep using their accounts from the on-premises Active Directory. Servers in AWS must keep a working domain even when the VPN to the factory is down for a few hours. The IT team does not want to patch domain controllers in AWS. Which solution meets these requirements?",
+    "一家制造商正把 Windows 文件服务和 SQL Server 工作负载迁移到 AWS。服务器必须加入域，员工继续使用本地 Active Directory 中的账号。即使到工厂的 VPN 中断几个小时，AWS 中的服务器也必须有可用的域。IT 团队不想在 AWS 中给域控制器打补丁。哪种方案满足这些要求？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "AWS Managed Microsoft AD with a trust to the on-premises directory",
+      "AWS Managed Microsoft AD，并与本地目录建立信任"
+     ],
+     [
+      "AWS runs a real directory that the servers join, and it keeps running without the VPN.",
+      "AWS 运行一个真正的目录供服务器加入，没有 VPN 时它也能继续运行。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AD Connector in two subnets, pointed at the on-premises directory",
+      "在两个子网中部署 AD Connector，指向本地目录"
+     ],
+     [
+      "It only forwards requests, so the servers have no working domain while the VPN is down.",
+      "它只转发请求，VPN 中断期间服务器就没有可用的域。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Domain controllers on EC2 that replicate the on-premises directory",
+      "在 EC2 上运行复制本地目录的域控制器"
+     ],
+     [
+      "It survives a VPN failure, but the IT team would have to patch and operate the controllers.",
+      "VPN 中断时它仍能工作，但 IT 团队必须给域控制器打补丁并运维。"
+     ]
+    ],
+    [
+     0,
+     [
+      "IAM Identity Center with the on-premises directory as its source",
+      "以本地目录为身份源的 IAM Identity Center"
+     ],
+     [
+      "Identity Center signs people in to AWS accounts and apps. Windows servers cannot join it as a domain.",
+      "Identity Center 用于让人员登录 AWS 账户和应用，Windows 服务器不能把它当作域加入。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "iam-e2-5",
+   "lesson": "iam-4",
+   "domain": "secure",
+   "exam": 2,
+   "level": 2,
+   "q": [
+    "A software team deploys to AWS from GitHub Actions, a build service that runs outside AWS. The pipeline uses the access keys of an IAM user, stored as a repository secret. An audit requires that no long-lived AWS credentials exist and that only one specific repository can deploy. Which solution meets these requirements?",
+    "一个软件团队用 GitHub Actions（运行在 AWS 之外的构建服务）部署到 AWS。流水线使用某个 IAM 用户的访问密钥，保存在代码仓库的机密中。审计要求不得存在长期 AWS 凭证，并且只有某一个指定仓库可以部署。哪种方案满足这些要求？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Trust GitHub as an OIDC provider in IAM, for a role limited to that repository.",
+      "在 IAM 中信任 GitHub 作为 OIDC 提供商，并让角色只接受该仓库。"
+     ],
+     [
+      "The pipeline exchanges a signed token for temporary credentials, and the condition admits only that repository.",
+      "流水线用签名令牌换取临时凭证，信任策略中的条件只接受该仓库。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Store the access keys in AWS Secrets Manager, and let the pipeline read them at each deployment.",
+      "把访问密钥存放在 AWS Secrets Manager，让流水线在每次部署时读取。"
+     ],
+     [
+      "The keys are still long-lived, and the pipeline needs a credential to read the secret.",
+      "密钥仍然长期有效，而且流水线需要凭证才能读取该机密。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Rotate the access keys every day with a Lambda function that updates the repository secret.",
+      "用 Lambda 函数每天轮换访问密钥并更新仓库机密。"
+     ],
+     [
+      "Rotation shortens the exposure, but the key is still a permanent credential until it is replaced.",
+      "轮换能缩短暴露时间，但密钥在被替换之前仍是永久凭证。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Create a role that trusts the whole AWS account, and put the role's ARN in the pipeline settings.",
+      "创建信任整个 AWS 账户的角色，并把角色 ARN 写入流水线设置。"
+     ],
+     [
+      "The pipeline runs outside AWS and has no identity in the account, so it cannot borrow the role.",
+      "流水线运行在 AWS 之外，在账户中没有身份，因此无法借用该角色。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "iam-e3-1",
+   "lesson": "iam-3",
+   "domain": "secure",
+   "exam": 3,
+   "level": 3,
+   "q": [
+    "A university's Research OU has one SCP attached, which allows only EC2, S3 and CloudWatch. The organization's root and the account `genomics` in that OU both have `FullAWSAccess`. A researcher in `genomics` has the AdministratorAccess policy but gets \"access denied\" for every Amazon Athena action. Athena must work for that OU, and services that are not listed must stay blocked. What should the cloud team do?",
+    "某大学的 Research OU 附加了一条 SCP，只允许 EC2、S3 和 CloudWatch。组织的根和该 OU 中的账户 `genomics` 都附加了 `FullAWSAccess`。`genomics` 中的一名研究人员拥有 AdministratorAccess 策略，但所有 Amazon Athena 操作都被拒绝。该 OU 需要能使用 Athena，未列出的服务必须继续被阻止。云团队应该怎么做？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Add the Athena actions to the SCP that is attached to the Research OU.",
+      "在 Research OU 所附加的 SCP 中加入 Athena 操作。"
+     ],
+     [
+      "An action must be allowed at every level, and the OU is the level that does not allow Athena.",
+      "操作必须在每一层都得到允许，而不允许 Athena 的正是这个 OU。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Attach a second SCP that allows Athena to the `genomics` account.",
+      "在 `genomics` 账户上再附加一条允许 Athena 的 SCP。"
+     ],
+     [
+      "The account level already allows everything. An allow there cannot make up for the missing one on the OU.",
+      "账户这一层已经允许所有操作，在这里允许无法弥补 OU 上缺少的允许。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Attach `FullAWSAccess` to the Research OU next to the existing SCP.",
+      "在 Research OU 上把 `FullAWSAccess` 与现有 SCP 一起附加。"
+     ],
+     [
+      "Athena would work, but every other service would also be allowed in the OU.",
+      "Athena 可以使用，但该 OU 中的其他所有服务也会被允许。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add an inline policy that allows Athena to the researcher's role.",
+      "在研究人员的角色上添加允许 Athena 的内联策略。"
+     ],
+     [
+      "The role already has administrator access. An IAM allow cannot go beyond the SCP's limit.",
+      "该角色已经有管理员权限，IAM 的允许无法超出 SCP 的上限。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "iam-e3-2",
+   "lesson": "iam-2",
+   "domain": "secure",
+   "exam": 3,
+   "level": 2,
+   "q": [
+    "A game studio runs 25 projects in one account, and a new project starts nearly every month. All EC2 instances and all developer roles carry a `project` tag. Developers may start and stop only the instances of their own project. The security team does not want to write or change policies when a project starts. Which solution meets these requirements?",
+    "一家游戏工作室在一个账户中运行 25 个项目，几乎每月都有新项目。所有 EC2 实例和开发人员角色都带有 `project` 标签。开发人员只能启动和停止自己项目的实例。安全团队不希望在新项目开始时编写或修改策略。哪种方案满足这些要求？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "One policy that compares the role's `project` tag with the instance's tag",
+      "一条比较角色与实例的 `project` 标签的策略"
+     ],
+     [
+      "It allows the actions when the tags are equal, which covers new projects as soon as they are tagged.",
+      "标签相同时才允许操作，新项目只要打上标签就会自动覆盖。"
+     ]
+    ],
+    [
+     0,
+     [
+      "One policy per project that lists the IDs of the instances in that project",
+      "每个项目一条策略，列出该项目的实例 ID"
+     ],
+     [
+      "Every new project needs a new policy, and every new instance needs an edit.",
+      "每个新项目都要新策略，每个新实例都要修改策略。"
+     ]
+    ],
+    [
+     0,
+     [
+      "One IAM group per project, with a policy that names the project's tag value",
+      "每个项目一个 IAM 组，策略中写明该项目的标签值"
+     ],
+     [
+      "It limits access correctly, but each new project still needs a new group and policy.",
+      "它能正确限制访问，但每个新项目仍需要新的组和策略。"
+     ]
+    ],
+    [
+     0,
+     [
+      "One SCP that denies starting and stopping instances that have no `project` tag",
+      "一条 SCP，拒绝启动和停止没有 `project` 标签的实例"
+     ],
+     [
+      "It does not stop a developer from controlling the tagged instances of another project.",
+      "它不能阻止开发人员操作其他项目带标签的实例。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "iam-e3-3",
+   "lesson": "iam-4",
+   "domain": "secure",
+   "exam": 3,
+   "level": 2,
+   "q": [
+    "An online bookstore exposes its backend through Amazon API Gateway. Customers need to register, reset their own passwords, turn on MFA and optionally sign in with a social account. API Gateway must reject calls from anyone who has not signed in. The developers do not want to store passwords or run a login system. Which solution meets these requirements?",
+    "一家网上书店通过 Amazon API Gateway 提供后端服务。客户需要能注册、自行重置密码、启用 MFA，也可以用社交账号登录。API Gateway 必须拒绝未登录者的调用。开发人员不想存储密码，也不想运行登录系统。哪种方案满足这些要求？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "A Cognito user pool, with API Gateway checking the tokens that it issues",
+      "Cognito 用户池，由 API Gateway 检查它签发的令牌"
+     ],
+     [
+      "The user pool provides all the sign-in features, and an authorizer in API Gateway validates each token.",
+      "用户池提供全部登录功能，API Gateway 中的授权方验证每个令牌。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A Cognito identity pool, with API Gateway open to its unauthenticated role",
+      "Cognito 身份池，API Gateway 对其未验证身份的角色开放"
+     ],
+     [
+      "An identity pool has no registration or password features, and this role would let in people who are not signed in.",
+      "身份池没有注册和密码功能，而且该角色会放行未登录的人。"
+     ]
+    ],
+    [
+     0,
+     [
+      "IAM Identity Center, with one permission set for the bookstore's customers",
+      "IAM Identity Center，为书店客户设置一个权限集"
+     ],
+     [
+      "Identity Center manages employees' access to AWS accounts. It has no public registration.",
+      "Identity Center 管理员工对 AWS 账户的访问，不提供公开注册。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A DynamoDB table of customers, with a Lambda function that checks passwords",
+      "用 DynamoDB 表保存客户，由 Lambda 函数检查密码"
+     ],
+     [
+      "The developers would store passwords and build the login system themselves, which they want to avoid.",
+      "开发人员要自己存储密码并搭建登录系统，这正是他们想避免的。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "iam-e3-4",
+   "lesson": "iam-2",
+   "domain": "secure",
+   "exam": 3,
+   "level": 3,
+   "q": [
+    "Administrators at a logistics company have a policy that allows all RDS actions. After an accident, management decides that deleting an RDS database must require a session signed in with MFA. This must also apply when an administrator uses access keys on the command line. All other work must continue as before. Which change meets these requirements?",
+    "一家物流公司的管理员拥有一条允许所有 RDS 操作的策略。一次事故之后，管理层决定：删除 RDS 数据库必须使用经过 MFA 登录的会话，管理员在命令行使用访问密钥时也一样。其他工作必须照常进行。哪项更改满足这些要求？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Add a statement that denies the delete action when MFA was not used.",
+      "添加一条语句：未使用 MFA 时拒绝删除操作。"
+     ],
+     [
+      "The explicit deny beats the broad allow and leaves every other action untouched.",
+      "显式拒绝优先于宽泛的允许，其他操作不受影响。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add a statement that allows the delete action when the request was made with MFA.",
+      "添加一条语句：请求经过 MFA 验证时允许删除操作。"
+     ],
+     [
+      "The existing policy still allows the delete without MFA, so the new allow restricts nothing.",
+      "现有策略仍然允许不经 MFA 的删除，新的允许没有限制任何操作。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Require every administrator to register an MFA device in the account.",
+      "要求每位管理员在账户中注册 MFA 设备。"
+     ],
+     [
+      "Registering a device does not make a policy check it. Access keys alone would still work.",
+      "注册设备并不会让策略去检查它，仅用访问密钥仍然可以删除。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add a statement that denies every RDS action when MFA was not used in the request.",
+      "添加一条语句：请求未经 MFA 验证时拒绝所有 RDS 操作。"
+     ],
+     [
+      "This protects the databases, but it also blocks the other RDS work that must continue as before.",
+      "这能保护数据库，但也会阻止必须照常进行的其他 RDS 工作。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "iam-e3-5",
+   "lesson": "iam-1",
+   "domain": "secure",
+   "exam": 3,
+   "level": 3,
+   "q": [
+    "Forty contractors assume the same role in a company's account, with sessions that last 12 hours. One contractor's laptop is stolen in the morning while its temporary credentials are still valid. The thief must lose access within minutes. The other contractors may be asked to sign in again, but they must be able to keep working today. What should the company do?",
+    "四十名承包商在某公司的账户中代入同一个角色，会话时长为 12 小时。早上，一名承包商的笔记本电脑被盗，上面的临时凭证仍然有效。必须在几分钟内切断窃贼的访问。可以要求其他承包商重新登录，但他们今天必须能继续工作。公司应该怎么做？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Attach a policy to the role that denies sessions issued before now.",
+      "在角色上附加一条策略，拒绝此刻之前签发的会话。"
+     ],
+     [
+      "The deny is checked on every request, so old credentials stop working while new sessions are accepted.",
+      "每次请求都会检查这条拒绝，所以旧凭证失效，而新会话可以正常使用。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Remove the contractor whose laptop was stolen from the role's trust policy.",
+      "把笔记本被盗的承包商从角色的信任策略中移除。"
+     ],
+     [
+      "This stops new sessions only. The stolen credentials would work until they expire.",
+      "这只能阻止新会话，被盗的凭证在过期之前仍然有效。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Reduce the maximum session duration of the role from 12 hours to 1 hour.",
+      "把该角色的最长会话时间从 12 小时缩短到 1 小时。"
+     ],
+     [
+      "The setting applies to sessions issued later. It does not shorten one that already exists.",
+      "该设置只对之后签发的会话生效，不会缩短已有的会话。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Delete the role, and create a new one with another name for the contractors tomorrow.",
+      "删除该角色，明天再为承包商创建一个不同名称的新角色。"
+     ],
+     [
+      "This cuts off the thief, but the other contractors could not work for the rest of the day.",
+      "这能切断窃贼的访问，但其他承包商今天就无法继续工作了。"
+     ]
+    ]
+   ]
+  }
+ ]
+}

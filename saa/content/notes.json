@@ -1,0 +1,1027 @@
+[
+ {
+  "area": "iam",
+  "title": [
+   "IAM and Access Control",
+   "IAM 与访问控制"
+  ],
+  "chapters": [
+   {
+    "title": [
+     "What IAM does",
+     "IAM 的作用"
+    ],
+    "body": [
+     "**IAM** stands for **Identity and Access Management**. For every request, it answers two questions:\n\n1. **Who are you?** (identity)\n2. **What are you allowed to do?** (access)\n\nWhatever proves an identity is called a **credential**. Access keys are one type.",
+     "**IAM** 是 **Identity and Access Management**（身份与访问管理）的缩写。对每一个请求，它回答两个问题：\n\n1. **你是谁？**（身份）\n2. **你可以做什么？**（访问权限）\n\n用来证明身份的东西叫**凭证**。访问密钥就是其中一种。"
+    ]
+   },
+   {
+    "title": [
+     "The stored-key problem",
+     "存放密钥的难题"
+    ],
+    "body": [
+     "An app on EC2 keeps its access keys in a config file. Moving them into Secrets Manager seems safer, but Secrets Manager also needs the caller to prove who it is:\n\n1. The app needs a credential to open Secrets Manager.\n2. That credential is locked inside Secrets Manager.\n3. The first request is refused.\n\nStoring that first credential anywhere else on the instance only brings back the config file problem. The way out is to **store no credential at all**.",
+     "EC2 上的应用把访问密钥放在配置文件里。移到 Secrets Manager 看起来更安全，但 Secrets Manager 同样要求调用者证明身份：\n\n1. 应用需要凭证才能打开 Secrets Manager。\n2. 这个凭证锁在 Secrets Manager 里面。\n3. 第一个请求就被拒绝。\n\n把这第一个凭证存到实例上的其他地方，只会回到配置文件的老问题。出路是**完全不存放凭证**。"
+    ]
+   },
+   {
+    "title": [
+     "IAM roles",
+     "IAM 角色"
+    ],
+    "body": [
+     "A **role** is an identity with permissions attached, but no password and no permanent keys.\n\n1. A person creates the role once and decides what it may do.\n2. The role is attached to the place where the code runs. On EC2, the wrapper that attaches it is an **instance profile**.\n3. AWS supplies **temporary credentials** and renews them automatically. The service behind them is **STS** (Security Token Service).\n4. The AWS SDK finds those credentials by itself.\n\nThis works for instances launched at 3 a.m. too: the human decision was made in advance.\n\n### User vs role\n\n| | IAM user + access keys | IAM role |\n|---|---|---|\n| Think of it as | A personal key | A job badge borrowed from reception |\n| Lifetime | Until someone turns it off | Temporary, usually hours |\n| Renewal | By hand | Automatic |\n| Stored by me | Yes | No |\n| Stolen copy a month later | Still works | Expired |\n\nA stolen copy of role credentials works until it expires. A role limits the damage; it doesn't prevent theft.\n\n### The attached role decides, not the launcher\n\n| Instance | Launched by | Role attached | Request |\n|---|---|---|---|\n| 11 | Hand | No | Fails |\n| 12 | Hand | Yes | Succeeds |\n| 13 | Auto Scaling | No | Fails |\n\n### No key in the code\n\nWith access keys:\n\n```python\ndb = boto3.client(\n    \"dynamodb\",\n    aws_access_key_id=\"AKIA...\",\n    aws_secret_access_key=\"...\",\n)\ndb.put_item(TableName=\"orders\", Item=record)\n```\n\nWith a role:\n\n```python\ndb = boto3.client(\"dynamodb\")\ndb.put_item(TableName=\"orders\", Item=record)\n```\n\nIf the second version goes public, a stranger can copy it, but on their laptop it has no role and no credentials, so the request fails. In my Lambda function, the same code succeeds because the role is attached there.\n\n> The code says **what to do**. The attached role proves **who is asking**.\n\nAWS judges a request by its credentials. A stranger holding valid access keys looks exactly like the app.",
+     "**角色**是一个附带权限的身份，但没有密码，也没有永久密钥。\n\n1. 由人创建一次角色，并决定它可以做什么。\n2. 把角色附加到代码运行的地方。在 EC2 上，负责附加角色的外壳叫**实例配置文件**（instance profile）。\n3. AWS 提供**临时凭证**并自动更新。背后的服务是 **STS**（Security Token Service）。\n4. AWS SDK 会自己找到这些凭证。\n\n凌晨 3 点启动的实例也没问题：人的决定早已提前做好。\n\n### 用户与角色\n\n| | IAM 用户 + 访问密钥 | IAM 角色 |\n|---|---|---|\n| 可以理解为 | 私人钥匙 | 从前台借用的工作证 |\n| 有效期 | 直到有人停用 | 临时，通常几小时 |\n| 更新 | 手动 | 自动 |\n| 需要我保存 | 是 | 否 |\n| 被盗副本一个月后 | 仍然有效 | 已过期 |\n\n被盗的角色凭证在过期之前仍然有效。角色能限制损失，但不能防止被盗。\n\n### 起决定作用的是附加的角色，不是谁启动的\n\n| 实例 | 启动方式 | 是否附加角色 | 请求 |\n|---|---|---|---|\n| 11 | 手动 | 否 | 失败 |\n| 12 | 手动 | 是 | 成功 |\n| 13 | Auto Scaling | 否 | 失败 |\n\n### 代码里没有密钥\n\n使用访问密钥：\n\n```python\ndb = boto3.client(\n    \"dynamodb\",\n    aws_access_key_id=\"AKIA...\",\n    aws_secret_access_key=\"...\",\n)\ndb.put_item(TableName=\"orders\", Item=record)\n```\n\n使用角色：\n\n```python\ndb = boto3.client(\"dynamodb\")\ndb.put_item(TableName=\"orders\", Item=record)\n```\n\n如果第二个版本被公开，陌生人可以复制代码，但他的电脑上没有角色，也没有凭证，所以请求会失败。同样的代码在我的 Lambda 函数里能成功，因为那里附加了角色。\n\n> 代码说明**要做什么**。附加的角色证明**是谁在请求**。\n\nAWS 根据凭证判断请求。持有有效访问密钥的陌生人，在 AWS 看来和应用没有区别。"
+    ]
+   },
+   {
+    "title": [
+     "How policies are evaluated",
+     "策略如何评估"
+    ],
+    "body": [
+     "1. Does any policy explicitly **deny** it? Refused.\n2. If not, does any policy explicitly **allow** it? Allowed.\n3. Neither? Refused. This is **default deny** (implicit deny).\n\n**An explicit deny always wins**, however many allows there are. Policies have no order. This makes a deny a guardrail: someone adding a broad allow later can't remove the protection by accident.\n\n### Default deny vs explicit deny\n\n```\nVersion 1:  Allow  add item       on orders\n\nVersion 2:  Allow  add item       on orders\n            Deny   read, delete   on orders\n```\n\nBoth refuse reads today. If a second policy later allows reading, it works in Version 1 and still fails in Version 2.\n\n### Compared with the VPC firewalls\n\n| | How it decides |\n|---|---|\n| Security Group | Any matching allow passes. No deny rules |\n| NACL | Lowest-numbered matching rule wins |\n| IAM policies | Explicit deny, then allow, then default deny. No order |",
+     "1. 有没有策略显式**拒绝**？有就拒绝。\n2. 如果没有，有没有策略显式**允许**？有就允许。\n3. 都没有？拒绝。这就是**默认拒绝**（隐式拒绝）。\n\n**显式拒绝永远优先**，不管有多少条允许。策略没有先后顺序。因此拒绝可以当作护栏：以后有人添加宽泛的允许时，不会不小心去掉这层保护。\n\n### 默认拒绝与显式拒绝\n\n```\n版本 1：  允许  添加记录     on orders\n\n版本 2：  允许  添加记录     on orders\n          拒绝  读取、删除   on orders\n```\n\n现在两个版本都拒绝读取。如果以后再加一条允许读取的策略，版本 1 可以读取，版本 2 仍然失败。\n\n### 与 VPC 防火墙对比\n\n| | 如何决定 |\n|---|---|\n| 安全组 | 有任何一条匹配的允许就放行，没有拒绝规则 |\n| NACL | 编号最小的匹配规则生效 |\n| IAM 策略 | 先看显式拒绝，再看允许，最后默认拒绝。没有顺序 |"
+    ]
+   },
+   {
+    "title": [
+     "Least privilege",
+     "最小权限"
+    ],
+    "body": [
+     "Allow only the actions needed, only on the resources needed. A function that adds orders gets \"allow add item on the orders table\" and nothing else.\n\nFull administrator access plus one deny is not least privilege: everything except that one action is still open.",
+     "只允许需要的操作，只针对需要的资源。一个负责添加订单的函数，只需要“允许在 orders 表中添加记录”，别的都不给。\n\n完全管理员权限再加一条拒绝，不是最小权限：除了那一个操作，其他全都开放。"
+    ]
+   },
+   {
+    "title": [
+     "Cross-account access",
+     "跨账户访问"
+    ],
+    "body": [
+     "An audit company with its own AWS account must read files in my `reports` bucket for three months. I don't create a user and send them keys. I create a **role in my account** that they can borrow.\n\nIt has to be my account, because only I may grant access to my data. If a policy written in someone else's account were enough, anyone could give themselves access to any company's files.\n\n### Two policies on one role\n\n| Policy | Question it answers | For the audit company |\n|---|---|---|\n| **Trust policy** | Who may borrow this role? | The audit company's account |\n| **Permissions policy** | What does the role allow? | Read files in the reports bucket |\n\n### How they borrow it\n\n1. Their software asks STS to borrow the role. This call is **AssumeRole**.\n2. STS checks the trust policy. If they aren't listed, it refuses.\n3. If they are, STS returns temporary credentials.\n4. Their software calls S3, and the permissions policy decides what's allowed.\n\nTheir own account must also allow their software to call AssumeRole on my role. For my own EC2 instances and Lambda functions, AWS does the borrowing for me.\n\n### Which policy is broken?\n\n| Setup | Fails at | Fix |\n|---|---|---|\n| Trust is right, permissions are empty | Reading the files (default deny) | Permissions policy |\n| Permissions are right, trust doesn't list them | Borrowing the role | Trust policy |\n\n### Ending the access\n\n- **Removing them from the trust policy** stops new borrowing. Credentials already issued keep working until they expire.\n- **Changing the permissions policy** affects credentials already in use, because permissions are checked on every request. Use this to stop access right away (allow a few seconds for the change to spread).\n\n> The trust policy is checked when the role is borrowed. The permissions policy is checked on every request.\n\n### Access that ends on a date\n\nA role has no built-in end date. Its credentials expire within hours, but the partner can simply borrow it again. To end access on a date, add a **condition** to a policy, such as \"allow only before 24 January, 00:00\".\n\nSay the partner borrows the role at 23:30 for one hour, and access should end at 00:00:\n\n| Date condition in | At 00:10 |\n|---|---|\n| Trust policy only | They can still read until 00:30, but can't borrow again |\n| Permissions policy only | Refused |\n\nSo the permissions policy is the one that ends access on time. Setting the date in both is tidier.",
+     "一家审计公司有自己的 AWS 账户，需要在三个月内读取我的 `reports` 存储桶。我不会创建用户再把密钥发给他们，而是**在我的账户里创建一个角色**，让他们借用。\n\n角色必须在我的账户里，因为只有我才能授权别人访问我的数据。如果别人账户里写的策略就足够，那么任何人都可以给自己授权，读取任何公司的文件。\n\n### 一个角色上的两种策略\n\n| 策略 | 回答的问题 | 对审计公司来说 |\n|---|---|---|\n| **信任策略** | 谁可以借用这个角色？ | 审计公司的账户 |\n| **权限策略** | 这个角色允许做什么？ | 读取 reports 存储桶里的文件 |\n\n### 他们如何借用角色\n\n1. 他们的软件向 STS 请求借用角色，这个调用叫 **AssumeRole**。\n2. STS 检查信任策略。如果他们不在名单里，就拒绝。\n3. 如果在名单里，STS 返回临时凭证。\n4. 他们的软件调用 S3，由权限策略决定允许做什么。\n\n他们自己的账户也必须允许软件对我的角色调用 AssumeRole。对于我自己的 EC2 实例和 Lambda 函数，AWS 会替我完成借用这一步。\n\n### 是哪个策略出了问题？\n\n| 配置 | 失败的步骤 | 要修改的策略 |\n|---|---|---|\n| 信任正确，权限为空 | 读取文件（默认拒绝） | 权限策略 |\n| 权限正确，信任名单里没有他们 | 借用角色 | 信任策略 |\n\n### 结束访问\n\n- **从信任策略里移除他们**，只能阻止新的借用。已经签发的凭证在过期前仍然有效。\n- **修改权限策略**会影响正在使用的凭证，因为每个请求都会检查权限。需要立即停止访问时用这个方法（更改生效可能需要几秒）。\n\n> 信任策略在借用角色时检查。权限策略在每个请求时检查。\n\n### 到期自动结束的访问\n\n角色没有内置的结束日期。它的凭证几小时后就会过期，但合作方可以再次借用。要让访问在某一天结束，就在策略里加一个**条件**，例如“只在 1 月 24 日 00:00 之前允许”。\n\n假设合作方在 23:30 借用角色，有效期一小时，而访问应该在 00:00 结束：\n\n| 日期条件写在 | 00:10 时 |\n|---|---|\n| 只写在信任策略 | 仍可读取到 00:30，但不能再次借用 |\n| 只写在权限策略 | 被拒绝 |\n\n所以能准时结束访问的是权限策略。两边都写会更严谨。"
+    ]
+   },
+   {
+    "title": [
+     "Resource-based policies",
+     "基于资源的策略"
+    ],
+    "body": [
+     "Some resources can carry their own policy. An S3 bucket can have a **bucket policy**.\n\n| | Attached to | Says |\n|---|---|---|\n| **Identity-based policy** | A user, group or role | What this identity may do |\n| **Resource-based policy** | A resource, such as a bucket | Who may use this resource, and how |\n\nWithin one account:\n\n- An allow in **either** place is enough. A bucket policy that allows Dan lets him read, even if his IAM policies never mention S3.\n- A deny in **either** place wins. A bucket policy that denies Maria blocks her, even with full administrator access.\n\nA bucket policy doesn't replace a role for an app. The app still needs an identity, and the bucket policy can then name that role.",
+     "有些资源可以自带策略。S3 存储桶可以有**存储桶策略**。\n\n| | 附加在 | 说明 |\n|---|---|---|\n| **基于身份的策略** | 用户、组或角色 | 这个身份可以做什么 |\n| **基于资源的策略** | 资源，例如存储桶 | 谁可以怎样使用这个资源 |\n\n在同一个账户里：\n\n- **任意一边**允许就够了。存储桶策略允许 Dan，他就能读取，即使他的 IAM 策略完全没有提到 S3。\n- **任意一边**拒绝就会被拒绝。存储桶策略拒绝 Maria，她就读不了，即使她有完全管理员权限。\n\n对应用来说，存储桶策略不能代替角色。应用仍然需要一个身份，存储桶策略可以写明那个角色。"
+    ]
+   },
+   {
+    "title": [
+     "Organizations and SCPs",
+     "Organizations 与 SCP"
+    ],
+    "body": [
+     "**AWS Organizations** groups many accounts under one central account. A **service control policy (SCP)** sets the outer limit of what anyone in a member account can do.\n\n- An SCP **never grants** permission. It only limits.\n- A request must be allowed by the SCP **and** by an IAM or resource-based policy.\n- An explicit deny in either one always wins.\n- An SCP even limits the root user of a member account. It doesn't limit the central (management) account.\n\nAn SCP that allows only S3 and EC2:\n\n| Person | IAM policy | Tries | IAM allows? | SCP allows? | Result |\n|---|---|---|---|---|---|\n| Maria | Everything | Create a DynamoDB table | Yes | No | Refused |\n| Tom | None | Read from S3 | No | Yes | Refused |\n| Maria | Everything | Read from S3 | Yes | Yes | Allowed |\n\n> **Exam cue:** \"nobody in the account, not even administrators\" → **SCP with an explicit deny**.",
+     "**AWS Organizations** 把多个账户归到一个中心账户之下。**服务控制策略（SCP）** 规定成员账户里任何人能做的事情的最大范围。\n\n- SCP **从不授予**权限，只做限制。\n- 请求必须同时得到 SCP **和** IAM 策略（或基于资源的策略）的允许。\n- 任意一边的显式拒绝永远优先。\n- SCP 甚至能限制成员账户的根用户，但不限制中心（管理）账户。\n\n一个只允许 S3 和 EC2 的 SCP：\n\n| 人员 | IAM 策略 | 尝试 | IAM 允许？ | SCP 允许？ | 结果 |\n|---|---|---|---|---|---|\n| Maria | 全部允许 | 创建 DynamoDB 表 | 是 | 否 | 拒绝 |\n| Tom | 没有 | 读取 S3 | 否 | 是 | 拒绝 |\n| Maria | 全部允许 | 读取 S3 | 是 | 是 | 允许 |\n\n> **考试提示：** “账户里任何人都不行，管理员也不行” → **带显式拒绝的 SCP**。"
+    ]
+   },
+   {
+    "title": [
+     "Users, groups and the root user",
+     "用户、用户组与根用户"
+    ],
+    "body": [
+     "### Account vs user\n\nAn **AWS account** is the container that holds the resources and the bill. An **IAM user** is one person's identity inside it. Six developers need six users in one account, not six accounts. Separate users also show who did what.\n\n### User groups\n\nA **user group** is a collection of users that share policies. It isn't an identity and can't sign in.\n\n| Change | One step |\n|---|---|\n| New developers join | Add them to the developers group |\n| Everyone needs a new permission | Attach it to the group once |\n| Dan moves to finance | Add him to finance **and remove him from developers** |\n\nForgetting to remove him leaves him with permissions he no longer needs.\n\n### The root user\n\nEvery account starts with a **root user**, which can do everything. IAM policies inside the account can't limit it.\n\n- Turn on **MFA** (multi-factor authentication): a password plus something I have, such as a code on my phone.\n- Create no access keys for it.\n- Don't use it for daily work. Use it once to create an administrator user, then lock it away for the few jobs only root can do, such as closing the account.\n\nThe administrator user manages everyone's permissions. If its password leaks, it can be disabled, which isn't possible with root. It can still give itself more permissions, so it needs MFA too.\n\n### Signing in at a company\n\nEmployees often have no IAM users at all. They sign in through **IAM Identity Center** with their company login and get temporary credentials for a role. This suits many employees using many accounts.",
+     "### 账户与用户\n\n**AWS 账户**是存放资源和账单的容器。**IAM 用户**是其中某一个人的身份。六个开发者需要的是一个账户里的六个用户，不是六个账户。分开的用户还能看出是谁做了什么。\n\n### 用户组\n\n**用户组**是共用策略的一组用户。它不是身份，也不能登录。\n\n| 变化 | 一步完成 |\n|---|---|\n| 新开发者加入 | 把他们加入开发组 |\n| 所有人都需要新权限 | 在组上附加一次 |\n| Dan 调到财务 | 加入财务组，**并从开发组移除** |\n\n忘记移除，他就会保留不再需要的权限。\n\n### 根用户\n\n每个账户一开始都有一个**根用户**，它可以做任何事。账户内的 IAM 策略无法限制它。\n\n- 开启 **MFA**（多重身份验证）：密码加上我持有的东西，例如手机上的验证码。\n- 不要为它创建访问密钥。\n- 不用于日常工作。只用它创建一次管理员用户，然后锁起来，留给只有根用户能做的少数事情，例如关闭账户。\n\n由管理员用户管理大家的权限。如果它的密码泄露，可以停用它，而根用户做不到这一点。不过它可以给自己增加权限，所以同样需要 MFA。\n\n### 公司里的登录方式\n\n员工通常根本没有 IAM 用户。他们用公司账号通过 **IAM Identity Center** 登录，并得到某个角色的临时凭证。这适合许多员工使用许多账户的情况。"
+    ]
+   },
+   {
+    "title": [
+     "Corrections",
+     "纠正"
+    ],
+    "body": [
+     "- **IAM is not \"Information Access Manager\".** It's Identity and Access Management.\n- **A role isn't a robot that manages a key.** It's an identity. AWS issues and renews the temporary credentials.\n- **With a role, there is no key in the code**, not even a hidden one.\n- **IAM user access keys have no built-in expiry date.** Expiring credentials come from roles.\n- **Being launched by Auto Scaling doesn't grant access.** The attached role does.\n- **A role can't be attached to someone else's account.** It lives in my account, and they borrow it.\n- **An SCP doesn't grant anything.** I thought Tom, with no IAM policies, could read S3 because the SCP allowed it. Default deny still refuses him.\n- **STS isn't part of every request.** It's only involved when someone borrows a role.\n- **A role is attached once**, not each time the app needs it.\n- **Root isn't for changing permissions day to day.** An administrator user does that.\n- **What's permanent about a user is the credentials, not the permissions.** Permissions can change at any time, for users and roles alike.\n- **People borrow roles; machines have them attached.** A role can't sign in by itself.\n- **STS only does the lending.** It checks the trust policy, and the permissions policy decides what the role can do.",
+     "- **IAM 不是“Information Access Manager”。** 它是 Identity and Access Management。\n- **角色不是管理密钥的机器人。** 它是一个身份，临时凭证由 AWS 签发和更新。\n- **使用角色时，代码里没有密钥**，也没有隐藏的密钥。\n- **IAM 用户的访问密钥没有内置的过期时间。** 会过期的凭证来自角色。\n- **由 Auto Scaling 启动并不会带来权限。** 附加的角色才会。\n- **角色不能附加到别人的账户上。** 它留在我的账户里，由对方来借用。\n- **SCP 不授予任何权限。** 我以为没有 IAM 策略的 Tom 能读取 S3，因为 SCP 允许。实际上默认拒绝仍然会拒绝他。\n- **并不是每个请求都经过 STS。** 只有借用角色时才会用到它。\n- **角色只需附加一次**，不是应用每次使用时都附加。\n- **根用户不用来做日常的权限修改。** 那是管理员用户的工作。\n- **用户身上永久的是凭证，不是权限。** 用户和角色的权限都可以随时修改。\n- **人借用角色，机器附加角色。** 角色自己不能登录。\n- **STS 只负责借出。** 它检查信任策略，而角色能做什么由权限策略决定。"
+    ]
+   }
+  ],
+  "checklist": [
+   [
+    "IAM answers \"who are you\" and \"what may you do\"",
+    "IAM 回答“你是谁”和“你可以做什么”"
+   ],
+   [
+    "Why storing the first credential in Secrets Manager can't work",
+    "为什么不能把第一个凭证存进 Secrets Manager"
+   ],
+   [
+    "A role has permissions but no permanent keys",
+    "角色有权限，但没有永久密钥"
+   ],
+   [
+    "An instance profile attaches a role to an EC2 instance",
+    "实例配置文件把角色附加到 EC2 实例"
+   ],
+   [
+    "STS issues temporary credentials, and AWS renews them",
+    "STS 签发临时凭证，由 AWS 自动更新"
+   ],
+   [
+    "User keys last until turned off; role credentials expire",
+    "用户密钥在停用前一直有效，角色凭证会过期"
+   ],
+   [
+    "Why public code that relies on a role gives a stranger nothing",
+    "为什么依赖角色的代码公开后，陌生人什么也得不到"
+   ],
+   [
+    "Default deny: anything not allowed is refused",
+    "默认拒绝：没有被允许的都会被拒绝"
+   ],
+   [
+    "An explicit deny beats any number of allows",
+    "显式拒绝胜过任意数量的允许"
+   ],
+   [
+    "The difference between default deny and explicit deny when an allow is added later",
+    "以后添加允许时，默认拒绝与显式拒绝的区别"
+   ],
+   [
+    "Least privilege: only the needed actions on the needed resources",
+    "最小权限：只给需要的操作和需要的资源"
+   ],
+   [
+    "Cross-account access: the role is created in the account that owns the data",
+    "跨账户访问：角色创建在拥有数据的账户里"
+   ],
+   [
+    "Trust policy = who may borrow; permissions policy = what it allows",
+    "信任策略 = 谁可以借用；权限策略 = 允许做什么"
+   ],
+   [
+    "AssumeRole asks STS for the role's temporary credentials",
+    "AssumeRole 向 STS 申请角色的临时凭证"
+   ],
+   [
+    "Trust changes stop new borrowing; permission changes affect credentials in use",
+    "修改信任策略阻止新的借用；修改权限策略影响正在使用的凭证"
+   ],
+   [
+    "A role has no end date; a date condition in the permissions policy ends access on time",
+    "角色没有结束日期；在权限策略里加日期条件才能准时结束访问"
+   ],
+   [
+    "Identity-based vs resource-based policies",
+    "基于身份的策略与基于资源的策略"
+   ],
+   [
+    "In one account, an allow in either place is enough and a deny in either place wins",
+    "同一账户里，任意一边允许就够，任意一边拒绝就被拒绝"
+   ],
+   [
+    "An SCP limits but never grants",
+    "SCP 只限制，从不授权"
+   ],
+   [
+    "With an SCP, a request must be allowed on both sides",
+    "有 SCP 时，请求必须两边都允许"
+   ],
+   [
+    "An AWS account is a container; an IAM user is one person's identity",
+    "AWS 账户是容器，IAM 用户是某一个人的身份"
+   ],
+   [
+    "Groups hold shared policies and can't sign in",
+    "用户组保存共用的策略，不能登录"
+   ],
+   [
+    "When someone changes teams, remove the old group too",
+    "有人换团队时，也要从旧组移除"
+   ],
+   [
+    "Root: MFA on, no access keys, no daily use",
+    "根用户：开启 MFA、没有访问密钥、不用于日常工作"
+   ],
+   [
+    "IAM Identity Center: company sign-in with temporary credentials",
+    "IAM Identity Center：用公司账号登录，得到临时凭证"
+   ]
+  ],
+  "cards": [
+   {
+    "id": "iam-cn1",
+    "q": [
+     "An EC2 app must read files from one S3 bucket. How does it get access?",
+     "EC2 应用需要读取一个 S3 存储桶里的文件，怎样获得权限？"
+    ],
+    "a": [
+     "Attach a role whose policy allows reading that bucket. No access keys.",
+     "附加一个角色，其策略允许读取这个存储桶。不使用访问密钥。"
+    ]
+   },
+   {
+    "id": "iam-cn2",
+    "q": [
+     "Same app, same account, but no role attached. What happens?",
+     "同一个应用、同一个账户，但没有附加角色，会怎样？"
+    ],
+    "a": [
+     "The request fails. The app has no credentials.",
+     "请求失败，因为应用没有凭证。"
+    ]
+   },
+   {
+    "id": "iam-cn3",
+    "q": [
+     "One policy allows all S3 actions, another denies deleting, a third allows everything. Can the role delete?",
+     "一条策略允许所有 S3 操作，另一条拒绝删除，第三条允许一切。角色能删除吗？"
+    ],
+    "a": [
+     "No. An explicit deny always wins.",
+     "不能。显式拒绝永远优先。"
+    ]
+   },
+   {
+    "id": "iam-cn4",
+    "q": [
+     "A policy allows only reading a secret. Can the role delete it?",
+     "策略只允许读取一个密钥，角色能删除它吗？"
+    ],
+    "a": [
+     "No. Default deny.",
+     "不能。默认拒绝。"
+    ]
+   },
+   {
+    "id": "iam-cn5",
+    "q": [
+     "Access keys were copied from an instance a month ago. Do they still work?",
+     "一个月前从实例上复制走的访问密钥还有效吗？"
+    ],
+    "a": [
+     "Yes, unless someone deactivated or deleted them. Role credentials would have expired.",
+     "有效，除非有人停用或删除了它。角色凭证则早已过期。"
+    ]
+   },
+   {
+    "id": "iam-cn6",
+    "q": [
+     "Another company's software needs to read one of my buckets. What do I set up?",
+     "另一家公司的软件需要读取我的一个存储桶，我该怎么设置？"
+    ],
+    "a": [
+     "A role in my account: the trust policy names their account, and the permissions policy allows only reading that bucket.",
+     "在我的账户里创建一个角色：信任策略写明对方的账户，权限策略只允许读取这个存储桶。"
+    ]
+   },
+   {
+    "id": "iam-cn7",
+    "q": [
+     "They borrowed the role 10 minutes ago for one hour. I remove them from the trust policy. Can they still read?",
+     "他们 10 分钟前借用了角色，有效期一小时。我把他们从信任策略里移除，他们还能读取吗？"
+    ],
+    "a": [
+     "Yes, until the credentials expire. To stop it now, change the permissions policy.",
+     "能，直到凭证过期。要立即停止，就修改权限策略。"
+    ]
+   },
+   {
+    "id": "iam-cn8",
+    "q": [
+     "An SCP allows only S3 and EC2. A user has no IAM policies. Can they read from S3?",
+     "SCP 只允许 S3 和 EC2。一个用户没有任何 IAM 策略，他能读取 S3 吗？"
+    ],
+    "a": [
+     "No. The SCP doesn't grant anything, and default deny refuses them.",
+     "不能。SCP 不授予权限，默认拒绝会拒绝他。"
+    ]
+   },
+   {
+    "id": "iam-cn9",
+    "q": [
+     "Nobody in the account, including administrators, may delete a bucket. What do I use?",
+     "账户里任何人，包括管理员，都不能删除某个存储桶。用什么？"
+    ],
+    "a": [
+     "An SCP that explicitly denies it.",
+     "用显式拒绝该操作的 SCP。"
+    ]
+   },
+   {
+    "id": "iam-cn10",
+    "q": [
+     "A bucket policy allows Dan, and his IAM policies don't mention S3. Same account. Can he read?",
+     "存储桶策略允许 Dan，他的 IAM 策略没有提到 S3，同一个账户。他能读取吗？"
+    ],
+    "a": [
+     "Yes. An allow in either place is enough.",
+     "能。任意一边允许就够了。"
+    ]
+   },
+   {
+    "id": "iam-cn11",
+    "q": [
+     "Two interns need read access to a bucket, and more join every few months.",
+     "两个实习生需要读取一个存储桶，以后每隔几个月还会有人加入。"
+    ],
+    "a": [
+     "Put them in a user group with a policy that allows reading the bucket.",
+     "把他们放进一个用户组，组上附加允许读取该存储桶的策略。"
+    ]
+   },
+   {
+    "id": "iam-cn12",
+    "q": [
+     "A partner should have access for exactly one month.",
+     "合作方只应该有正好一个月的访问权限。"
+    ],
+    "a": [
+     "A role in my account, a trust policy naming their account, and a permissions policy with a date condition.",
+     "在我的账户里创建角色，信任策略写明对方账户，权限策略加上日期条件。"
+    ]
+   },
+   {
+    "id": "iam-cn13",
+    "q": [
+     "Six developers share the root password. What do I change?",
+     "六个开发者共用根用户的密码。要改什么？"
+    ],
+    "a": [
+     "One IAM user each, in a group with only the permissions they need. Root gets MFA and is locked away.",
+     "每人一个 IAM 用户，放进只有所需权限的组。根用户开启 MFA 并锁起来。"
+    ]
+   }
+  ]
+ },
+ {
+  "area": "vpc",
+  "title": [
+   "VPC Routing and Firewalls",
+   "VPC 路由与防火墙"
+  ],
+  "chapters": [
+   {
+    "title": [
+     "The big picture",
+     "整体认识"
+    ],
+    "body": [
+     "### What a VPC is\n\n- A **VPC (Virtual Private Cloud)** is my own private, isolated network inside AWS.\n- It is the **network itself**, not a connector to the internet. (My first wrong guess was that a VPC \"connects the internet to a private subnet\". It doesn't.)\n- Inside a VPC I create **subnets**. Each subnet lives in **exactly one Availability Zone (AZ)**, and a subnet always belongs to a single VPC.\n- Each subnet is associated with a **route table**, which decides where its traffic can go.\n\n### A building analogy\n\n| AWS | Building | What it does |\n|---|---|---|\n| VPC | The building | My isolated private network |\n| Subnet | A hallway of rooms | A slice of the VPC in one AZ |\n| Route table | The signs in the hallway | Where traffic is allowed to head |\n| Internet Gateway (IGW) | The front door | The only way in or out to the internet. Two-way. |\n| NAT Gateway | An exit-only turnstile | Private instances can go out; nobody can start a connection in |\n| NACL | The guard for a hallway | Checks traffic entering and leaving a subnet |\n| Security Group (SG) | The lock on each room | Checks traffic entering and leaving an instance |\n\n> Routing decides where traffic **can go**. Firewalls decide whether it's **allowed**.",
+     "### VPC 是什么\n\n- **VPC（Virtual Private Cloud，虚拟私有云）** 是我在 AWS 里专属的、隔离的私有网络。\n- 它**就是网络本身**，而不是通往互联网的连接器。（我最初猜错了，以为 VPC 是“把互联网连接到私有子网”的东西。并不是。）\n- 我在 VPC 里创建**子网**。每个子网**只位于一个可用区（AZ）**，并且只属于一个 VPC。\n- 每个子网都关联一张**路由表**，由它决定流量可以去哪里。\n\n### 用一栋楼来类比\n\n| AWS | 楼里的东西 | 作用 |\n|---|---|---|\n| VPC | 整栋楼 | 我的隔离私有网络 |\n| 子网 | 一条有许多房间的走廊 | VPC 在某个可用区里的一段 |\n| 路由表 | 走廊里的指示牌 | 流量可以往哪里走 |\n| 互联网网关（IGW） | 大门 | 进出互联网的唯一通道，双向 |\n| NAT 网关 | 只出不进的闸机 | 私有实例可以出去，外面的人不能主动连进来 |\n| 网络 ACL（NACL） | 走廊的保安 | 检查进出子网的流量 |\n| 安全组（SG） | 每个房间的门锁 | 检查进出实例的流量 |\n\n> 路由决定流量**能去哪里**，防火墙决定流量**是否被允许**。"
+    ]
+   },
+   {
+    "title": [
+     "The Internet Gateway and public subnets",
+     "互联网网关与公有子网"
+    ],
+    "body": [
+     "### The Internet Gateway\n\n- The IGW is the VPC's **only door to the internet**.\n- It is **two-way**: traffic can leave through it, and traffic from the internet can come in through it.\n- It sits at the **edge of the VPC, outside the subnets**. That doesn't make it irrelevant. Being at the edge is exactly why **every packet** between the internet and the VPC passes through it.\n- It maps an instance's **public IP** to the instance's **private IP**.\n\n### What makes a subnet public\n\n- Every route table has a **`local` route** that covers traffic inside the VPC only. With only that route, nothing reaches the internet.\n- A subnet is **public** when its route table has `0.0.0.0/0 → Internet Gateway`.\n- A subnet is **private** when it has no such route.\n- A route always points from a destination to a **component that carries traffic** (IGW, NAT Gateway, endpoint…), never to the instances themselves.\n\n### The exposure trap\n\nRouting a \"private\" subnet straight to the IGW makes it a **public** subnet. Any instance there with a public IP becomes reachable from the internet, and only the firewalls stand in the way. It meets \"can download patches\" but breaks \"nothing on the internet may connect in\".",
+     "### 互联网网关\n\n- IGW 是 VPC **通往互联网的唯一一扇门**。\n- 它是**双向**的：流量可以从这里出去，互联网的流量也可以从这里进来。\n- 它位于 **VPC 的边缘、子网之外**。但这不代表它无关紧要。正因为在边缘，互联网与 VPC 之间的**每一个数据包**都要经过它。\n- 它负责把实例的**公有 IP** 映射到实例的**私有 IP**。\n\n### 什么让子网成为公有子网\n\n- 每张路由表都有一条 **`local` 路由**，只覆盖 VPC 内部的流量。如果只有这一条，什么都到不了互联网。\n- 路由表里有 `0.0.0.0/0 → 互联网网关`，这个子网就是**公有**子网。\n- 没有这条路由，就是**私有**子网。\n- 路由总是从一个目的地指向一个**承载流量的组件**（IGW、NAT 网关、终端节点……），绝不会指向实例本身。\n\n### 暴露陷阱\n\n把“私有”子网直接路由到 IGW，它就变成了**公有**子网。里面任何带公有 IP 的实例都能从互联网访问到，只剩防火墙挡在前面。这样做满足了“能下载补丁”，却违反了“互联网上的任何东西都不能主动连进来”。"
+    ]
+   },
+   {
+    "title": [
+     "NAT Gateway",
+     "NAT 网关"
+    ],
+    "body": [
+     "### The problem it solves\n\nPrivate instances often need to reach out (OS patches, external APIs) while staying unreachable from the internet.\n\n### How it works: a home router\n\nMy home PC is safe because of my **home router**, not because of the internet connection itself. The router does **NAT (Network Address Translation)**:\n\n1. My PC sends a request from its private address.\n2. The router swaps in its own public address and **remembers the conversation**.\n3. The reply comes back to the router, which knows which PC asked.\n4. Anything that tries to start a *new* connection from outside is dropped, because the router doesn't know which PC it's for.\n\nThe **NAT Gateway** is AWS's version of that router. It is **outbound-only**: it never accepts a new connection that starts on the internet. A web server with its own public IP doesn't use a NAT at all.\n\n### Where it lives and why\n\n| Subnet | Route table | Contains |\n|---|---|---|\n| Public | `0.0.0.0/0 → IGW` | NAT Gateway |\n| Private | `0.0.0.0/0 → NAT Gateway` | App instances, no public IPs |\n\nThe NAT Gateway must sit in a **public** subnet:\n\n- It doesn't replace the IGW. It only translates addresses, then still needs the IGW to reach the internet.\n- In the private subnet, its only internet route (`0.0.0.0/0 → NAT Gateway`) would point back at itself.\n- Needing a route to the IGW is, by definition, what makes its subnet public.\n\n> **The IGW is the door. The NAT Gateway is a one-way guard placed just inside it.**\n\n### Other facts\n\n- **Many instances can share one NAT Gateway.**\n- A NAT Gateway can't be moved between subnets. To \"move\" one, delete it and create a new one.\n- It charges **per GB of data processed** (plus hourly). Big transfers through it get expensive (see Chapter 8).\n\n### Two broken setups to recognise\n\n**\"Patches still fail\":** NAT Gateway in subnet A, private route `0.0.0.0/0 → NAT`, but subnet A's route table has only `local`. The NAT Gateway can't get out. **Fix:** add `0.0.0.0/0 → IGW` to subnet A.\n\n**\"Patches work, but security flags it\":** private subnet routes `0.0.0.0/0 → IGW`, instances have public IPs, NAT Gateway sits unused in the private subnet. The instances are exposed. **Fix:**\n\n1. Create a public subnet with `0.0.0.0/0 → IGW`.\n2. Create the NAT Gateway there (delete the old one).\n3. Change the private route to `0.0.0.0/0 → NAT Gateway`.\n4. Remove the instances' public IPs.",
+     "### 它解决什么问题\n\n私有实例经常需要访问外部（系统补丁、外部 API），同时又不能被互联网访问到。\n\n### 工作原理：就像家用路由器\n\n我家里的电脑之所以安全，靠的是**家用路由器**，而不是互联网连接本身。路由器做的就是 **NAT（网络地址转换）**：\n\n1. 电脑从自己的私有地址发出请求。\n2. 路由器把它换成自己的公有地址，并且**记住这次会话**。\n3. 回复回到路由器，路由器知道当初是哪台电脑发起的。\n4. 任何想从外部发起的新连接都会被丢弃，因为路由器不知道该交给哪台电脑。\n\n**NAT 网关**就是 AWS 版的这台路由器。它**只负责出站**：从不接受由互联网发起的新连接。而自带公有 IP 的 Web 服务器根本不会用到 NAT。\n\n### 它放在哪里，为什么\n\n| 子网 | 路由表 | 包含 |\n|---|---|---|\n| 公有 | `0.0.0.0/0 → IGW` | NAT 网关 |\n| 私有 | `0.0.0.0/0 → NAT 网关` | 应用实例，没有公有 IP |\n\nNAT 网关必须放在**公有**子网里：\n\n- 它不能取代 IGW。它只做地址转换，之后仍然需要通过 IGW 才能到达互联网。\n- 如果放在私有子网，它唯一的互联网路由（`0.0.0.0/0 → NAT 网关`）就会指回自己。\n- 需要一条通往 IGW 的路由，按定义，这正是公有子网的条件。\n\n> **IGW 是大门，NAT 网关是站在门内侧、只许出不许进的守卫。**\n\n### 其他要点\n\n- **多个实例可以共用一个 NAT 网关。**\n- NAT 网关不能在子网之间移动。想“移动”它，只能删掉再新建一个。\n- 它**按处理的数据量（每 GB）收费**，另外还有按小时的费用。大量数据经过它会很贵（见第 8 章）。\n\n### 两种要能识别的错误配置\n\n**“补丁还是下载失败”：** NAT 网关在子网 A，私有路由是 `0.0.0.0/0 → NAT`，但子网 A 的路由表里只有 `local`。NAT 网关自己出不去。**解决：** 给子网 A 加上 `0.0.0.0/0 → IGW`。\n\n**“补丁能下载，但安全团队提出警告”：** 私有子网路由是 `0.0.0.0/0 → IGW`，实例带有公有 IP，NAT 网关闲置在私有子网里。实例已经暴露。**解决：**\n\n1. 创建一个公有子网，路由为 `0.0.0.0/0 → IGW`。\n2. 在那里新建 NAT 网关（删除旧的）。\n3. 把私有路由改成 `0.0.0.0/0 → NAT 网关`。\n4. 移除实例的公有 IP。"
+    ]
+   },
+   {
+    "title": [
+     "Security Groups vs NACLs",
+     "安全组与网络 ACL"
+    ],
+    "body": [
+     "### The comparison\n\n| | Security Group | Network ACL |\n|---|---|---|\n| Applies to | One instance (its network interface) | A whole subnet |\n| Rules | **Allow only** | **Allow and deny** |\n| Order | None: traffic passes if *any* rule allows it | Lowest rule number first; first match wins |\n| State | **Stateful**: replies to allowed traffic are allowed automatically | **Stateless**: each direction is checked on its own, no memory |\n| Default | New SG: **outbound allow all, no inbound** | Default NACL: allow all. Custom NACL: deny all until rules are added |\n\n### Stateful only covers replies\n\n- If a request is allowed **in**, the SG lets the **reply** out with no outbound rule.\n- If the instance **starts** a connection (downloading a patch), nothing came in first, so the SG needs an **outbound** rule, e.g. `TCP · 443 · 0.0.0.0/0 · ALLOW`.\n- With **zero outbound rules**, the patch request does not get out.\n- New SGs come with an allow-all outbound rule, which is why outbound usually \"just works\". Delete it and every new outbound connection fails.\n\n### The SG is always on the path\n\nThe SG is attached to the instance, so every packet in or out of the instance is checked by it, whether the subnet is public or private. Public vs private changes **routing**, never removes the **firewalls**.\n\n### Blocking a specific IP\n\nTo block `198.51.100.77` while everyone else still reaches the site, use the **NACL**. An SG can only allow, so it would have to list every address on the internet except that one. (My first reason, \"SG is two-way so it would also block my own requests\", was wrong. The real reason is **allow-only**.)\n\n> **SG = allow only. NACL = allow + deny.**",
+     "### 对比\n\n| | 安全组 | 网络 ACL |\n|---|---|---|\n| 作用对象 | 一个实例（它的网络接口） | 整个子网 |\n| 规则 | **只能允许** | **可以允许，也可以拒绝** |\n| 顺序 | 没有顺序：任何一条规则允许就放行 | 规则编号从小到大，第一条匹配的生效 |\n| 状态 | **有状态**：已允许流量的回复会自动放行 | **无状态**：每个方向单独检查，没有记忆 |\n| 默认 | 新建安全组：**出站全部允许，入站全部不允许** | 默认 NACL：全部允许。自定义 NACL：添加规则之前全部拒绝 |\n\n### “有状态”只管回复\n\n- 如果请求被允许**进入**，安全组会放行它的**回复**，不需要出站规则。\n- 如果是实例**主动发起**连接（比如下载补丁），之前并没有任何东西进来，所以安全组需要一条**出站**规则，例如 `TCP · 443 · 0.0.0.0/0 · ALLOW`。\n- 如果**一条出站规则都没有**，补丁请求就出不去。\n- 新建的安全组自带一条全部允许的出站规则，所以出站通常“直接就能用”。删掉它，所有新的出站连接都会失败。\n\n### 安全组始终在路径上\n\n安全组附着在实例上，所以无论子网是公有还是私有，进出实例的每个数据包都要经过它检查。公有还是私有改变的是**路由**，绝不会去掉**防火墙**。\n\n### 屏蔽某个特定 IP\n\n要屏蔽 `198.51.100.77`，同时让其他人照常访问网站，用 **NACL**。安全组只能允许，要做到同样的效果，就得列出互联网上除它以外的所有地址。（我最初的理由是“安全组是双向的，所以也会挡住我自己的请求”，这是错的。真正的原因是**只能允许**。）\n\n> **安全组 = 只能允许。NACL = 允许 + 拒绝。**"
+    ]
+   },
+   {
+    "title": [
+     "Ephemeral ports",
+     "临时端口"
+    ],
+    "body": [
+     "### What they are\n\nWhen a client connects to a server on port 443, the client uses a random high-numbered source port. The server's reply goes **back to that port**, called an **ephemeral port**, in the range **1024–65535**. Port numbers stop at **65535** because they're 16-bit.\n\n```\nRequest:  browser 203.0.113.5:51234 → server:443\nReply:    server:443                 → browser 203.0.113.5:51234\n```\n\nThe reply **swaps source and destination**.\n\n### Why it breaks NACLs\n\nNACL rules match the **destination** port. Scenario:\n\n- SG: inbound allow TCP 443 from anywhere, no outbound rules added.\n- NACL: inbound allow TCP 443, outbound allow TCP 443, everything else denied.\n\nTrace:\n\n1. Request → NACL inbound: port 443 allowed ✓\n2. Request → SG inbound: port 443 allowed ✓\n3. Reply → SG outbound: allowed automatically (stateful) ✓\n4. Reply → NACL outbound: destination port 51234, rule only allows 443 ✗ **dropped**\n\n**The page never loads**, even though the request reached the server.\n\n### The fix\n\n```\nOutbound · TCP · 1024–65535 · 0.0.0.0/0 · ALLOW\n```\n\nThe SG needed no matching rule because it's stateful. The NACL does because it's stateless.\n\n> **When something fails because of a NACL, check ephemeral ports first.**",
+     "### 什么是临时端口\n\n客户端连接服务器的 443 端口时，自己会使用一个随机的高位端口作为源端口。服务器的回复会**发回这个端口**，它叫做**临时端口（ephemeral port）**，范围是 **1024–65535**。端口号最大到 **65535**，因为它是 16 位的。\n\n```\n请求：  浏览器 203.0.113.5:51234 → 服务器:443\n回复：  服务器:443               → 浏览器 203.0.113.5:51234\n```\n\n回复会**把源和目的对调**。\n\n### 为什么它会让 NACL 出问题\n\nNACL 规则匹配的是**目的**端口。场景：\n\n- 安全组：入站允许来自任何地方的 TCP 443，没有添加出站规则。\n- NACL：入站允许 TCP 443，出站允许 TCP 443，其余全部拒绝。\n\n逐步追踪：\n\n1. 请求 → NACL 入站：443 端口允许 ✓\n2. 请求 → 安全组入站：443 端口允许 ✓\n3. 回复 → 安全组出站：自动放行（有状态）✓\n4. 回复 → NACL 出站：目的端口是 51234，规则只允许 443 ✗ **被丢弃**\n\n**页面永远打不开**，尽管请求已经到达了服务器。\n\n### 解决办法\n\n```\n出站 · TCP · 1024–65535 · 0.0.0.0/0 · ALLOW\n```\n\n安全组不需要对应的规则，因为它有状态。NACL 需要，因为它无状态。\n\n> **凡是 NACL 引起的故障，先检查临时端口。**"
+    ]
+   },
+   {
+    "title": [
+     "Rule order",
+     "规则顺序"
+    ],
+    "body": [
+     "| | How it picks a rule |\n|---|---|\n| Route table | **Most specific destination wins** (longest prefix match). Order and position don't matter. |\n| NACL | **Lowest rule number** that matches wins. Later rules are skipped, even if more specific. |\n| Security Group | **No order.** All rules are allow, so it only asks whether any rule allows it. |\n\n### NACL example\n\n```\nRule #   Type    Port   Source            Action\n90       ALL     ALL    198.51.100.77/32  DENY    ← must be below 100\n100      TCP     443    0.0.0.0/0         ALLOW\n*        ALL     ALL    0.0.0.0/0         DENY    (built-in catch-all)\n```\n\nIf the deny were numbered **200**, rule 100 would match the attacker first and allow it, and rule 200 would never run.\n\n### Route table example\n\nA route to `pl-xxxx` (S3's ranges) beats `0.0.0.0/0` for S3 traffic even if it's listed last, because it's more specific. (See Chapter 8.)",
+     "| | 如何选中规则 |\n|---|---|\n| 路由表 | **目的地最具体的胜出**（最长前缀匹配）。顺序和位置都不重要。 |\n| NACL | 匹配的规则里**编号最小的胜出**。后面的规则会被跳过，哪怕更具体。 |\n| 安全组 | **没有顺序。** 所有规则都是允许，所以只看有没有任何一条允许。 |\n\n### NACL 示例\n\n```\n规则编号  类型    端口   来源              动作\n90        ALL     ALL    198.51.100.77/32  DENY    ← 必须小于 100\n100       TCP     443    0.0.0.0/0         ALLOW\n*         ALL     ALL    0.0.0.0/0         DENY    （内置的兜底规则）\n```\n\n如果把拒绝规则编号为 **200**，规则 100 会先匹配到攻击者并放行，规则 200 永远不会执行。\n\n### 路由表示例\n\n对于 S3 流量，指向 `pl-xxxx`（S3 的地址范围）的路由会胜过 `0.0.0.0/0`，哪怕它排在最后，因为它更具体。（见第 8 章。）"
+    ]
+   },
+   {
+    "title": [
+     "Tracing traffic end to end",
+     "端到端追踪流量"
+    ],
+    "body": [
+     "### Inbound: browser → web server in a public subnet\n\n```\nBrowser → Internet → IGW → NACL (inbound) → SG (inbound) → web server\n                     │      │                │\n                     │      │                └ instance firewall (stateful, allow-only)\n                     │      └ subnet firewall (stateless, numbered rules)\n                     └ VPC's door; maps public IP → private IP\n```\n\nNo NAT Gateway and no private subnet are on this path. Subnets are still AWS components: a subnet is the boundary where its NACL is enforced.\n\n### Outbound: private instance downloads a patch\n\n```\nInstance\n → SG ................ outbound   (needs allow TCP 443 → 0.0.0.0/0)\n → Private NACL ...... outbound   (leaving the private subnet)\n → Private route:      0.0.0.0/0 → NAT Gateway\n → Public NACL ....... inbound    (entering the public subnet)\n → NAT Gateway         (private IP → its public IP)\n → Public NACL ....... outbound   (leaving the public subnet)\n → Public route:       0.0.0.0/0 → IGW\n → IGW → Internet → patch server\n```\n\n### Two rules for reading paths\n\n- **NACL direction depends on which subnet you're looking from.** The same packet is outbound for the subnet it leaves and inbound for the subnet it enters.\n- **Replies pass every NACL again in reverse**, to an ephemeral port, because NACLs are stateless. The SG lets replies through automatically.",
+     "### 入站：浏览器 → 公有子网里的 Web 服务器\n\n```\n浏览器 → 互联网 → IGW → NACL（入站） → 安全组（入站） → Web 服务器\n\nIGW     VPC 的大门；把公有 IP 映射到私有 IP\nNACL    子网防火墙（无状态，规则带编号）\n安全组  实例防火墙（有状态，只能允许）\n```\n\n这条路径上没有 NAT 网关，也没有私有子网。子网仍然是 AWS 的组件：它是 NACL 生效的边界。\n\n### 出站：私有实例下载补丁\n\n```\n实例\n → 安全组 ........ 出站（需要允许 TCP 443 → 0.0.0.0/0）\n → 私有 NACL ..... 出站（离开私有子网）\n → 私有路由：      0.0.0.0/0 → NAT 网关\n → 公有 NACL ..... 入站（进入公有子网）\n → NAT 网关        （私有 IP → NAT 网关的公有 IP）\n → 公有 NACL ..... 出站（离开公有子网）\n → 公有路由：      0.0.0.0/0 → IGW\n → IGW → 互联网 → 补丁服务器\n```\n\n### 看懂路径的两条规则\n\n- **NACL 的方向取决于站在哪个子网看。** 同一个数据包，对它离开的子网是出站，对它进入的子网是入站。\n- **回复会反向再次经过每一个 NACL**，目的端口是临时端口，因为 NACL 无状态。安全组会自动放行回复。"
+    ]
+   },
+   {
+    "title": [
+     "VPC endpoints",
+     "VPC 终端节点"
+    ],
+    "body": [
+     "### The problem\n\nWithout an endpoint, a private instance reaches S3 through NAT → IGW → internet, even though S3 is an AWS service, and the NAT Gateway charges per GB. Copying 50 TB a month this way is expensive.\n\n### Two kinds\n\n| | Gateway endpoint | Interface endpoint (PrivateLink) |\n|---|---|---|\n| Services | **S3 and DynamoDB only** | Most other AWS services |\n| How | A target in the route table | A network interface with a private IP in my subnet |\n| Cost | **Free** | Hourly + per GB |\n\n### Routing with a Gateway endpoint\n\n```\nDestination                Target\n10.0.0.0/16                local\n0.0.0.0/0                  nat-gateway\npl-xxxx (S3's IP ranges)   vpce-s3-endpoint\n```\n\n- S3 traffic matches both `0.0.0.0/0` and `pl-xxxx`. **Longest prefix match** sends it to the endpoint.\n- Everything else still falls through to the NAT Gateway. **The NAT Gateway is still needed** for patches and other internet traffic.\n- S3 is **not inside my subnet**. It's a regional service outside the VPC; the endpoint is a private path to it.\n\n### Why it's free, and what still costs money\n\n- EC2 ↔ S3 in the **same region** is free data transfer anyway.\n- What I was paying was the **NAT Gateway's processing fee**. Remove the NAT from the path and that fee disappears.\n- Still billed: S3 **storage and requests** (PUT/GET), and transfer to S3 in **another region**.",
+     "### 问题\n\n没有终端节点时，私有实例访问 S3 要经过 NAT → IGW → 互联网，尽管 S3 本身就是 AWS 的服务，而且 NAT 网关按 GB 收费。每月这样复制 50 TB 会很贵。\n\n### 两种类型\n\n| | 网关终端节点（Gateway endpoint） | 接口终端节点（Interface endpoint，PrivateLink） |\n|---|---|---|\n| 支持的服务 | **只有 S3 和 DynamoDB** | 大多数其他 AWS 服务 |\n| 实现方式 | 路由表里的一个目标 | 我子网里一个带私有 IP 的网络接口 |\n| 费用 | **免费** | 按小时 + 按 GB |\n\n### 使用网关终端节点时的路由\n\n```\n目的地                       目标\n10.0.0.0/16                  local\n0.0.0.0/0                    nat-gateway\npl-xxxx（S3 的 IP 范围）     vpce-s3-endpoint\n```\n\n- S3 流量同时匹配 `0.0.0.0/0` 和 `pl-xxxx`。**最长前缀匹配**会把它送到终端节点。\n- 其他流量仍然走 NAT 网关。补丁和其他互联网流量**仍然需要 NAT 网关**。\n- S3 **不在我的子网里**。它是 VPC 之外的区域级服务，终端节点是通往它的一条私有路径。\n\n### 为什么免费，哪些仍然收费\n\n- **同一区域**内 EC2 ↔ S3 的数据传输本来就是免费的。\n- 我之前付的其实是 **NAT 网关的处理费**。把 NAT 从路径上拿掉，这笔费用就消失了。\n- 仍然收费的：S3 的**存储和请求**（PUT/GET），以及传输到**其他区域**的 S3。"
+    ]
+   },
+   {
+    "title": [
+     "Connecting VPCs",
+     "连接多个 VPC"
+    ],
+    "body": [
+     "### VPC peering\n\n- A private link between **exactly two** VPCs, using private IPs. Both sides add routes.\n- CIDR ranges **must not overlap**. Non-overlapping ranges make a connection *possible* but don't connect anything on their own.\n- **Not transitive:** with A–B and B–C peered, A can't reach C through B. A needs its own A–C peering.\n- Full mesh of *n* VPCs needs **n × (n − 1) ÷ 2** peerings: 20 VPCs → **190**. Doesn't scale.\n- VPCs can't be merged into one subnet. Each VPC is its own network.\n\n### Transit Gateway (TGW)\n\n- A **hub**, like an airline hub airport: each VPC connects **once** to the hub, and the hub forwards traffic. 20 VPCs → **20 attachments**, and adding a 21st adds one.\n- TGW **route tables** decide which VPCs can reach which.\n- Can also attach **on-premises** networks via VPN or Direct Connect.\n\n> **Exam cue:** \"many VPCs\" or \"transitive routing\" → **Transit Gateway**. A handful of VPCs → **peering** (simpler, cheaper).",
+     "### VPC 对等连接\n\n- **恰好两个** VPC 之间的私有链路，使用私有 IP。双方都要添加路由。\n- CIDR 范围**不能重叠**。不重叠只是让连接成为可能，本身并不会连通任何东西。\n- **不可传递：** A–B、B–C 建立了对等连接，A 也不能经过 B 到达 C。A 需要自己的 A–C 对等连接。\n- *n* 个 VPC 全互联需要 **n × (n − 1) ÷ 2** 条对等连接：20 个 VPC → **190** 条。无法扩展。\n- 多个 VPC 不能合并成一个子网。每个 VPC 都是独立的网络。\n\n### Transit Gateway（TGW）\n\n- 一个**枢纽**，就像航空公司的枢纽机场：每个 VPC 只需连接枢纽**一次**，由枢纽转发流量。20 个 VPC → **20 个挂载**，加第 21 个也只多一个。\n- TGW 的**路由表**决定哪些 VPC 可以访问哪些 VPC。\n- 还可以通过 VPN 或 Direct Connect 接入**本地数据中心**网络。\n\n> **考试提示：** 看到“大量 VPC”或“可传递路由” → **Transit Gateway**。只有几个 VPC → **对等连接**（更简单、更便宜）。"
+    ]
+   },
+   {
+    "title": [
+     "Corrections from my diagnostic",
+     "诊断测试中的纠正"
+    ],
+    "body": [
+     "Things I got wrong or half-right at the start, so I don't repeat them:\n\n- **VPC ≠ connector.** It's the network everything lives in. The DMZ instinct maps to a **public subnet**.\n- **IGW ≠ one-way.** Downloading through it doesn't protect me; NAT does. My home PC is safe because of the router's NAT.\n- **Credentials in a config file are risky**, but moving them to a secrets store raises the next question (see open questions).\n- **Large media files are not normally kept in RDS.** The catalog data is; images and videos live elsewhere (to be covered under storage and edge).\n- **A stopped EC2 instance isn't completely free.** Its EBS volumes are still billed, and so is an Elastic IP that isn't attached to a running instance.\n- **Good instincts to build on:** a *buffer* between tiers, spreading instances across *AZs*, and moving content *closer to users*. The AWS services for these come later.\n\n### From my VPC review\n\n- **Loading a public web page is inbound.** The browser's request starts on the internet and enters the VPC through the IGW. Detach the IGW and the page stops loading.\n- **Detaching the IGW breaks patching too.** The request still reaches the NAT Gateway, but the public subnet's internet route now points at a gateway that's gone. The packet knows its destination IP; it has no way out.\n- **NAT doesn't connect subnets.** Traffic between subnets in the same VPC uses the `local` route and goes directly. `10.0.1.5` matches both `10.0.0.0/16` and `0.0.0.0/0`, and the more specific route wins (longest prefix match).\n- **NAT's real job is changing the source address.** Private IPs aren't routable on the internet, so without the swap a reply could never come back. The new source is the NAT Gateway's own address, not \"the subnet's IP\". Inside the VPC, private IPs work across all subnets, not just one.",
+     "刚开始时答错或只答对一半的地方，记下来避免再犯：\n\n- **VPC ≠ 连接器。** 它是承载一切的网络。我直觉里的 DMZ 对应的是**公有子网**。\n- **IGW ≠ 单向。** 通过它下载并不能保护我，NAT 才能。我家的电脑安全，是因为路由器的 NAT。\n- **把凭证写在配置文件里有风险**，但移到密钥存储里又会引出下一个问题（见待解决的问题）。\n- **大型媒体文件通常不放在 RDS 里。** 商品目录数据放在那里，图片和视频放在别处（之后在存储和边缘部分学习）。\n- **停止的 EC2 实例并不是完全免费。** 它的 EBS 卷仍然计费，没有关联到运行中实例的弹性 IP 也一样。\n- **值得继续发展的好直觉：** 层与层之间加缓冲、把实例分散到多个可用区、把内容放到离用户更近的地方。对应的 AWS 服务之后会学到。\n\n### 来自 VPC 复习的纠正\n\n- **打开公有网页是入站流量。** 浏览器的请求从互联网出发，经过 IGW 进入 VPC。卸载 IGW 后，网页就打不开了。\n- **卸载 IGW 也会让补丁下载失败。** 请求仍能到达 NAT 网关，但公有子网的互联网路由指向了一个已经不存在的网关。数据包知道目标 IP，只是没有出口。\n- **NAT 不负责连接子网。** 同一 VPC 内子网之间的流量走 `local` 路由，直接到达。`10.0.1.5` 同时匹配 `10.0.0.0/16` 和 `0.0.0.0/0`，更具体的路由胜出（最长前缀匹配）。\n- **NAT 真正的工作是改写源地址。** 私有 IP 在互联网上不可路由，不改写的话，回复永远回不来。新的源地址是 NAT 网关自己的地址，不是“子网的 IP”。在 VPC 内部，私有 IP 在所有子网之间都通用，不只限于一个子网。"
+    ]
+   }
+  ],
+  "checklist": [
+   [
+    "A VPC is my private, isolated network, not a connector to the internet",
+    "VPC 是我的隔离私有网络，不是通往互联网的连接器"
+   ],
+   [
+    "Each subnet lives in exactly one AZ and belongs to one VPC",
+    "每个子网只位于一个可用区，只属于一个 VPC"
+   ],
+   [
+    "Each subnet has a route table; every route table has a `local` route",
+    "每个子网都有路由表，每张路由表都有 `local` 路由"
+   ],
+   [
+    "Routing decides where traffic can go; firewalls decide whether it's allowed",
+    "路由决定流量能去哪里，防火墙决定是否允许"
+   ],
+   [
+    "The IGW is the VPC's only door to the internet",
+    "IGW 是 VPC 通往互联网的唯一一扇门"
+   ],
+   [
+    "The IGW is two-way",
+    "IGW 是双向的"
+   ],
+   [
+    "The IGW sits at the VPC edge, so every internet packet passes through it",
+    "IGW 位于 VPC 边缘，所以每个互联网数据包都经过它"
+   ],
+   [
+    "The IGW maps public IPs to private IPs",
+    "IGW 把公有 IP 映射到私有 IP"
+   ],
+   [
+    "A subnet is public because its route table has `0.0.0.0/0 → IGW`",
+    "子网是公有的，因为它的路由表有 `0.0.0.0/0 → IGW`"
+   ],
+   [
+    "Routes point to traffic-carrying components, never to instances",
+    "路由指向承载流量的组件，绝不指向实例"
+   ],
+   [
+    "Routing a private subnet to the IGW exposes instances that have public IPs",
+    "把私有子网路由到 IGW，会暴露带公有 IP 的实例"
+   ],
+   [
+    "NAT swaps private IP for public IP and remembers the conversation",
+    "NAT 把私有 IP 换成公有 IP，并记住会话"
+   ],
+   [
+    "NAT Gateway is outbound-only: no new inbound connections",
+    "NAT 网关只负责出站：不接受新的入站连接"
+   ],
+   [
+    "NAT Gateway must sit in a public subnet, and I can explain why",
+    "NAT 网关必须在公有子网，并且我能解释原因"
+   ],
+   [
+    "Private route table: `0.0.0.0/0 → NAT Gateway`",
+    "私有路由表：`0.0.0.0/0 → NAT 网关`"
+   ],
+   [
+    "Public route table: `0.0.0.0/0 → IGW`",
+    "公有路由表：`0.0.0.0/0 → IGW`"
+   ],
+   [
+    "Many instances can share one NAT Gateway",
+    "多个实例可以共用一个 NAT 网关"
+   ],
+   [
+    "A NAT Gateway can't be moved; delete and recreate",
+    "NAT 网关不能移动，只能删除重建"
+   ],
+   [
+    "NAT Gateway charges per GB processed",
+    "NAT 网关按处理的 GB 数收费"
+   ],
+   [
+    "Traffic between subnets in one VPC uses the `local` route, not the NAT Gateway",
+    "同一 VPC 内子网之间的流量走 `local` 路由，不经过 NAT 网关"
+   ],
+   [
+    "Without the IGW, both inbound web traffic and outbound NAT traffic fail",
+    "没有 IGW，入站网页流量和经 NAT 的出站流量都会失败"
+   ],
+   [
+    "I can fix \"patches fail\" (public subnet missing IGW route)",
+    "我能修好“补丁下载失败”（公有子网缺少 IGW 路由）"
+   ],
+   [
+    "I can fix \"private subnet routed to IGW\" (four steps)",
+    "我能修好“私有子网路由到了 IGW”（四个步骤）"
+   ],
+   [
+    "SG = instance level, NACL = subnet level",
+    "安全组 = 实例级别，NACL = 子网级别"
+   ],
+   [
+    "SG = allow only, NACL = allow + deny",
+    "安全组 = 只能允许，NACL = 允许 + 拒绝"
+   ],
+   [
+    "SG is stateful, NACL is stateless",
+    "安全组有状态，NACL 无状态"
+   ],
+   [
+    "Stateful only covers replies; initiated connections need an SG outbound rule",
+    "有状态只管回复；主动发起的连接需要安全组出站规则"
+   ],
+   [
+    "With zero SG outbound rules, an initiated request does not get out",
+    "安全组没有任何出站规则时，主动发起的请求出不去"
+   ],
+   [
+    "A new SG allows all outbound and no inbound",
+    "新建安全组允许全部出站、不允许任何入站"
+   ],
+   [
+    "Default NACL allows all; a custom NACL denies all until rules are added",
+    "默认 NACL 全部允许；自定义 NACL 在添加规则之前全部拒绝"
+   ],
+   [
+    "The SG is always on the path, public or private subnet",
+    "无论公有还是私有子网，安全组始终在路径上"
+   ],
+   [
+    "To block one IP, use a NACL, because an SG can't deny",
+    "屏蔽单个 IP 用 NACL，因为安全组不能拒绝"
+   ],
+   [
+    "Ephemeral ports are 1024–65535; ports stop at 65535",
+    "临时端口是 1024–65535；端口号最大 65535"
+   ],
+   [
+    "A reply swaps source and destination ports",
+    "回复会对调源端口和目的端口"
+   ],
+   [
+    "NACL rules match the destination port",
+    "NACL 规则匹配目的端口"
+   ],
+   [
+    "NACL outbound \"allow 443\" only → replies dropped, page doesn't load",
+    "NACL 出站只“允许 443” → 回复被丢弃，页面打不开"
+   ],
+   [
+    "Fix: outbound TCP 1024–65535 to 0.0.0.0/0",
+    "解决：出站允许 TCP 1024–65535 到 0.0.0.0/0"
+   ],
+   [
+    "NACL failures: check ephemeral ports first",
+    "NACL 故障：先检查临时端口"
+   ],
+   [
+    "Route tables: most specific route wins (longest prefix match); order doesn't matter",
+    "路由表：最具体的路由胜出（最长前缀匹配），顺序不重要"
+   ],
+   [
+    "NACLs: lowest rule number first, first match wins",
+    "NACL：编号从小到大，第一条匹配的生效"
+   ],
+   [
+    "SGs: no order",
+    "安全组：没有顺序"
+   ],
+   [
+    "A NACL deny must be numbered below the allow it overrides",
+    "NACL 的拒绝规则，编号必须小于它要覆盖的允许规则"
+   ],
+   [
+    "Every NACL ends with a `*` catch-all deny",
+    "每个 NACL 末尾都有一条 `*` 兜底拒绝规则"
+   ],
+   [
+    "Inbound to public web server: IGW → NACL → SG → instance",
+    "入站到公有 Web 服务器：IGW → NACL → 安全组 → 实例"
+   ],
+   [
+    "No NAT and no private subnet on that inbound path",
+    "这条入站路径上没有 NAT，也没有私有子网"
+   ],
+   [
+    "Full outbound path from a private instance through the NAT Gateway",
+    "私有实例经过 NAT 网关的完整出站路径"
+   ],
+   [
+    "NACL direction depends on which subnet I'm looking from",
+    "NACL 的方向取决于我站在哪个子网看"
+   ],
+   [
+    "Replies pass every NACL again in reverse",
+    "回复会反向再次经过每个 NACL"
+   ],
+   [
+    "Without an endpoint, S3 traffic from private instances goes through NAT and pays NAT fees",
+    "没有终端节点时，私有实例的 S3 流量经过 NAT，要付 NAT 费用"
+   ],
+   [
+    "Gateway endpoint: S3 and DynamoDB only, free, route table target",
+    "网关终端节点：只支持 S3 和 DynamoDB，免费，是路由表的目标"
+   ],
+   [
+    "Interface endpoint: most other services, private-IP interface, paid",
+    "接口终端节点：大多数其他服务，带私有 IP 的接口，收费"
+   ],
+   [
+    "S3 traffic chooses the endpoint by longest prefix match",
+    "S3 流量通过最长前缀匹配选中终端节点"
+   ],
+   [
+    "NAT Gateway is still needed for internet traffic",
+    "互联网流量仍然需要 NAT 网关"
+   ],
+   [
+    "S3 is a regional service, not inside my subnet",
+    "S3 是区域级服务，不在我的子网里"
+   ],
+   [
+    "Same-region EC2 ↔ S3 transfer is free; the saving is the NAT fee",
+    "同区域 EC2 ↔ S3 传输免费，省下的是 NAT 费用"
+   ],
+   [
+    "S3 storage, requests and cross-region transfer still cost money",
+    "S3 的存储、请求和跨区域传输仍然收费"
+   ],
+   [
+    "Peering connects exactly two VPCs",
+    "对等连接恰好连接两个 VPC"
+   ],
+   [
+    "Peered CIDRs must not overlap",
+    "对等连接双方的 CIDR 不能重叠"
+   ],
+   [
+    "Peering is not transitive",
+    "对等连接不可传递"
+   ],
+   [
+    "Full mesh needs n × (n − 1) ÷ 2 peerings (20 → 190)",
+    "全互联需要 n × (n − 1) ÷ 2 条对等连接（20 → 190）"
+   ],
+   [
+    "Transit Gateway is a hub: one attachment per VPC",
+    "Transit Gateway 是枢纽：每个 VPC 一个挂载"
+   ],
+   [
+    "TGW route tables control who can reach whom; TGW can attach on-prem",
+    "TGW 路由表控制谁能访问谁；TGW 可以接入本地数据中心"
+   ],
+   [
+    "\"Many VPCs / transitive\" → TGW; \"a few VPCs\" → peering",
+    "“大量 VPC / 可传递” → TGW；“几个 VPC” → 对等连接"
+   ],
+   [
+    "\"Add an IGW route to the private subnet\" breaks the no-inbound requirement",
+    "“给私有子网加一条 IGW 路由”违反不允许入站的要求"
+   ],
+   [
+    "NAT Gateway in the private subnet doesn't work",
+    "NAT 网关放在私有子网里不起作用"
+   ],
+   [
+    "NACL without ephemeral ports drops replies",
+    "NACL 没放行临时端口会丢弃回复"
+   ],
+   [
+    "SG can't block a specific IP",
+    "安全组不能屏蔽特定 IP"
+   ],
+   [
+    "NACL deny numbered after the allow never runs",
+    "NACL 拒绝规则的编号排在允许之后，永远不会执行"
+   ],
+   [
+    "Stateful doesn't mean \"no outbound rules needed\" for initiated traffic",
+    "有状态不代表主动发起的流量“不需要出站规则”"
+   ],
+   [
+    "Peering A–B and B–C doesn't connect A–C",
+    "A–B 和 B–C 的对等连接不会让 A–C 连通"
+   ]
+  ],
+  "cards": [
+   {
+    "id": "vpc-cn1",
+    "q": [
+     "Private instances need patches, but nothing on the internet may connect to them.",
+     "私有实例需要下载补丁，但互联网上的任何东西都不能连到它们。"
+    ],
+    "a": [
+     "NAT Gateway in a public subnet (`0.0.0.0/0 → IGW`); private route `0.0.0.0/0 → NAT Gateway`; no public IPs on the instances.",
+     "NAT 网关放在公有子网（`0.0.0.0/0 → IGW`）；私有路由 `0.0.0.0/0 → NAT 网关`；实例没有公有 IP。"
+    ]
+   },
+   {
+    "id": "vpc-cn2",
+    "q": [
+     "Just add `0.0.0.0/0 → IGW` to the private subnet?",
+     "直接给私有子网加上 `0.0.0.0/0 → IGW` 行不行？"
+    ],
+    "a": [
+     "Patches work, but the subnet becomes public and instances with public IPs are reachable. Breaks the second requirement.",
+     "补丁能下载，但子网变成了公有子网，带公有 IP 的实例可以被访问到。违反了第二个要求。"
+    ]
+   },
+   {
+    "id": "vpc-cn3",
+    "q": [
+     "Private or public subnet for the NAT Gateway?",
+     "NAT 网关放私有子网还是公有子网？"
+    ],
+    "a": [
+     "Public. It needs its own route to the IGW; in the private subnet, its route would point back at itself.",
+     "公有。它自己需要一条通往 IGW 的路由；在私有子网里，它的路由会指回自己。"
+    ]
+   },
+   {
+    "id": "vpc-cn4",
+    "q": [
+     "NAT in subnet A, private route → NAT, subnet A has only the local route. Patches fail. Why?",
+     "NAT 在子网 A，私有路由 → NAT，子网 A 只有 local 路由。补丁下载失败，为什么？"
+    ],
+    "a": [
+     "Subnet A has no route to the IGW. Add `0.0.0.0/0 → IGW` to subnet A.",
+     "子网 A 没有通往 IGW 的路由。给子网 A 加上 `0.0.0.0/0 → IGW`。"
+    ]
+   },
+   {
+    "id": "vpc-cn5",
+    "q": [
+     "SG allows inbound 443; NACL allows inbound 443 and outbound 443 only. Does the page load?",
+     "安全组允许入站 443；NACL 只允许入站 443 和出站 443。页面能打开吗？"
+    ],
+    "a": [
+     "No. The reply goes to an ephemeral port and the NACL drops it. Add outbound TCP 1024–65535 to 0.0.0.0/0.",
+     "不能。回复发往临时端口，被 NACL 丢弃。添加出站 TCP 1024–65535 到 0.0.0.0/0。"
+    ]
+   },
+   {
+    "id": "vpc-cn6",
+    "q": [
+     "Block 198.51.100.77: SG or NACL?",
+     "屏蔽 198.51.100.77：用安全组还是 NACL？"
+    ],
+    "a": [
+     "NACL. An SG is allow-only and can't deny one address.",
+     "NACL。安全组只能允许，无法拒绝某一个地址。"
+    ]
+   },
+   {
+    "id": "vpc-cn7",
+    "q": [
+     "NACL rule 100 allows 443 from everywhere. What number for the deny?",
+     "NACL 规则 100 允许来自任何地方的 443。拒绝规则该用什么编号？"
+    ],
+    "a": [
+     "Below 100, e.g. 90. At 200 it never runs.",
+     "小于 100，比如 90。编号 200 的话永远不会执行。"
+    ]
+   },
+   {
+    "id": "vpc-cn8",
+    "q": [
+     "50 TB/month to S3 through NAT, huge bill. Fix?",
+     "每月 50 TB 经 NAT 传到 S3，账单很高。怎么解决？"
+    ],
+    "a": [
+     "S3 Gateway endpoint: free, added as a route (`pl-xxxx → vpce`). S3 traffic skips the NAT; keep the NAT for internet traffic.",
+     "S3 网关终端节点：免费，以路由的形式添加（`pl-xxxx → vpce`）。S3 流量绕过 NAT；NAT 留给互联网流量。"
+    ]
+   },
+   {
+    "id": "vpc-cn9",
+    "q": [
+     "A–B and B–C peered. Can A reach C?",
+     "A–B 和 B–C 建立了对等连接。A 能到达 C 吗？"
+    ],
+    "a": [
+     "No. Peering isn't transitive. Add A–C peering, or use a Transit Gateway.",
+     "不能。对等连接不可传递。添加 A–C 对等连接，或者使用 Transit Gateway。"
+    ]
+   },
+   {
+    "id": "vpc-cn10",
+    "q": [
+     "20 VPCs must all talk to each other.",
+     "20 个 VPC 需要全部互通。"
+    ],
+    "a": [
+     "Peering would need 190 connections. Use a Transit Gateway: 20 attachments.",
+     "对等连接需要 190 条。使用 Transit Gateway：20 个挂载。"
+    ]
+   },
+   {
+    "id": "vpc-cn11",
+    "q": [
+     "Private subnet routes to IGW, instances have public IPs, NAT unused in the private subnet. What's wrong?",
+     "私有子网路由到 IGW，实例带公有 IP，NAT 闲置在私有子网里。哪里有问题？"
+    ],
+    "a": [
+     "The instances are exposed through the IGW. Public subnet with IGW route → new NAT there → private route to NAT → remove public IPs.",
+     "实例通过 IGW 暴露了。带 IGW 路由的公有子网 → 在那里新建 NAT → 私有路由指向 NAT → 移除公有 IP。"
+    ]
+   },
+   {
+    "id": "vpc-cn12",
+    "q": [
+     "Every component a browser's request passes to reach a public web server?",
+     "浏览器的请求到达公有 Web 服务器，依次经过哪些组件？"
+    ],
+    "a": [
+     "Internet → IGW → NACL (inbound) → SG (inbound) → instance.",
+     "互联网 → IGW → NACL（入站）→ 安全组（入站）→ 实例。"
+    ]
+   },
+   {
+    "id": "vpc-cn13",
+    "q": [
+     "Every component a private instance's patch request passes?",
+     "私有实例的补丁请求依次经过哪些组件？"
+    ],
+    "a": [
+     "SG (out) → private NACL (out) → private route → public NACL (in) → NAT → public NACL (out) → public route → IGW → internet.",
+     "安全组（出）→ 私有 NACL（出）→ 私有路由 → 公有 NACL（入）→ NAT → 公有 NACL（出）→ 公有路由 → IGW → 互联网。"
+    ]
+   },
+   {
+    "id": "vpc-cn14",
+    "q": [
+     "Zero SG outbound rules: does the patch request get out? What rule is needed?",
+     "安全组没有任何出站规则：补丁请求出得去吗？需要什么规则？"
+    ],
+    "a": [
+     "No. `TCP · 443 · 0.0.0.0/0 · ALLOW` outbound.",
+     "出不去。需要出站规则 `TCP · 443 · 0.0.0.0/0 · ALLOW`。"
+    ]
+   }
+  ]
+ },
+ {
+  "area": "compute",
+  "title": [
+   "Compute and Scaling",
+   "计算与伸缩"
+  ],
+  "chapters": [
+   {
+    "title": [
+     "One big instance or several",
+     "一台大实例还是多台实例"
+    ],
+    "body": [
+     "A shop runs on one EC2 instance. It slows down every evening at four times the traffic, and a crash once took it down for two hours.\n\n| | One instance, four times bigger | Several instances |\n|---|---|---|\n| Evening traffic | Solved | Solved |\n| Crash | Still takes the shop down | The others keep serving |\n| Cost | Pays for the big size all day | Can follow the traffic |",
+     "一个商店运行在一台 EC2 实例上。每天晚上流量变成四倍时会变慢，还曾经因为崩溃停了两个小时。\n\n| | 一台四倍大的实例 | 多台实例 |\n|---|---|---|\n| 晚间流量 | 解决 | 解决 |\n| 崩溃 | 商店仍然会停 | 其他实例继续服务 |\n| 成本 | 全天都按大规格付费 | 可以跟着流量变化 |"
+    ]
+   },
+   {
+    "title": [
+     "Load balancer and Auto Scaling group",
+     "负载均衡器与 Auto Scaling 组"
+    ],
+    "body": [
+     "They do two different jobs and work together:\n\n| Service | Job |\n|---|---|\n| **Application Load Balancer (ALB)** | Gives customers one address, spreads requests, and stops sending traffic to instances that fail its health check |\n| **Auto Scaling group (ASG)** | Adds instances when it's busy, removes them when it's quiet, and replaces failed ones |\n\nAn ASG has three numbers: a **minimum**, a **maximum**, and a **desired** count that moves between them.\n\n### Why the minimum is 2\n\nWith a minimum of 1, a crash at 3 a.m. takes the shop down until the replacement is ready. With 2 instances in **two Availability Zones**, the shop survives the loss of one instance or one whole zone.",
+     "它们负责两件不同的事，并且互相配合：\n\n| 服务 | 职责 |\n|---|---|\n| **Application Load Balancer（ALB）** | 给客户一个统一的地址，分散请求，并停止向没通过健康检查的实例发送流量 |\n| **Auto Scaling 组（ASG）** | 繁忙时增加实例，空闲时减少实例，并替换故障实例 |\n\nASG 有三个数字：**最小值**、**最大值**，以及在两者之间变化的**期望值**。\n\n### 为什么最小值是 2\n\n如果最小值是 1，凌晨 3 点的一次崩溃会让商店停到新实例就绪为止。如果有 2 台实例，分别位于**两个可用区**，那么失去一台实例或整个可用区，商店都能继续运行。"
+    ]
+   },
+   {
+    "title": [
+     "Health checks",
+     "健康检查"
+    ],
+    "body": [
+     "By default, the ALB and the ASG look at different things:\n\n| | Checks | On failure |\n|---|---|---|\n| **ALB** | Requests a page from the app | Stops sending traffic to the instance |\n| **ASG (type EC2, the default)** | Only whether the machine is running | Terminates it and starts a new one |\n\nIf only the web program crashes, the ALB stops using the instance, but the ASG sees a healthy machine and does nothing. The ASG counts 2 instances while only 1 is serving.\n\n**Fix:** set the ASG's health check type to **ELB**, so it also uses the ALB's result. It then terminates the instance and launches a new one. It doesn't restart the old one.",
+     "默认情况下，ALB 和 ASG 检查的内容不同：\n\n| | 检查什么 | 失败时 |\n|---|---|---|\n| **ALB** | 向应用请求一个页面 | 停止向该实例发送流量 |\n| **ASG（默认类型 EC2）** | 只看机器是否在运行 | 终止该实例并启动新实例 |\n\n如果只是 Web 程序崩溃，ALB 会停用这台实例，但 ASG 看到的是健康的机器，所以什么也不做。ASG 以为有 2 台实例，实际只有 1 台在服务。\n\n**解决办法：** 把 ASG 的健康检查类型设为 **ELB**，让它也使用 ALB 的结果。这样它会终止这台实例并启动一台新的，而不是重启旧的。"
+    ]
+   },
+   {
+    "title": [
+     "Scaling policies",
+     "伸缩策略"
+    ],
+    "body": [
+     "| Policy | How it works | Best for |\n|---|---|---|\n| **Target tracking** | Keeps a measure, such as average CPU, near a target | Traffic nobody predicted |\n| **Scheduled scaling** | Changes the numbers at a set time | Peaks at a known time |\n\n- Target tracking reacts **after** the load rises. If a new instance takes 5 minutes to be ready, customers get a slow site for at least that long.\n- Scheduled scaling must start early enough for the instances to be ready **before** the peak, with some spare time.\n- A schedule knows nothing about surprises, so the two are often used together.\n- Lowering the CPU target adds instances earlier, but it costs more and still can't beat a jump that happens within seconds.\n\n### How many instances\n\nTwo instances at 40% CPU get four times the traffic. That would need 160%, so both are full. Four instances would run at about 80%, and eight would stay at 40%.",
+     "| 策略 | 工作方式 | 适合 |\n|---|---|---|\n| **目标跟踪** | 让某个指标（例如平均 CPU）保持在目标附近 | 没人预料到的流量 |\n| **计划伸缩** | 在设定的时间修改数量 | 时间已知的高峰 |\n\n- 目标跟踪在负载上升**之后**才反应。如果新实例需要 5 分钟就绪，客户至少有这么长时间会觉得网站很慢。\n- 计划伸缩必须提前开始，让实例在高峰**之前**就绪，并留一些余量。\n- 计划无法预知意外，所以两者经常一起使用。\n- 降低 CPU 目标会更早增加实例，但成本更高，而且仍然赶不上几秒内发生的激增。\n\n### 需要多少台实例\n\n两台 CPU 为 40% 的实例遇到四倍流量，需要 160%，所以两台都会满载。四台大约是 80%，八台才能保持 40%。"
+    ]
+   },
+   {
+    "title": [
+     "Paying for EC2",
+     "EC2 的付费方式"
+    ],
+    "body": [
+     "| Option | Price | Catch | Use it for |\n|---|---|---|---|\n| **On-Demand** | Full price | None | Short or changing load that must not be interrupted |\n| **Savings Plan / Reserved Instance** | Much cheaper | 1 or 3 year commitment, paid even if unused | Load that runs all the time |\n| **Spot** | Up to 90% off | AWS can take it back with a 2-minute warning | Work that can stop and continue later |\n\nFor the shop: a Savings Plan for the 2 all-day instances, On-Demand for the evening extras, and Spot for the nightly photo job.",
+     "| 方式 | 价格 | 代价 | 适合 |\n|---|---|---|---|\n| **按需（On-Demand）** | 全价 | 无 | 不能中断的短期或变化的负载 |\n| **Savings Plan / 预留实例** | 便宜很多 | 承诺 1 年或 3 年，不用也要付费 | 一直运行的负载 |\n| **Spot** | 最多便宜 90% | AWS 可以提前 2 分钟通知后收回 | 可以中断、之后再继续的工作 |\n\n对这个商店来说：2 台全天运行的实例用 Savings Plan，晚间增加的实例用按需，夜间的图片任务用 Spot。"
+    ]
+   },
+   {
+    "title": [
+     "Corrections",
+     "纠正"
+    ],
+    "body": [
+     "- **Slow Friday mornings weren't the load balancer's fault.** The ALB only spreads traffic. How many instances exist is the ASG's job.\n- **The ASG doesn't restart a failed instance.** It terminates it and launches a new one.\n- **A second zone protects against losing a zone.** Losing one machine is already covered by having 2 instances.\n- **The cheapest price isn't always the right one.** I first chose Spot for everything, including the instances serving customers.\n- **Scaling starts at the target**, not at the current CPU level.",
+     "- **周五早上变慢不是负载均衡器的问题。** ALB 只负责分散流量，有多少台实例由 ASG 决定。\n- **ASG 不会重启故障实例。** 它会终止旧实例并启动新实例。\n- **第二个可用区防的是整个可用区故障。** 单台机器故障，有 2 台实例就已经能应对。\n- **最便宜的不一定是对的。** 我一开始全部选了 Spot，连服务客户的实例也是。\n- **达到目标值才开始伸缩**，而不是超过当前的 CPU 水平。"
+    ]
+   },
+   {
+    "title": [
+     "Practice scenario with answers",
+     "练习场景与答案"
+    ],
+    "body": [
+     "A ticket shop has an ALB and an ASG (minimum 2, desired 2, maximum 10). Everything runs in one zone on Spot, the health check type is the default, and the only policy is target tracking at 60% CPU. New instances take 6 minutes. Sales open on Fridays at 10:00.\n\n| Problem | Change |\n|---|---|\n| Slow every Friday at 10:00 | Scheduled scaling that starts well before 10:00, with target tracking kept for surprises |\n| The 10:00 crowd may need more than the usual capacity | Set the scheduled number from the real load, and raise the maximum if 10 isn't enough |\n| One zone fails and everything stops | Spread the ASG over at least two zones |\n| A frozen web program isn't replaced | Health check type ELB |\n| Spot can disappear during a sale | Savings Plan for the 2 all-day instances, On-Demand for the extras |",
+     "一个售票网站有一个 ALB 和一个 ASG（最小 2，期望 2，最大 10）。所有实例都是 Spot，并且位于同一个可用区。健康检查类型是默认值，唯一的策略是 CPU 60% 的目标跟踪。新实例需要 6 分钟就绪。每周五 10:00 开售。\n\n| 问题 | 修改 |\n|---|---|\n| 每周五 10:00 变慢 | 使用计划伸缩，在 10:00 之前提前开始，并保留目标跟踪应对意外 |\n| 10:00 的人群可能需要比平时更多的容量 | 根据真实负载设定计划的数量，如果 10 台不够就提高最大值 |\n| 一个可用区故障，全部停止 | 让 ASG 分布在至少两个可用区 |\n| 卡死的 Web 程序没有被替换 | 健康检查类型设为 ELB |\n| Spot 可能在开售时被收回 | 2 台全天实例用 Savings Plan，增加的实例用按需 |"
+    ]
+   }
+  ],
+  "checklist": [
+   [
+    "What a bigger instance solves and what it doesn't",
+    "更大的实例能解决什么，不能解决什么"
+   ],
+   [
+    "The ALB's job and the ASG's job",
+    "ALB 的职责和 ASG 的职责"
+   ],
+   [
+    "Minimum, maximum and desired",
+    "最小值、最大值和期望值"
+   ],
+   [
+    "Why the minimum should be 2, in two Availability Zones",
+    "为什么最小值应该是 2，并且分布在两个可用区"
+   ],
+   [
+    "What the ALB checks and what the ASG checks by default",
+    "默认情况下 ALB 检查什么，ASG 检查什么"
+   ],
+   [
+    "Why a crashed web program isn't replaced by default, and the fix",
+    "为什么崩溃的 Web 程序默认不会被替换，以及如何解决"
+   ],
+   [
+    "When to use target tracking and when to use a schedule",
+    "什么时候用目标跟踪，什么时候用计划伸缩"
+   ],
+   [
+    "Why scheduled scaling must start before the peak",
+    "为什么计划伸缩必须在高峰之前开始"
+   ],
+   [
+    "On-Demand, Savings Plan and Spot: the catch of each",
+    "按需、Savings Plan 和 Spot 各自的代价"
+   ],
+   [
+    "Which purchase option fits steady, short and interruptible work",
+    "稳定的、短期的和可中断的工作分别适合哪种付费方式"
+   ]
+  ],
+  "cards": []
+ }
+]

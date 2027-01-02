@@ -1,0 +1,1574 @@
+{
+ "iam-1": [
+  {
+   "type": "flow",
+   "title": [
+    "How IAM judges one request",
+    "IAM 如何判定一个请求"
+   ],
+   "nodes": [
+    {
+     "id": "sts",
+     "at": [
+      0,
+      0
+     ],
+     "name": [
+      "STS",
+      "STS"
+     ]
+    },
+    {
+     "id": "app",
+     "at": [
+      1,
+      0
+     ],
+     "name": [
+      "App with a role",
+      "使用角色的应用"
+     ]
+    },
+    {
+     "id": "deny",
+     "at": [
+      1,
+      1
+     ],
+     "name": [
+      "Explicit deny?",
+      "有显式拒绝？"
+     ]
+    },
+    {
+     "id": "limit",
+     "at": [
+      1,
+      2
+     ],
+     "name": [
+      "Limits allow it?",
+      "各项限制允许？"
+     ]
+    },
+    {
+     "id": "allow",
+     "at": [
+      1,
+      3
+     ],
+     "name": [
+      "Any allow?",
+      "有允许吗？"
+     ]
+    },
+    {
+     "id": "no",
+     "at": [
+      2,
+      2
+     ],
+     "name": [
+      "Refused",
+      "拒绝"
+     ]
+    },
+    {
+     "id": "s3",
+     "at": [
+      1,
+      4
+     ],
+     "name": [
+      "reports bucket",
+      "reports 存储桶"
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "name": [
+      "IAM",
+      "IAM"
+     ],
+     "from": [
+      1,
+      1
+     ],
+     "to": [
+      1,
+      3
+     ]
+    }
+   ],
+   "links": [
+    [
+     "sts",
+     "app"
+    ],
+    [
+     "app",
+     "deny"
+    ],
+    [
+     "deny",
+     "limit"
+    ],
+    [
+     "limit",
+     "allow"
+    ],
+    [
+     "allow",
+     "s3"
+    ],
+    [
+     "deny",
+     "no"
+    ],
+    [
+     "limit",
+     "no"
+    ],
+    [
+     "allow",
+     "no"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "Reading a report",
+      "读取一份报告"
+     ],
+     "steps": [
+      {
+       "on": [
+        "sts",
+        "sts>app",
+        "app"
+       ],
+       "say": [
+        "The app stores no keys. STS issues temporary credentials for its role, and the app signs each request with them.",
+        "应用不存放任何密钥。STS 为它的角色签发临时凭证，应用用这些凭证为每个请求签名。"
+       ]
+      },
+      {
+       "on": [
+        "app",
+        "app>deny",
+        "deny"
+       ],
+       "say": [
+        "IAM looks for an explicit deny first, in every policy that applies. There is none, so the check goes on.",
+        "IAM 先在所有适用的策略中寻找显式拒绝。没有找到，所以继续检查。"
+       ]
+      },
+      {
+       "on": [
+        "deny",
+        "deny>limit",
+        "limit"
+       ],
+       "say": [
+        "Next come the outer limits, such as an SCP or a permissions boundary. They must let the action through, but they grant nothing.",
+        "接着看外层限制，例如 SCP 或权限边界。它们必须放行该操作，但不会授予任何权限。"
+       ]
+      },
+      {
+       "on": [
+        "limit",
+        "limit>allow",
+        "allow",
+        "allow>s3",
+        "s3"
+       ],
+       "say": [
+        "The role's policy allows `s3:GetObject` on `reports/*`. One allow is enough within one account, so the report is returned.",
+        "角色的策略允许对 `reports/*` 执行 `s3:GetObject`。在同一账户内，有一条允许就够了，所以返回报告。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Admin meets a deny",
+      "管理员遇到拒绝"
+     ],
+     "steps": [
+      {
+       "on": [
+        "app"
+       ],
+       "say": [
+        "The role now has full administrator access, plus an older policy that denies deleting objects. The app asks to delete a report.",
+        "角色现在有完整的管理员权限，但还有一条较早的策略拒绝删除对象。应用请求删除一份报告。"
+       ]
+      },
+      {
+       "on": [
+        "app",
+        "app>deny",
+        "deny"
+       ],
+       "say": [
+        "The deny is found at the first check. Age and order don't matter, because policies have no order.",
+        "第一步检查就找到了这条拒绝。策略没有先后顺序，所以添加的早晚不重要。"
+       ]
+      },
+      {
+       "on": [
+        "deny",
+        "deny>no",
+        "no"
+       ],
+       "bad": true,
+       "say": [
+        "The request is refused, exactly as the deny intends. The administrator allow is never weighed against it. Only removing the deny would change that.",
+        "请求被拒绝，这正是那条拒绝的目的。管理员权限的允许根本不会拿来和它比较。只有去掉这条拒绝，结果才会改变。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Wrong ARN",
+      "ARN 写错"
+     ],
+     "steps": [
+      {
+       "on": [
+        "app",
+        "app>deny",
+        "deny",
+        "deny>limit",
+        "limit"
+       ],
+       "say": [
+        "The app wants to list the bucket. Nothing denies it, and no limit blocks it.",
+        "应用想列出存储桶。没有策略拒绝它，也没有限制阻挡它。"
+       ]
+      },
+      {
+       "on": [
+        "limit",
+        "limit>allow",
+        "allow"
+       ],
+       "say": [
+        "The role's policy allows `s3:ListBucket`, but on `reports/*`. That ARN means the objects. Listing works on the bucket itself.",
+        "角色的策略允许 `s3:ListBucket`，但资源写的是 `reports/*`。这个 ARN 指对象，而列出操作针对的是存储桶本身。"
+       ]
+      },
+      {
+       "on": [
+        "allow",
+        "allow>no",
+        "no"
+       ],
+       "bad": true,
+       "say": [
+        "So no allow matches, and the default deny applies. Write the bucket ARN, without `/*`, for `s3:ListBucket`.",
+        "所以没有匹配的允许，默认拒绝生效。`s3:ListBucket` 要写存储桶的 ARN，不带 `/*`。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "match",
+   "title": [
+    "What happens, or what is needed?",
+    "结果是什么，或者需要什么？"
+   ],
+   "pairs": [
+    [
+     [
+      "One policy allows an action, another one denies it",
+      "一条策略允许某操作，另一条拒绝它"
+     ],
+     [
+      "Refused: the deny wins",
+      "拒绝：显式拒绝优先"
+     ]
+    ],
+    [
+     [
+      "No policy mentions the action at all",
+      "没有任何策略提到这个操作"
+     ],
+     [
+      "Refused by default",
+      "默认拒绝"
+     ]
+    ],
+    [
+     [
+      "Same account, and only the bucket policy allows the role",
+      "同一账户，只有存储桶策略允许该角色"
+     ],
+     [
+      "Allowed: one side is enough",
+      "允许：一边允许就够了"
+     ]
+    ],
+    [
+     [
+      "A Lambda function must write to a queue",
+      "Lambda 函数需要写入队列"
+     ],
+     [
+      "A role, no stored keys",
+      "使用角色，不存放密钥"
+     ]
+    ],
+    [
+     [
+      "A role may do everything in EC2 but uses three actions",
+      "角色拥有 EC2 全部权限，实际只用三个操作"
+     ],
+     [
+      "Policy drafted by Access Analyzer",
+      "由 Access Analyzer 起草策略"
+     ]
+    ]
+   ]
+  }
+ ],
+ "iam-2": [
+  {
+   "type": "flow",
+   "title": [
+    "Borrowing a role in another account",
+    "借用另一个账户中的角色"
+   ],
+   "nodes": [
+    {
+     "id": "app",
+     "at": [
+      0,
+      1
+     ],
+     "name": [
+      "Auditor's app",
+      "审计公司的应用"
+     ]
+    },
+    {
+     "id": "own",
+     "at": [
+      0,
+      0
+     ],
+     "name": [
+      "Its own policy",
+      "它自己的策略"
+     ]
+    },
+    {
+     "id": "sts",
+     "at": [
+      1,
+      0
+     ],
+     "name": [
+      "STS",
+      "STS"
+     ]
+    },
+    {
+     "id": "trust",
+     "at": [
+      2,
+      0
+     ],
+     "name": [
+      "Trust policy",
+      "信任策略"
+     ]
+    },
+    {
+     "id": "perm",
+     "at": [
+      2,
+      1
+     ],
+     "name": [
+      "Permissions policy",
+      "权限策略"
+     ]
+    },
+    {
+     "id": "s3",
+     "at": [
+      2,
+      2
+     ],
+     "name": [
+      "reports bucket",
+      "reports 存储桶"
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "name": [
+      "Auditor's account",
+      "审计公司的账户"
+     ],
+     "from": [
+      0,
+      0
+     ],
+     "to": [
+      0,
+      1
+     ]
+    },
+    {
+     "name": [
+      "Your account",
+      "你的账户"
+     ],
+     "from": [
+      2,
+      0
+     ],
+     "to": [
+      2,
+      2
+     ]
+    },
+    {
+     "name": [
+      "Reader role",
+      "只读角色"
+     ],
+     "from": [
+      2,
+      0
+     ],
+     "to": [
+      2,
+      1
+     ]
+    }
+   ],
+   "links": [
+    [
+     "app",
+     "own"
+    ],
+    [
+     "own",
+     "sts"
+    ],
+    [
+     "sts",
+     "trust"
+    ],
+    [
+     "sts",
+     "app"
+    ],
+    [
+     "app",
+     "perm"
+    ],
+    [
+     "perm",
+     "s3"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "Both sides allow",
+      "双方都允许"
+     ],
+     "steps": [
+      {
+       "on": [
+        "app",
+        "app>own",
+        "own"
+       ],
+       "say": [
+        "The app wants to borrow your role. First, its own account must allow `sts:AssumeRole` on that role.",
+        "应用想借用你的角色。首先，它自己的账户必须允许对这个角色执行 `sts:AssumeRole`。"
+       ]
+      },
+      {
+       "on": [
+        "own",
+        "own>sts",
+        "sts",
+        "sts>trust",
+        "trust"
+       ],
+       "say": [
+        "STS then reads your role's trust policy: who may borrow it? It names the auditor's account, so the answer is yes.",
+        "STS 接着读取你这个角色的信任策略：谁可以借用？里面写了审计公司的账户，所以可以。"
+       ]
+      },
+      {
+       "on": [
+        "sts",
+        "sts>app",
+        "app"
+       ],
+       "say": [
+        "STS hands out temporary credentials for the role. While using them, the app gives up its own permissions.",
+        "STS 发放该角色的临时凭证。使用这些凭证期间，应用会放弃自己原有的权限。"
+       ]
+      },
+      {
+       "on": [
+        "app",
+        "app>perm",
+        "perm",
+        "perm>s3",
+        "s3"
+       ],
+       "say": [
+        "Only now does the permissions policy matter. It says what the borrowed role may do: read the bucket.",
+        "到这时权限策略才起作用。它说明借来的角色可以做什么：读取存储桶。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Trust policy forgotten",
+      "忘了信任策略"
+     ],
+     "off": [
+      "trust"
+     ],
+     "steps": [
+      {
+       "on": [
+        "perm"
+       ],
+       "say": [
+        "You created the role and wrote a perfect permissions policy. It says what the role may do, but not who may borrow it.",
+        "你创建了角色，权限策略也写得很完整。它说明角色能做什么，却没有说明谁可以借用它。"
+       ]
+      },
+      {
+       "on": [
+        "app",
+        "app>own",
+        "own",
+        "own>sts",
+        "sts"
+       ],
+       "say": [
+        "The auditor's side is fine: its own policy allows the borrow, so the request reaches STS.",
+        "审计公司那边没有问题：它自己的策略允许借用，所以请求到达 STS。"
+       ]
+      },
+      {
+       "on": [
+        "sts",
+        "sts>trust",
+        "trust"
+       ],
+       "bad": true,
+       "say": [
+        "The trust policy doesn't name the auditor's account, so STS refuses. The permissions policy is never even read. **Name the caller in the trust policy.**",
+        "信任策略没有写审计公司的账户，所以 STS 拒绝。权限策略根本不会被读取。**要在信任策略中写明调用方。**"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Caller side forgotten",
+      "忘了调用方"
+     ],
+     "off": [
+      "own"
+     ],
+     "steps": [
+      {
+       "on": [
+        "trust",
+        "perm"
+       ],
+       "say": [
+        "Your side is complete: the trust policy names the auditor's account, and the permissions policy allows reading.",
+        "你这边已经完整：信任策略写了审计公司的账户，权限策略允许读取。"
+       ]
+      },
+      {
+       "on": [
+        "app",
+        "app>own",
+        "own"
+       ],
+       "bad": true,
+       "say": [
+        "The app's own identity has no permission for `sts:AssumeRole`. Its request is refused.",
+        "应用自己的身份没有 `sts:AssumeRole` 权限，请求被拒绝。"
+       ]
+      },
+      {
+       "on": [
+        "own",
+        "trust"
+       ],
+       "say": [
+        "Across accounts, both sides must allow. Trusting the auditor's account lets its administrators pass the right on. They still have to do it.",
+        "跨账户时双方都必须允许。你信任对方账户，只是让对方管理员可以分配这项权限，他们仍然要实际分配。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "decide",
+   "title": [
+    "Which access tool fits?",
+    "该用哪种访问工具？"
+   ],
+   "start": "q1",
+   "nodes": {
+    "q1": {
+     "ask": [
+      "Does the caller belong to another AWS account?",
+      "调用方属于另一个 AWS 账户吗？"
+     ],
+     "options": [
+      [
+       [
+        "Yes",
+        "是"
+       ],
+       "q2"
+      ],
+      [
+       [
+        "No, it is about my own teams",
+        "不是，是我自己的团队"
+       ],
+       "q3"
+      ]
+     ]
+    },
+    "q2": {
+     "ask": [
+      "Who exactly is calling?",
+      "调用方具体是谁？"
+     ],
+     "options": [
+      [
+       [
+        "All accounts in my organization, also future ones, share one bucket",
+        "组织内的所有账户（包括以后新增的）共用一个存储桶"
+       ],
+       "org"
+      ],
+      [
+       [
+        "A software vendor that serves many customers",
+        "服务许多客户的软件供应商"
+       ],
+       "ext"
+      ],
+      [
+       [
+        "One partner role that must keep its own permissions while it copies data",
+        "合作方的一个角色，复制数据时还要保留自己的权限"
+       ],
+       "res"
+      ]
+     ]
+    },
+    "q3": {
+     "ask": [
+      "What should the policy achieve?",
+      "策略要达到什么目的？"
+     ],
+     "options": [
+      [
+       [
+        "Developers create roles but can't raise their own power",
+        "开发人员可以创建角色，但不能提升自己的权限"
+       ],
+       "bound"
+      ],
+      [
+       [
+        "One policy serves every project, matched by tags",
+        "一条策略服务所有项目，按标签匹配"
+       ],
+       "abac"
+      ]
+     ]
+    },
+    "org": {
+     "result": [
+      "Bucket policy with aws:PrincipalOrgID",
+      "带 aws:PrincipalOrgID 的存储桶策略"
+     ],
+     "why": [
+      "The condition checks membership of the organization, so new accounts are covered without a change.",
+      "这个条件检查是否属于组织，所以新账户不用改策略就能覆盖。"
+     ]
+    },
+    "ext": {
+     "result": [
+      "Role with a trust policy and an external ID",
+      "带信任策略和外部 ID 的角色"
+     ],
+     "why": [
+      "The trust policy names the vendor's account, and the external ID stops another customer from using the vendor to reach you.",
+      "信任策略写明供应商账户，外部 ID 防止其他客户借供应商之手访问你。"
+     ]
+    },
+    "res": {
+     "result": [
+      "Resource-based policy that names the role",
+      "写明该角色的基于资源的策略"
+     ],
+     "why": [
+      "The caller keeps its own identity, so it can read its source and write to your resource. Its own policy must allow the action too.",
+      "调用方保留自己的身份，所以能读取自己的来源并写入你的资源。它自己的策略也必须允许该操作。"
+     ]
+    },
+    "bound": {
+     "result": [
+      "A required permissions boundary",
+      "强制附加权限边界"
+     ],
+     "why": [
+      "The boundary is the ceiling for every new role. It grants nothing by itself.",
+      "边界是每个新角色的上限，它本身不授予任何权限。"
+     ]
+    },
+    "abac": {
+     "result": [
+      "ABAC",
+      "ABAC"
+     ],
+     "why": [
+      "The policy compares the caller's tag with the resource's tag, so a new project only needs tags.",
+      "策略比较调用方标签与资源标签，所以新项目只需要打标签。"
+     ]
+    }
+   }
+  }
+ ],
+ "iam-3": [
+  {
+   "type": "flow",
+   "title": [
+    "SCPs limit, IAM grants, RCPs guard",
+    "SCP 限制，IAM 授权，RCP 守护资源"
+   ],
+   "nodes": [
+    {
+     "id": "root",
+     "at": [
+      0,
+      0
+     ],
+     "name": [
+      "SCP at the root",
+      "根上的 SCP"
+     ]
+    },
+    {
+     "id": "ou",
+     "at": [
+      1,
+      0
+     ],
+     "name": [
+      "SCP on the OU",
+      "OU 上的 SCP"
+     ]
+    },
+    {
+     "id": "acct",
+     "at": [
+      2,
+      0
+     ],
+     "name": [
+      "SCP on the account",
+      "账户上的 SCP"
+     ]
+    },
+    {
+     "id": "tom",
+     "at": [
+      0,
+      1
+     ],
+     "name": [
+      "Tom, member account",
+      "成员账户的 Tom"
+     ]
+    },
+    {
+     "id": "iam",
+     "at": [
+      2,
+      1
+     ],
+     "name": [
+      "Tom's IAM policy",
+      "Tom 的策略"
+     ]
+    },
+    {
+     "id": "out",
+     "at": [
+      0,
+      2
+     ],
+     "name": [
+      "Outside caller",
+      "组织外的调用方"
+     ]
+    },
+    {
+     "id": "rcp",
+     "at": [
+      1,
+      2
+     ],
+     "name": [
+      "RCP",
+      "RCP"
+     ]
+    },
+    {
+     "id": "s3",
+     "at": [
+      2,
+      2
+     ],
+     "name": [
+      "Company bucket",
+      "公司的存储桶"
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "name": [
+      "SCPs: every level must allow",
+      "SCP：每一层都必须允许"
+     ],
+     "from": [
+      0,
+      0
+     ],
+     "to": [
+      2,
+      0
+     ]
+    }
+   ],
+   "links": [
+    [
+     "tom",
+     "root"
+    ],
+    [
+     "root",
+     "ou"
+    ],
+    [
+     "ou",
+     "acct"
+    ],
+    [
+     "acct",
+     "iam"
+    ],
+    [
+     "iam",
+     "rcp"
+    ],
+    [
+     "out",
+     "rcp"
+    ],
+    [
+     "rcp",
+     "s3"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "Tom may read",
+      "Tom 可以读取"
+     ],
+     "steps": [
+      {
+       "on": [
+        "tom",
+        "tom>root",
+        "root",
+        "root>ou",
+        "ou",
+        "ou>acct",
+        "acct"
+       ],
+       "say": [
+        "Tom reads from S3. The SCPs at the root, the OU and the account must all let S3 through. They do.",
+        "Tom 要读取 S3。根、OU 和账户上的 SCP 都必须放行 S3。这里都放行了。"
+       ]
+      },
+      {
+       "on": [
+        "acct",
+        "acct>iam",
+        "iam"
+       ],
+       "say": [
+        "Passing the SCPs gives Tom nothing yet. The real grant is the IAM policy on Tom's user, which allows `s3:GetObject`.",
+        "通过 SCP 并没有给 Tom 任何权限。真正的授权来自 Tom 的 IAM 策略，它允许 `s3:GetObject`。"
+       ]
+      },
+      {
+       "on": [
+        "iam",
+        "iam>rcp",
+        "rcp",
+        "rcp>s3",
+        "s3"
+       ],
+       "say": [
+        "The RCP is a limit on the resource side. Tom belongs to the organization, so the request passes. The order in this picture doesn't matter: every limit **and** the IAM policy must allow.",
+        "RCP 是资源这一侧的限制。Tom 属于本组织，所以它放行。图中的先后顺序不重要：每一项限制**和** IAM 策略都必须允许。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "SCP allows, IAM is empty",
+      "SCP 允许，IAM 为空"
+     ],
+     "off": [
+      "iam"
+     ],
+     "steps": [
+      {
+       "on": [
+        "tom",
+        "tom>root",
+        "root",
+        "root>ou",
+        "ou",
+        "ou>acct",
+        "acct"
+       ],
+       "say": [
+        "The company's SCPs allow S3 and EC2. Tom's request stays inside this outer limit at every level.",
+        "公司的 SCP 允许 S3 和 EC2。Tom 的请求在每一层都没有超出这个外部界限。"
+       ]
+      },
+      {
+       "on": [
+        "acct",
+        "acct>iam",
+        "iam"
+       ],
+       "bad": true,
+       "say": [
+        "Tom has no IAM policy, and the bucket policy doesn't name Tom. Nothing grants access, so the default deny refuses the request.",
+        "Tom 没有任何 IAM 策略，存储桶策略也没有写 Tom。没有任何授权，所以默认拒绝生效。"
+       ]
+      },
+      {
+       "on": [
+        "root",
+        "ou",
+        "acct"
+       ],
+       "say": [
+        "**An SCP never grants.** Think of a fence around a field: it shows how far you may go, but gives you no key.",
+        "**SCP 从不授权。**把它想成围栏：它规定你最远能走到哪里，但不会给你钥匙。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Stranger, public bucket",
+      "外人与公开存储桶"
+     ],
+     "steps": [
+      {
+       "on": [
+        "s3"
+       ],
+       "say": [
+        "Someone in the company made a bucket policy public by mistake. A caller outside the organization finds it.",
+        "公司里有人误把存储桶策略设成公开。组织外的调用方发现了它。"
+       ]
+      },
+      {
+       "on": [
+        "root",
+        "ou",
+        "acct"
+       ],
+       "say": [
+        "The SCPs don't help. They limit only principals in your own accounts, and this caller isn't one of them.",
+        "SCP 帮不上忙。它们只限制你自己账户中的主体，而这个调用方不是。"
+       ]
+      },
+      {
+       "on": [
+        "out",
+        "out>rcp",
+        "rcp"
+       ],
+       "bad": true,
+       "say": [
+        "The RCP limits what anyone may do to your resources. It denies callers whose `aws:PrincipalOrgID` isn't yours, so the request stops here. That is what you want.",
+        "RCP 限制任何人对你的资源能做什么。它拒绝 `aws:PrincipalOrgID` 不是你组织的调用方，所以请求在这里被拦下。这正是你想要的结果。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "match",
+   "title": [
+    "Limit, grant or set up?",
+    "限制、授权还是搭建？"
+   ],
+   "pairs": [
+    [
+     [
+      "Stop everyone in the Test OU, root users included, from using other Regions",
+      "禁止测试 OU 的所有人（包括根用户）使用其他 Region"
+     ],
+     [
+      "SCP",
+      "SCP"
+     ]
+    ],
+    [
+     [
+      "Keep strangers out of all buckets, even if one is made public",
+      "即使某个存储桶被设为公开，也不让外人访问"
+     ],
+     [
+      "RCP",
+      "RCP"
+     ]
+    ],
+    [
+     [
+      "Give Tom permission to read from S3",
+      "给 Tom 读取 S3 的权限"
+     ],
+     [
+      "IAM policy",
+      "IAM 策略"
+     ]
+    ],
+    [
+     [
+      "Create 30 standard accounts with logging already set up",
+      "创建 30 个已配置好日志的标准账户"
+     ],
+     [
+      "Control Tower Account Factory",
+      "Control Tower 的 Account Factory"
+     ]
+    ],
+    [
+     [
+      "Report an unencrypted disk but don't block it",
+      "报告未加密的磁盘，但不阻止"
+     ],
+     [
+      "Detective control (AWS Config)",
+      "检测性控制（AWS Config）"
+     ]
+    ],
+    [
+     [
+      "Reach volume discounts with the usage of all accounts",
+      "用所有账户的总用量达到批量折扣"
+     ],
+     [
+      "Consolidated billing",
+      "整合账单"
+     ]
+    ]
+   ]
+  }
+ ],
+ "iam-4": [
+  {
+   "type": "flow",
+   "title": [
+    "One company login for all accounts",
+    "一个公司账号登录所有账户"
+   ],
+   "nodes": [
+    {
+     "id": "emp",
+     "at": [
+      1,
+      0
+     ],
+     "name": [
+      "Employee",
+      "员工"
+     ]
+    },
+    {
+     "id": "idp",
+     "at": [
+      2,
+      1
+     ],
+     "name": [
+      "Company login",
+      "公司登录系统"
+     ]
+    },
+    {
+     "id": "idc",
+     "at": [
+      1,
+      1
+     ],
+     "name": [
+      "IAM Identity Center",
+      "IAM Identity Center"
+     ]
+    },
+    {
+     "id": "user",
+     "at": [
+      0,
+      1
+     ],
+     "name": [
+      "Old IAM user",
+      "旧的 IAM 用户"
+     ]
+    },
+    {
+     "id": "dev",
+     "at": [
+      1,
+      2
+     ],
+     "name": [
+      "Developer role",
+      "开发者角色"
+     ]
+    },
+    {
+     "id": "prod",
+     "at": [
+      0,
+      2
+     ],
+     "name": [
+      "Read-only role",
+      "只读角色"
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "name": [
+      "Production",
+      "生产账户"
+     ],
+     "from": [
+      0,
+      1
+     ],
+     "to": [
+      0,
+      2
+     ]
+    },
+    {
+     "name": [
+      "Dev",
+      "开发"
+     ],
+     "from": [
+      1,
+      2
+     ],
+     "to": [
+      1,
+      2
+     ]
+    }
+   ],
+   "links": [
+    [
+     "emp",
+     "idc"
+    ],
+    [
+     "idc",
+     "idp"
+    ],
+    [
+     "idc",
+     "dev"
+    ],
+    [
+     "idc",
+     "prod"
+    ],
+    [
+     "emp",
+     "user"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "Signing in",
+      "登录"
+     ],
+     "off": [
+      "user"
+     ],
+     "steps": [
+      {
+       "on": [
+        "emp",
+        "emp>idc",
+        "idc"
+       ],
+       "say": [
+        "The employee opens one sign-in page for all AWS accounts. It has no separate password for AWS.",
+        "员工打开一个适用于所有 AWS 账户的登录页面，不需要单独的 AWS 密码。"
+       ]
+      },
+      {
+       "on": [
+        "idc",
+        "idc>idp",
+        "idp"
+       ],
+       "say": [
+        "Identity Center trusts the company's identity provider and sends the employee there. This trust is called federation.",
+        "Identity Center 信任公司的身份提供商，把员工转到那里登录。这种信任叫联合身份。"
+       ]
+      },
+      {
+       "on": [
+        "idp",
+        "idp>idc",
+        "idc"
+       ],
+       "say": [
+        "The company login confirms who this is. Identity Center looks up the employee's groups and permission sets.",
+        "公司登录系统确认身份。Identity Center 查找员工所在的组和权限集。"
+       ]
+      },
+      {
+       "on": [
+        "idc",
+        "idc>dev",
+        "dev",
+        "idc>prod",
+        "prod"
+       ],
+       "say": [
+        "Each permission set exists as a role in the account. The employee picks one and gets temporary credentials for it.",
+        "每个权限集在账户中对应一个角色。员工选择其中一个，得到它的临时凭证。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "The employee leaves",
+      "员工离职"
+     ],
+     "off": [
+      "user"
+     ],
+     "steps": [
+      {
+       "on": [
+        "idp"
+       ],
+       "say": [
+        "The company disables one login, on the day the employee leaves. Nobody has to open 40 AWS accounts.",
+        "员工离职当天，公司停用一个账号。没有人需要逐个打开 40 个 AWS 账户。"
+       ]
+      },
+      {
+       "on": [
+        "emp",
+        "emp>idc",
+        "idc",
+        "idc>idp",
+        "idp"
+       ],
+       "bad": true,
+       "say": [
+        "The next sign-in fails at the company login, so it gives no credentials for any account. That is what you want.",
+        "下一次登录在公司登录系统处失败，所以得不到任何账户的凭证。这正是你想要的结果。"
+       ]
+      },
+      {
+       "on": [
+        "dev",
+        "prod"
+       ],
+       "say": [
+        "The roles stay for the others. Sync disables the employee in Identity Center too, so no new role session starts. One that is already open lasts until its credentials expire, at most 12 hours.",
+        "角色继续供其他人使用。同步机制也会在 Identity Center 中停用该员工，所以不会再有新的角色会话。已经打开的会话会持续到凭证到期，最长 12 小时。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "IAM user per account",
+      "每个账户一个 IAM 用户"
+     ],
+     "off": [
+      "idc"
+     ],
+     "steps": [
+      {
+       "on": [
+        "emp",
+        "emp>user",
+        "user"
+       ],
+       "say": [
+        "Without single sign-on, the employee has a separate IAM user with permanent credentials in each account.",
+        "没有单点登录时，员工在每个账户里都有一个单独的 IAM 用户和长期凭证。"
+       ]
+      },
+      {
+       "on": [
+        "idp"
+       ],
+       "say": [
+        "The employee leaves and the company login is disabled. The IAM users know nothing about that login.",
+        "员工离职，公司账号被停用。但 IAM 用户与那个账号毫无关系。"
+       ]
+      },
+      {
+       "on": [
+        "emp",
+        "emp>user",
+        "user"
+       ],
+       "bad": true,
+       "say": [
+        "One user was missed in production, and it still works. That is why permanent users for each account are the wrong answer.",
+        "生产账户里漏删了一个用户，它仍然有效。所以在每个账户里建长期用户是错误答案。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "decide",
+   "title": [
+    "Who signs in, and where?",
+    "谁登录，登录到哪里？"
+   ],
+   "start": "q1",
+   "nodes": {
+    "q1": {
+     "ask": [
+      "Who or what needs to sign in?",
+      "谁或什么需要登录？"
+     ],
+     "options": [
+      [
+       [
+        "Employees who work in many AWS accounts",
+        "要使用多个 AWS 账户的员工"
+       ],
+       "idc"
+      ],
+      [
+       [
+        "Customers of our app",
+        "我们应用的客户"
+       ],
+       "q2"
+      ],
+      [
+       [
+        "A program outside AWS",
+        "AWS 之外的程序"
+       ],
+       "q3"
+      ],
+      [
+       [
+        "Windows servers that must join a domain",
+        "需要加入域的 Windows 服务器"
+       ],
+       "q4"
+      ]
+     ]
+    },
+    "q2": {
+     "ask": [
+      "Does the app itself call AWS services such as S3 directly?",
+      "应用自己会直接调用 S3 等 AWS 服务吗？"
+     ],
+     "options": [
+      [
+       [
+        "Yes",
+        "会"
+       ],
+       "pool2"
+      ],
+      [
+       [
+        "No, it only needs to know who the customer is",
+        "不会，只需要知道客户是谁"
+       ],
+       "pool1"
+      ]
+     ]
+    },
+    "q3": {
+     "ask": [
+      "How can the program prove who it is?",
+      "这个程序用什么证明身份？"
+     ],
+     "options": [
+      [
+       [
+        "With a certificate, like an on-premises server",
+        "用证书，例如本地服务器"
+       ],
+       "any"
+      ],
+      [
+       [
+        "With an OIDC token, like a GitHub Actions pipeline",
+        "用 OIDC 令牌，例如 GitHub Actions 流水线"
+       ],
+       "oidc"
+      ]
+     ]
+    },
+    "q4": {
+     "ask": [
+      "Must it keep working if the link to the office fails?",
+      "与办公室的连接中断时也必须能用吗？"
+     ],
+     "options": [
+      [
+       [
+        "Yes",
+        "是"
+       ],
+       "mad"
+      ],
+      [
+       [
+        "No, and no directory data may be stored in AWS",
+        "不必，而且不能在 AWS 存储目录数据"
+       ],
+       "adc"
+      ]
+     ]
+    },
+    "idc": {
+     "result": [
+      "IAM Identity Center",
+      "IAM Identity Center"
+     ],
+     "why": [
+      "One sign-in for all accounts, with permission sets that become roles in each account.",
+      "一次登录就能用所有账户，权限集在每个账户中变成角色。"
+     ]
+    },
+    "pool2": {
+     "result": [
+      "Cognito identity pool",
+      "Cognito 身份池"
+     ],
+     "why": [
+      "It exchanges a sign-in for temporary AWS credentials. A user pool usually handles the sign-in before it.",
+      "它把登录结果换成临时 AWS 凭证。之前的登录通常由用户池处理。"
+     ]
+    },
+    "pool1": {
+     "result": [
+      "Cognito user pool",
+      "Cognito 用户池"
+     ],
+     "why": [
+      "It handles sign-up and sign-in and gives tokens. Your API or load balancer checks those tokens.",
+      "它负责注册和登录并发放令牌，由你的 API 或负载均衡器检查令牌。"
+     ]
+    },
+    "any": {
+     "result": [
+      "IAM Roles Anywhere",
+      "IAM Roles Anywhere"
+     ],
+     "why": [
+      "The server exchanges its certificate for temporary credentials, so no access keys are stored.",
+      "服务器用证书换取临时凭证，不用存放访问密钥。"
+     ]
+    },
+    "oidc": {
+     "result": [
+      "A role that trusts the OIDC provider",
+      "信任该 OIDC 提供商的角色"
+     ],
+     "why": [
+      "The pipeline borrows the role for each run, and nothing permanent is stored in it.",
+      "流水线每次运行时借用角色，里面不存放任何长期凭证。"
+     ]
+    },
+    "mad": {
+     "result": [
+      "AWS Managed Microsoft AD",
+      "AWS Managed Microsoft AD"
+     ],
+     "why": [
+      "It is a real directory inside AWS, so it doesn't depend on the link.",
+      "它是 AWS 内真正的目录，所以不依赖这条连接。"
+     ]
+    },
+    "adc": {
+     "result": [
+      "AD Connector",
+      "AD Connector"
+     ],
+     "why": [
+      "It only forwards requests to the AD on premises, so sign-ins fail without the link.",
+      "它只把请求转发给本地 AD，所以连接断开时登录会失败。"
+     ]
+    }
+   }
+  }
+ ]
+}

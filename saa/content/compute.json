@@ -1,0 +1,3130 @@
+{
+ "lessons": [
+  {
+   "id": "compute-1",
+   "title": [
+    "EC2 essentials: what you launch and what you pay",
+    "EC2 基础：启动了什么，为什么付费"
+   ],
+   "ask": [
+    "A test server is stopped every evening, yet it still costs something every night. A stopped virtual machine uses no processor. What is AWS still charging for?",
+    "一台测试服务器每天晚上都会停止，但每晚仍然产生费用。停止的虚拟机不使用处理器，那 AWS 还在为什么收费？"
+   ],
+   "answer": [
+    "Its disk and any fixed public address. The data on the disk still occupies storage, and the address is still held for you, so both are billed until you delete or release them.",
+    "磁盘和固定公网地址。磁盘上的数据仍然占用存储，地址也仍然为你保留，所以在删除或释放之前，两者都会计费。"
+   ],
+   "body": [
+    "**Amazon EC2 (Elastic Compute Cloud)** rents virtual machines, called instances. You already know the load balancer and Auto Scaling around them. This is the machine itself.\n\n### Instance types\n\nIn `m7g.large`, `m` is the family, `7` the generation, `g` an AWS Graviton (Arm) processor, and `large` the size.\n\n| Family | Strong at | Typical use |\n|---|---|---|\n| T | Low baseline CPU plus burst credits | Small or mostly idle servers |\n| M | Balance | Web and app servers |\n| C | CPU | Encoding, modelling, busy web tiers |\n| R, X | Memory | In-memory databases and caches |\n| I, D | Fast or large local disks | Search, data warehouses |\n| P, G | GPU | Machine learning, graphics |\n\nA T instance that is busy all day uses up its credits. It is then slowed down or billed extra, so steady load belongs on M or C.\n\n### Starting quickly\n\n- An **AMI (Amazon Machine Image)** is the template an instance starts from. It belongs to one Region; copy it to use it in another.\n- **User data** is a script that runs at first boot. Long installs there make every launch slow, so put them in a custom AMI.\n\n### Stop, hibernate, terminate\n\n**EBS (Elastic Block Store)** is network disk that outlives the machine. An **Elastic IP** is a fixed public address.\n\n| | Memory | EBS disk | Compute charge |\n|---|---|---|---|\n| Stop | Lost | Kept and billed | No |\n| Hibernate | Saved to the root disk | Kept and billed | No |\n| Terminate | Lost | Root disk deleted by default | No |\n\nAn Elastic IP is billed in all states until you release it. An automatic public address changes after a stop. Hibernation must be enabled at launch and needs an encrypted root disk with room for the memory.\n\n### Instance metadata\n\nAt `169.254.169.254` an instance can read facts about itself, including the temporary credentials of its IAM role. **IMDSv2 (Instance Metadata Service version 2)** first requires a session token, obtained with a PUT request. This blocks most attacks that trick a web app into fetching a URL. Set metadata to \"IMDSv2 required\".",
+    "**Amazon EC2（Elastic Compute Cloud）** 出租虚拟机，称为实例。你已经了解它周围的负载均衡器和 Auto Scaling，这一课讲机器本身。\n\n### 实例类型\n\n在 `m7g.large` 中，`m` 是系列，`7` 是代数，`g` 表示 AWS Graviton（Arm）处理器，`large` 是规格大小。\n\n| 系列 | 擅长 | 典型用途 |\n|---|---|---|\n| T | 较低的 CPU 基准加突发积分 | 小型或大部分时间空闲的服务器 |\n| M | 均衡 | Web 和应用服务器 |\n| C | CPU | 编码、建模、繁忙的 Web 层 |\n| R、X | 内存 | 内存数据库和缓存 |\n| I、D | 快速或大容量的本地磁盘 | 搜索、数据仓库 |\n| P、G | GPU | 机器学习、图形 |\n\n全天繁忙的 T 实例会用完积分，之后要么变慢，要么额外收费，所以稳定的负载应该使用 M 或 C 系列。\n\n### 快速启动\n\n- **AMI（Amazon Machine Image，系统镜像）** 是启动实例的模板。它属于某一个 Region，要在其他 Region 使用就必须复制过去。\n- **User data（用户数据）** 是首次启动时运行的脚本。在里面做耗时的安装会让每次启动都很慢，所以应该把安装内容放进自定义 AMI。\n\n### 停止、休眠、终止\n\n**EBS（Elastic Block Store）** 是网络磁盘，机器停止后仍然存在。**Elastic IP（弹性 IP）** 是固定的公网地址。\n\n| | 内存 | EBS 磁盘 | 计算费用 |\n|---|---|---|---|\n| 停止 | 丢失 | 保留并计费 | 无 |\n| 休眠 | 保存到根磁盘 | 保留并计费 | 无 |\n| 终止 | 丢失 | 默认删除根磁盘 | 无 |\n\nElastic IP 在释放之前，无论实例处于什么状态都会计费。自动分配的公网地址在停止后会改变。休眠必须在启动实例时启用，并且需要加密的根磁盘，还要有足够空间保存内存内容。\n\n### 实例元数据\n\n实例可以从 `169.254.169.254` 读取自身信息，包括其 IAM 角色的临时凭证。**IMDSv2（Instance Metadata Service 第 2 版）** 要求先用 PUT 请求获取会话令牌。这能阻止大多数诱骗 Web 应用去访问某个 URL 的攻击。应将元数据设置为“必须使用 IMDSv2”。"
+   ],
+   "cues": [
+    [
+     [
+      "in-memory database, large dataset held in RAM",
+      "内存数据库，大量数据放在内存中"
+     ],
+     [
+      "Memory optimized family (R or X)",
+      "内存优化系列（R 或 X）"
+     ]
+    ],
+    [
+     [
+      "CPU credits exhausted, constant load",
+      "CPU 积分耗尽，负载持续稳定"
+     ],
+     [
+      "Move from T to M or C",
+      "从 T 系列换到 M 或 C 系列"
+     ]
+    ],
+    [
+     [
+      "resume with memory contents intact, long warm-up",
+      "恢复时内存内容不变，预热时间长"
+     ],
+     [
+      "Hibernation",
+      "休眠（Hibernation）"
+     ]
+    ],
+    [
+     [
+      "instances take many minutes to install software at launch",
+      "实例启动时要花很多分钟安装软件"
+     ],
+     [
+      "Custom AMI",
+      "自定义 AMI"
+     ]
+    ],
+    [
+     [
+      "stop attackers from stealing role credentials through a web app flaw",
+      "防止攻击者利用 Web 应用漏洞窃取角色凭证"
+     ],
+     [
+      "Require IMDSv2",
+      "强制使用 IMDSv2"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "\"A stopped instance is free.\" Compute stops, but EBS volumes, snapshots and Elastic IPs are still billed.",
+     "“停止的实例不花钱。”计算费用停止了，但 EBS 卷、快照和 Elastic IP 仍然计费。"
+    ],
+    [
+     "\"An AMI works in every Region.\" It belongs to one Region and must be copied.",
+     "“AMI 在所有 Region 都能用。”它只属于一个 Region，必须复制到其他 Region。"
+    ],
+    [
+     "\"Hibernation can be switched on when it's needed.\" It must be enabled when the instance is launched.",
+     "“需要时再打开休眠就行。”必须在启动实例时就启用。"
+    ],
+    [
+     "\"User data runs at every start.\" By default it runs only at the first boot.",
+     "“User data 每次启动都会运行。”默认只在首次启动时运行。"
+    ]
+   ]
+  },
+  {
+   "id": "compute-2",
+   "title": [
+    "Where instances sit: placement, networking and tenancy",
+    "实例放在哪里：置放、网络与租用方式"
+   ],
+   "ask": [
+    "Twenty servers solve one physics problem and exchange millions of small messages per second. A second team runs three servers that must never fail together. Should AWS place both sets the same way?",
+    "二十台服务器共同求解一个物理问题，每秒交换数百万条小消息。另一个团队有三台绝不能同时故障的服务器。AWS 应该用同样的方式放置这两组服务器吗？"
+   ],
+   "answer": [
+    "No. The first set needs to be close together for low latency; the second must be on separate hardware. Closeness and separation are opposite goals, so there are different placement strategies.",
+    "不应该。第一组需要靠得很近以降低延迟，第二组必须放在不同的硬件上。靠近和分开是相反的目标，所以有不同的置放策略。"
+   ],
+   "body": [
+    "Normally AWS decides which physical server runs your instance. These settings let you influence that.\n\n### Placement groups\n\n| Strategy | Layout | Limit | Use it for |\n|---|---|---|---|\n| **Cluster** | Close together in one Availability Zone (AZ) | One AZ, so no protection from an AZ failure | Tightly coupled computing with the lowest latency |\n| **Partition** | Groups of racks that share no hardware | 7 partitions per AZ, many instances in each | Large systems that copy their own data, such as Kafka, Cassandra, HDFS |\n| **Spread** | Every instance on a separate rack | 7 running instances per AZ in a group | A few critical instances |\n\nA cluster group can fail with an \"insufficient capacity\" error when you add instances later. Launch everything in one request with one instance type. If it still fails, stop and start all the instances, which lets AWS find a place that fits them all.\n\n### Faster networking\n\n- **Enhanced networking** uses the ENA (Elastic Network Adapter) driver for higher bandwidth and lower, steadier latency. It costs nothing extra and current instance types have it.\n- **EFA (Elastic Fabric Adapter)** is a network device that lets high performance computing (HPC) and machine learning programs bypass the operating system. Use it for programs built on MPI, the usual message library for HPC.\n\n### Instance store\n\nThis is a disk inside the physical server. It is very fast, but data is lost when the instance stops, hibernates or terminates, or the disk fails. It survives a reboot. Use it for caches, scratch files, or data copied elsewhere.\n\n### Tenancy\n\n| | Dedicated Instance | Dedicated Host |\n|---|---|---|\n| Hardware used only by your account | Yes | Yes |\n| You see sockets and cores | No | Yes |\n| You control which server is used | No | Yes |\n| Billing | Per instance | Per host |\n| Choose it when | A rule demands separate hardware | You bring licences counted per socket or core |",
+    "通常由 AWS 决定你的实例运行在哪台物理服务器上。下面的设置可以影响这个决定。\n\n### 置放群组（Placement group）\n\n| 策略 | 布局 | 限制 | 适合 |\n|---|---|---|---|\n| **Cluster（集群）** | 在一个可用区（AZ）内紧密相邻 | 只能在一个 AZ，无法应对 AZ 故障 | 需要最低延迟的紧耦合计算 |\n| **Partition（分区）** | 分成多组互不共享硬件的机架 | 每个 AZ 最多 7 个分区，每个分区可有很多实例 | 自己复制数据的大型系统，例如 Kafka、Cassandra、HDFS |\n| **Spread（分散）** | 每台实例位于不同机架 | 每个群组在每个 AZ 最多 7 台运行中的实例 | 少量关键实例 |\n\n以后再向 Cluster 群组增加实例时，可能出现“容量不足”错误。应该用一个请求、同一种实例类型一次启动全部实例。如果仍然失败，就把全部实例停止再启动，让 AWS 重新寻找能容纳所有实例的位置。\n\n### 更快的网络\n\n- **增强联网（Enhanced networking）** 使用 ENA（Elastic Network Adapter）驱动，带宽更高，延迟更低也更稳定。它不额外收费，当前的实例类型都支持。\n- **EFA（Elastic Fabric Adapter）** 是一种网络设备，让高性能计算（HPC）和机器学习程序绕过操作系统直接通信。适合基于 MPI（HPC 常用的消息库）的程序。\n\n### 实例存储（Instance store）\n\n这是物理服务器内部的磁盘。速度非常快，但实例停止、休眠、终止或磁盘故障时数据会丢失，重启则不会丢失。适合缓存、临时文件，或在别处有副本的数据。\n\n### 租用方式\n\n| | Dedicated Instance（专用实例） | Dedicated Host（专用主机） |\n|---|---|---|\n| 硬件只供你的账户使用 | 是 | 是 |\n| 能看到 CPU 插槽和核心 | 否 | 是 |\n| 能控制使用哪台服务器 | 否 | 是 |\n| 计费方式 | 按实例 | 按主机 |\n| 什么时候选择 | 规定要求独立硬件 | 自带按插槽或核心计算的许可证 |"
+   ],
+   "cues": [
+    [
+     [
+      "tightly coupled HPC, MPI, lowest latency between nodes",
+      "紧耦合 HPC、MPI、节点间最低延迟"
+     ],
+     [
+      "Cluster placement group plus EFA",
+      "Cluster 置放群组加 EFA"
+     ]
+    ],
+    [
+     [
+      "Kafka, Cassandra or HDFS across many instances, limit the effect of a rack failure",
+      "在大量实例上运行 Kafka、Cassandra 或 HDFS，限制机架故障的影响"
+     ],
+     [
+      "Partition placement group",
+      "Partition 置放群组"
+     ]
+    ],
+    [
+     [
+      "a handful of critical instances on distinct hardware",
+      "少量关键实例必须位于不同硬件"
+     ],
+     [
+      "Spread placement group",
+      "Spread 置放群组"
+     ]
+    ],
+    [
+     [
+      "existing per-socket or per-core licences",
+      "已有按插槽或按核心计算的许可证"
+     ],
+     [
+      "Dedicated Host",
+      "Dedicated Host"
+     ]
+    ],
+    [
+     [
+      "very fast temporary storage, data can be rebuilt",
+      "非常快的临时存储，数据可以重新生成"
+     ],
+     [
+      "Instance store",
+      "实例存储"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "\"A cluster placement group is more available.\" It is faster but sits in one AZ, so one failure can hit all of it.",
+     "“Cluster 置放群组可用性更高。”它更快，但位于一个 AZ，一次故障可能影响全部实例。"
+    ],
+    [
+     "\"Dedicated Instances work for per-core licences.\" They don't show sockets or cores. You need Dedicated Hosts.",
+     "“Dedicated Instance 可以用于按核心计算的许可证。”它不显示插槽和核心，需要使用 Dedicated Host。"
+    ],
+    [
+     "\"Instance store data is lost on every restart.\" A reboot keeps it; a stop loses it.",
+     "“每次重新启动都会丢失实例存储的数据。”重启（reboot）会保留，停止（stop）才会丢失。"
+    ]
+   ]
+  },
+  {
+   "id": "compute-3",
+   "title": [
+    "Load balancers: ALB, NLB and Gateway Load Balancer",
+    "负载均衡器：ALB、NLB 与 Gateway Load Balancer"
+   ],
+   "ask": [
+    "A shop sends `/images` to one group of servers and `/checkout` to another. A multiplayer game sends raw UDP packets. Can one kind of load balancer make both decisions?",
+    "一个商店把 `/images` 发到一组服务器，把 `/checkout` 发到另一组。一个多人游戏发送原始 UDP 数据包。同一种负载均衡器能同时做这两种决定吗？"
+   ],
+   "answer": [
+    "No. Routing by path means reading the web request, and UDP packets contain no web request. One balancer works with HTTP, the other with connections and packets.",
+    "不能。按路径路由需要读懂 Web 请求，而 UDP 数据包里没有 Web 请求。一种均衡器处理 HTTP，另一种处理连接和数据包。"
+   ],
+   "body": [
+    "You know what the ALB does. The exam asks you to choose among the three types.\n\n| | ALB (Application) | NLB (Network) | GWLB (Gateway) |\n|---|---|---|---|\n| Works with | HTTP, HTTPS, gRPC | TCP, UDP, TLS | All IP packets |\n| Decides by | Host, path, header, query | Port and connection | Sends traffic through appliances |\n| Address | DNS name, addresses change | One static IP per Availability Zone (AZ), can be an Elastic IP | Entry in a route table, through an endpoint |\n| Choose it for | Web apps, microservices, AWS WAF (web application firewall) | Extreme load, very low latency, fixed IPs, non-HTTP | Third-party firewalls and inspection |\n\n### How a request is routed\n\nA **listener** waits on a port. Its **rules** send requests to a **target group**: a set of instances, IP addresses or (ALB only) a Lambda function, with its own health check.\n\n- Host rule: `api.shop.com` and `www.shop.com` share one ALB.\n- Path rule: `/checkout/*` goes to the checkout group.\n- **Weighted** target groups: 95% to the old version, 5% to the new one.\n\nIf you need fixed IPs and path rules, put an NLB in front and make the ALB its target.\n\n### Settings worth knowing\n\n- **Stickiness** keeps one user on one target with a cookie. It hides a design problem: if the target dies, a session stored on it is lost. Keep sessions in ElastiCache (managed in-memory cache) or DynamoDB (managed key-value database) instead.\n- **Deregistration delay** lets running requests finish before a target is removed (300 seconds by default).\n- **X-Forwarded-For** is the header where the ALB passes on the visitor's IP address. The server otherwise sees the ALB's address.\n- **Cross-zone load balancing** spreads traffic evenly over the targets in all AZs. Without it, each AZ gets an equal share even if one has fewer targets.\n\n| | Cross-zone default | Traffic between AZs |\n|---|---|---|\n| ALB | On | Not charged |\n| NLB, GWLB | Off | Charged when turned on |",
+    "你已经知道 ALB 的作用。考试会要求你在三种类型之间做选择。\n\n| | ALB（应用型） | NLB（网络型） | GWLB（网关型） |\n|---|---|---|---|\n| 处理的流量 | HTTP、HTTPS、gRPC | TCP、UDP、TLS | 所有 IP 数据包 |\n| 决定依据 | 主机名、路径、请求头、查询参数 | 端口和连接 | 让流量经过安全设备 |\n| 地址 | DNS 名称，IP 会变化 | 每个可用区（AZ）一个静态 IP，可用 Elastic IP | 通过终端节点，在路由表中指向它 |\n| 适合 | Web 应用、微服务、AWS WAF（Web 应用防火墙） | 极高负载、极低延迟、固定 IP、非 HTTP | 第三方防火墙和流量检查 |\n\n### 请求如何路由\n\n**监听器（listener）** 在某个端口等待请求。它的 **规则（rule）** 把请求发送到 **目标组（target group）**：一组实例、IP 地址或（仅 ALB）一个 Lambda 函数，每个目标组有自己的健康检查。\n\n- 主机规则：`api.shop.com` 和 `www.shop.com` 共用一个 ALB。\n- 路径规则：`/checkout/*` 发送到结账目标组。\n- **加权**目标组：95% 到旧版本，5% 到新版本。\n\n如果既需要固定 IP 又需要路径规则，就在前面放一个 NLB，并把 ALB 作为它的目标。\n\n### 值得了解的设置\n\n- **粘性会话（Stickiness）** 用 cookie 让同一用户始终访问同一目标。它掩盖了设计问题：如果目标故障，存在上面的会话就丢了。应该把会话放在 ElastiCache（托管内存缓存）或 DynamoDB（托管键值数据库）中。\n- **注销延迟（Deregistration delay）** 在移除目标前让正在处理的请求完成（默认 300 秒）。\n- **X-Forwarded-For** 是 ALB 用来传递访客 IP 地址的请求头。否则服务器只能看到 ALB 的地址。\n- **跨可用区负载均衡（Cross-zone）** 把流量平均分配给所有 AZ 的目标。没有它时，每个 AZ 得到相同的份额，即使某个 AZ 的目标更少。\n\n| | 跨可用区默认值 | AZ 之间的流量 |\n|---|---|---|\n| ALB | 开启 | 不收费 |\n| NLB、GWLB | 关闭 | 开启后收费 |"
+   ],
+   "cues": [
+    [
+     [
+      "route by URL path or host name, microservices",
+      "按 URL 路径或主机名路由，微服务"
+     ],
+     [
+      "ALB with listener rules",
+      "使用监听器规则的 ALB"
+     ]
+    ],
+    [
+     [
+      "UDP, millions of requests per second, ultra-low latency",
+      "UDP、每秒数百万请求、极低延迟"
+     ],
+     [
+      "NLB",
+      "NLB"
+     ]
+    ],
+    [
+     [
+      "partners must allow fixed IP addresses in their firewall",
+      "合作伙伴要在防火墙中放行固定 IP"
+     ],
+     [
+      "NLB with Elastic IPs",
+      "使用 Elastic IP 的 NLB"
+     ]
+    ],
+    [
+     [
+      "send all traffic through a fleet of third-party firewall appliances",
+      "让所有流量经过一组第三方防火墙设备"
+     ],
+     [
+      "Gateway Load Balancer",
+      "Gateway Load Balancer"
+     ]
+    ],
+    [
+     [
+      "requests fail when instances are removed during scale-in",
+      "缩容移除实例时请求失败"
+     ],
+     [
+      "Deregistration delay",
+      "注销延迟"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "\"An ALB can have an Elastic IP.\" It can't. Use an NLB, or an NLB in front of the ALB.",
+     "“ALB 可以绑定 Elastic IP。”不可以。使用 NLB，或在 ALB 前面放 NLB。"
+    ],
+    [
+     "\"Sticky sessions make sessions safe.\" They only repeat the same target. If it fails, its local sessions are gone.",
+     "“粘性会话能保证会话安全。”它只是让用户访问同一目标，目标故障后本地会话就没有了。"
+    ],
+    [
+     "\"Cross-zone is on everywhere.\" It's on for ALB, but off by default for NLB and GWLB.",
+     "“跨可用区均衡到处都是开启的。”ALB 默认开启，NLB 和 GWLB 默认关闭。"
+    ]
+   ]
+  },
+  {
+   "id": "compute-4",
+   "title": [
+    "Auto Scaling in depth",
+    "深入 Auto Scaling"
+   ],
+   "ask": [
+    "A site's traffic rises every weekday morning, a little differently each time. New instances need nine minutes before they can serve. Reacting to CPU is too late, and nobody wants to maintain a timetable. What information could the system use instead?",
+    "一个网站每个工作日早上流量都会上升，每次略有不同。新实例需要九分钟才能提供服务。根据 CPU 反应太晚，又没人想维护时间表。系统还能利用什么信息？"
+   ],
+   "answer": [
+    "Its own history. A repeating pattern can be forecast, so capacity can be started ahead of the rise. That is predictive scaling.",
+    "它自己的历史数据。重复出现的规律可以预测，所以能在流量上升之前就启动容量。这就是预测性伸缩。"
+   ],
+   "body": [
+    "**Recap:** an Auto Scaling group (ASG) with the default EC2 health check only sees whether the machine runs. Set the type to **ELB** so it also replaces instances whose app fails the load balancer's check. Set a **grace period** longer than the app's start time, or new instances are terminated before they're ready.\n\nThe ASG starts instances from a **launch template**: AMI (machine image), instance type, security groups and role.\n\n### Five ways to scale\n\n| Policy | Acts on | Choose it when |\n|---|---|---|\n| Target tracking | Keeps a metric near a target | The default choice |\n| Step | Bigger alarm breach, bigger change | You need a strong response to large jumps |\n| Scheduled | A clock | The time is known |\n| Predictive | A forecast from past load | Daily or weekly pattern, slow start |\n| Manual | You | One-off changes |\n\nPolicies can be combined. If several apply, the ASG uses the one that gives the largest capacity.\n\n### Worked example: a queue\n\nCPU is a poor signal for workers that read from a queue. Use **backlog per instance**. With 1,500 messages and 10 workers, the backlog is 150 each. If a worker handles 10 messages a minute and results are due within 10 minutes, the target is 100. Target tracking then grows the group to 15.\n\n### Slow starts and clean endings\n\n- A **warm pool** keeps prepared instances waiting, usually stopped. You pay for their disks, not their compute, and they join much faster than new ones.\n- A **lifecycle hook** pauses an instance while it launches or terminates, so a script can install software or upload the last logs.\n- **Instance refresh** replaces all instances step by step after a new launch template version.\n\n### Mixed instances\n\nOne ASG can use several instance types and both On-Demand and **Spot** (spare capacity at a large discount that AWS can take back). Set an On-Demand base, such as 2, then a percentage split above it. More types and zones make a Spot shortage less likely. The `price-capacity-optimized` strategy is recommended.",
+    "**回顾：** 使用默认 EC2 健康检查的 Auto Scaling 组（ASG）只看机器是否在运行。把类型设为 **ELB**，它才会替换应用没通过负载均衡器检查的实例。**宽限期（grace period）** 要比应用启动时间长，否则新实例还没就绪就会被终止。\n\nASG 根据 **启动模板（launch template）** 启动实例，其中包含 AMI（系统镜像）、实例类型、安全组和角色。\n\n### 五种伸缩方式\n\n| 策略 | 依据 | 什么时候选 |\n|---|---|---|\n| 目标跟踪 | 让指标保持在目标附近 | 默认选择 |\n| 步进（Step） | 超出告警越多，调整越大 | 需要对大幅激增做强烈反应 |\n| 计划 | 时钟 | 时间已知 |\n| 预测性 | 根据历史负载做预测 | 每天或每周有规律，启动慢 |\n| 手动 | 你自己 | 一次性调整 |\n\n策略可以组合使用。如果多个策略同时生效，ASG 采用容量最大的那个结果。\n\n### 实例演算：队列\n\n对于从队列读取消息的工作实例，CPU 不是好的信号，应该使用 **每台实例的积压量**。有 1,500 条消息和 10 台实例时，每台积压 150 条。如果每台每分钟处理 10 条，结果必须在 10 分钟内完成，那么目标值是 100。目标跟踪会把组扩大到 15 台。\n\n### 启动慢与正常结束\n\n- **暖池（warm pool）** 让准备好的实例提前等待，通常处于停止状态。你只为磁盘付费，不为计算付费，它们加入的速度比新实例快得多。\n- **生命周期钩子（lifecycle hook）** 在实例启动或终止时暂停流程，让脚本安装软件或上传最后的日志。\n- **实例刷新（instance refresh）** 在启动模板有新版本后，逐步替换所有实例。\n\n### 混合实例\n\n一个 ASG 可以使用多种实例类型，并同时使用按需实例和 **Spot**（大幅折扣的闲置容量，AWS 可以收回）。先设置按需基础数量，例如 2，再设置超出部分的比例。类型和可用区越多，Spot 短缺的可能性越小。推荐使用 `price-capacity-optimized` 策略。"
+   ],
+   "cues": [
+    [
+     [
+      "recurring daily or weekly pattern, act before demand",
+      "每天或每周重复的规律，在需求到来之前行动"
+     ],
+     [
+      "Predictive scaling",
+      "预测性伸缩"
+     ]
+    ],
+    [
+     [
+      "long boot time, needs to scale out within seconds or a minute",
+      "启动时间长，需要在几秒或一分钟内扩容"
+     ],
+     [
+      "Warm pool",
+      "暖池"
+     ]
+    ],
+    [
+     [
+      "save logs or drain work before an instance is terminated",
+      "实例终止前保存日志或完成工作"
+     ],
+     [
+      "Lifecycle hook",
+      "生命周期钩子"
+     ]
+    ],
+    [
+     [
+      "workers fall behind a queue although CPU is low",
+      "CPU 很低，但处理跟不上队列"
+     ],
+     [
+      "Target tracking on backlog per instance",
+      "按每台实例积压量做目标跟踪"
+     ]
+    ],
+    [
+     [
+      "new instances are replaced again and again while the app is still starting",
+      "应用还在启动，新实例却被反复替换"
+     ],
+     [
+      "Longer health check grace period",
+      "延长健康检查宽限期"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "\"Predictive scaling handles surprises.\" It only forecasts patterns. Keep target tracking for the unexpected.",
+     "“预测性伸缩能应对意外。”它只能预测规律，意外情况仍然需要目标跟踪。"
+    ],
+    [
+     "\"Cooldown or warm-up makes instances start faster.\" They only make the ASG wait before it acts again.",
+     "“冷却或预热时间能让实例启动更快。”它们只是让 ASG 在再次行动前等待。"
+    ],
+    [
+     "\"CPU is always the right metric.\" Queue workers should scale on backlog, and web tiers may do better with requests per target.",
+     "“CPU 永远是正确的指标。”队列工作实例应该按积压量伸缩，Web 层用每个目标的请求数可能更好。"
+    ]
+   ]
+  },
+  {
+   "id": "compute-5",
+   "title": [
+    "Lambda: when code needs no server",
+    "Lambda：代码不需要服务器的时候"
+   ],
+   "ask": [
+    "A program makes a thumbnail in two seconds, perhaps 40 times a day at random moments. Another program simulates weather for six hours without a break. Which one is a poor fit for a service that starts code on demand and charges for its running time?",
+    "一个程序用两秒生成缩略图，每天大约 40 次，时间随机。另一个程序连续模拟六小时的天气。对于按需启动代码并按运行时间收费的服务，哪一个不合适？"
+   ],
+   "answer": [
+    "The weather simulation. On-demand functions have a maximum run time, and constant work gains nothing from starting on demand. The thumbnail is ideal: short, irregular and otherwise idle.",
+    "天气模拟。按需函数有最长运行时间，而且持续运行的工作也得不到按需启动的好处。缩略图非常适合：时间短、不规律、其余时间空闲。"
+   ],
+   "body": [
+    "**AWS Lambda** runs a function when an event arrives and bills for the time it runs. There are no servers to patch, and nothing is billed for requests that never come.\n\n### Limits that decide questions\n\n| Limit | Value |\n|---|---|\n| Run time | 15 minutes for years. Since November 2026, standard functions can run 30 minutes, but exam questions may still assume 15 |\n| Memory | 128 MB to 10 GB. CPU grows with memory |\n| Temporary disk `/tmp` | Up to 10 GB |\n| Code | 250 MB unzipped, or a container image up to 10 GB |\n| Concurrency | 1,000 per Region by default, can be raised |\n\nWork that takes hours doesn't fit under either time limit. Use a container on Fargate or AWS Batch, which runs queued jobs (next lesson).\n\nA function that is slow because of CPU gets faster with more memory, sometimes at the same total cost.\n\n### Concurrency\n\n**Concurrency** is the number of requests being handled at one moment: requests per second × duration. For example, 200 per second × 0.5 seconds = 100. Above the limit, Lambda throttles (rejects) requests.\n\n| Setting | What it does | Extra cost |\n|---|---|---|\n| **Reserved concurrency** | Guarantees a share for this function and also caps it | No |\n| **Provisioned concurrency** | Keeps environments started, so there is no cold start | Yes |\n\nA **cold start** is the delay while Lambda prepares a new environment. **SnapStart** shortens it for Java, Python and .NET by restoring a saved snapshot, but doesn't remove it completely.\n\n### Reaching a VPC\n\nBy default a function can reach the internet but not private resources in your VPC. Attach it to private subnets to reach a database. It then has only a private address, so it needs a NAT gateway (address translation for outgoing traffic) for the internet, or VPC endpoints (private paths) for AWS services. Putting it in a public subnet doesn't help.\n\nMany parallel functions can use up a database's connections. **Amazon RDS Proxy** shares a small pool of connections among them.\n\n### Not Lambda\n\nHours-long jobs, GPUs, steady heavy load all day, or software that needs control of the operating system.",
+    "**AWS Lambda** 在事件到来时运行函数，并按运行时间收费。没有服务器需要打补丁，没有请求时也不收费。\n\n### 决定答案的限制\n\n| 限制 | 数值 |\n|---|---|\n| 运行时间 | 多年来一直是 15 分钟。从 2026 年 11 月起，标准函数可以运行 30 分钟，但考题可能仍按 15 分钟出题 |\n| 内存 | 128 MB 到 10 GB，CPU 随内存增加 |\n| 临时磁盘 `/tmp` | 最多 10 GB |\n| 代码 | 解压后 250 MB，或最大 10 GB 的容器镜像 |\n| 并发 | 默认每个 Region 1,000，可以申请提高 |\n\n无论按哪个时间限制，需要几个小时的工作都不适合。应使用 Fargate 上的容器，或运行排队任务的 AWS Batch（见下一课）。\n\n如果函数因为 CPU 不足而变慢，增加内存会让它更快，有时总成本不变。\n\n### 并发\n\n**并发（concurrency）** 是同一时刻正在处理的请求数：每秒请求数 × 持续时间。例如，每秒 200 个 × 0.5 秒 = 100。超过上限时，Lambda 会限流（拒绝）请求。\n\n| 设置 | 作用 | 额外费用 |\n|---|---|---|\n| **预留并发（Reserved concurrency）** | 为这个函数保证一份额度，同时也是它的上限 | 无 |\n| **预置并发（Provisioned concurrency）** | 让环境保持已启动状态，没有冷启动 | 有 |\n\n**冷启动（cold start）** 是 Lambda 准备新环境时的延迟。**SnapStart** 通过恢复保存的快照，缩短 Java、Python 和 .NET 的冷启动，但不能完全消除。\n\n### 访问 VPC\n\n默认情况下，函数可以访问互联网，但不能访问 VPC 中的私有资源。要访问数据库，就把它连接到私有子网。此时它只有私有地址，所以访问互联网需要 NAT 网关（为出站流量做地址转换），访问 AWS 服务可以用 VPC 终端节点（私有路径）。放进公有子网没有用。\n\n大量并行的函数可能耗尽数据库连接。**Amazon RDS Proxy** 让它们共享一个小的连接池。\n\n### 不适合 Lambda 的情况\n\n持续数小时的任务、GPU、全天稳定的高负载，或需要控制操作系统的软件。"
+   ],
+   "cues": [
+    [
+     [
+      "short, event-driven, irregular, no servers to manage",
+      "短时间、事件驱动、不规律、不管理服务器"
+     ],
+     [
+      "Lambda",
+      "Lambda"
+     ]
+    ],
+    [
+     [
+      "runs for several hours",
+      "要运行几个小时"
+     ],
+     [
+      "Fargate or AWS Batch, not Lambda",
+      "Fargate 或 AWS Batch，不是 Lambda"
+     ]
+    ],
+    [
+     [
+      "consistent low latency, no cold starts",
+      "稳定的低延迟，不能有冷启动"
+     ],
+     [
+      "Provisioned concurrency",
+      "预置并发"
+     ]
+    ],
+    [
+     [
+      "one function must not use up the capacity of the others",
+      "一个函数不能占用其他函数的容量"
+     ],
+     [
+      "Reserved concurrency",
+      "预留并发"
+     ]
+    ],
+    [
+     [
+      "too many database connections from Lambda",
+      "Lambda 产生过多数据库连接"
+     ],
+     [
+      "RDS Proxy",
+      "RDS Proxy"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "\"Reserved concurrency removes cold starts.\" It only sets a guaranteed share and a cap. Provisioned concurrency keeps environments ready.",
+     "“预留并发能消除冷启动。”它只设置保证额度和上限，预置并发才会让环境保持就绪。"
+    ],
+    [
+     "\"A function in a public subnet can reach the internet.\" It has no public address. It needs private subnets and a NAT gateway.",
+     "“放在公有子网的函数能访问互联网。”它没有公网地址，需要私有子网加 NAT 网关。"
+    ],
+    [
+     "\"Less memory is always cheaper.\" Memory also sets CPU, so a small setting can run longer and cost as much.",
+     "“内存越小越便宜。”内存同时决定 CPU，设置太小会运行更久，费用可能一样高。"
+    ]
+   ]
+  },
+  {
+   "id": "compute-6",
+   "title": [
+    "Containers and managed platforms",
+    "容器与托管平台"
+   ],
+   "ask": [
+    "A team packages its app as a container and never wants to patch a server again. Someone proposes a Kubernetes cluster on virtual machines the team manages. What does that proposal get wrong?",
+    "一个团队把应用打包成容器，并且再也不想给服务器打补丁。有人建议在团队自己管理的虚拟机上搭建 Kubernetes 集群。这个建议错在哪里？"
+   ],
+   "answer": [
+    "It brings back the servers they wanted to avoid and adds a complex system nobody asked for. Choosing what runs the containers and who manages the machines are two separate decisions.",
+    "它把团队想避开的服务器带了回来，还增加了没人需要的复杂系统。用什么来运行容器，以及由谁管理机器，是两个独立的决定。"
+   ],
+   "body": [
+    "A **container** packs a program with everything it needs. Two separate decisions follow.\n\n### 1. Who arranges the containers (the orchestrator)?\n\n| | Amazon ECS (Elastic Container Service) | Amazon EKS (Elastic Kubernetes Service) |\n|---|---|---|\n| What it is | AWS's own, simpler system | Managed Kubernetes, the open standard |\n| Choose it when | You're on AWS and want little work | You already use Kubernetes, or need to move between clouds |\n\n### 2. Who owns the machines?\n\n| | AWS Fargate | EC2 |\n|---|---|---|\n| Servers to patch | None | Yours |\n| You pay for | CPU and memory of each running container group | The instances, even if half empty |\n| Choose it when | Least operational work, irregular load | GPU, special instance types, dense steady load |\n\nFargate isn't a third orchestrator. It is where ECS or EKS runs containers.\n\nIn ECS, a **task** is one running copy of your containers and a **service** keeps the wanted number running across Availability Zones, behind a load balancer. Give each **task role** only the permissions its app needs, rather than sharing the instance's role.\n\n### Related services\n\n- **Amazon ECR (Elastic Container Registry)** stores container images and can scan them for vulnerabilities. In a private subnet without internet, tasks need the two ECR interface endpoints and an S3 gateway endpoint, because image layers are stored in S3.\n- **AWS Batch** queues large numbers of jobs, starts the right EC2, Spot or Fargate capacity, and removes it afterwards. Use it for jobs that finish, not for websites.\n- **AWS Elastic Beanstalk** takes your code and creates the instances, load balancer and Auto Scaling. You can still log in and change them. An **immutable** deployment starts new instances and removes the old ones only if the new ones are healthy.\n\n### Quick choice\n\n| Work | Service |\n|---|---|\n| Seconds, by event | Lambda |\n| Always-on container, little work | ECS on Fargate |\n| Existing Kubernetes files | EKS |\n| Many long jobs in a queue | Batch |\n| Plain web code, no container knowledge | Elastic Beanstalk |",
+    "**容器（container）** 把程序和它需要的一切打包在一起。接下来有两个独立的决定。\n\n### 1. 由谁编排容器（编排器）？\n\n| | Amazon ECS（Elastic Container Service） | Amazon EKS（Elastic Kubernetes Service） |\n|---|---|---|\n| 是什么 | AWS 自己的、更简单的系统 | 托管的 Kubernetes，开放标准 |\n| 什么时候选 | 只用 AWS，希望工作量小 | 已经在用 Kubernetes，或需要在不同云之间迁移 |\n\n### 2. 机器归谁管理？\n\n| | AWS Fargate | EC2 |\n|---|---|---|\n| 需要打补丁的服务器 | 没有 | 由你负责 |\n| 为什么付费 | 每组运行中容器的 CPU 和内存 | 实例本身，即使一半空闲 |\n| 什么时候选 | 运维工作最少、负载不规律 | GPU、特殊实例类型、密集而稳定的负载 |\n\nFargate 不是第三种编排器，而是 ECS 或 EKS 运行容器的地方。\n\n在 ECS 中，**任务（task）** 是一份正在运行的容器副本，**服务（service）** 在多个可用区中保持所需数量的任务，并放在负载均衡器后面。应该给每个 **任务角色（task role）** 只授予该应用需要的权限，而不是共用实例的角色。\n\n### 相关服务\n\n- **Amazon ECR（Elastic Container Registry）** 存储容器镜像，并能扫描漏洞。在没有互联网的私有子网中，任务需要两个 ECR 接口终端节点和一个 S3 网关终端节点，因为镜像层存放在 S3 中。\n- **AWS Batch** 让大量任务排队，启动合适的 EC2、Spot 或 Fargate 容量，结束后再移除。适合会结束的任务，不适合网站。\n- **AWS Elastic Beanstalk** 接收你的代码，并创建实例、负载均衡器和 Auto Scaling。你仍然可以登录并修改它们。**不可变（immutable）** 部署会先启动新实例，只有新实例健康时才移除旧实例。\n\n### 快速选择\n\n| 工作 | 服务 |\n|---|---|\n| 几秒钟、由事件触发 | Lambda |\n| 一直运行的容器，工作量小 | Fargate 上的 ECS |\n| 已有 Kubernetes 文件 | EKS |\n| 队列中的大量长任务 | Batch |\n| 普通 Web 代码，不懂容器 | Elastic Beanstalk |"
+   ],
+   "cues": [
+    [
+     [
+      "containers, least operational overhead, no servers to manage",
+      "容器、最少运维、不管理服务器"
+     ],
+     [
+      "ECS on Fargate",
+      "Fargate 上的 ECS"
+     ]
+    ],
+    [
+     [
+      "existing Kubernetes manifests, avoid being tied to one cloud",
+      "已有 Kubernetes 配置，避免绑定单一云"
+     ],
+     [
+      "EKS",
+      "EKS"
+     ]
+    ],
+    [
+     [
+      "containers that need a GPU",
+      "容器需要 GPU"
+     ],
+     [
+      "ECS, EKS or Batch on EC2, not Fargate",
+      "运行在 EC2 上的 ECS、EKS 或 Batch，不是 Fargate"
+     ]
+    ],
+    [
+     [
+      "thousands of queued jobs, capacity only while they run",
+      "数千个排队的任务，只在运行时才需要容量"
+     ],
+     [
+      "AWS Batch",
+      "AWS Batch"
+     ]
+    ],
+    [
+     [
+      "developers upload code but still want access to the instances",
+      "开发者上传代码，但仍想访问实例"
+     ],
+     [
+      "Elastic Beanstalk",
+      "Elastic Beanstalk"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "\"Fargate competes with ECS.\" Fargate provides the capacity; ECS or EKS arranges the containers.",
+     "“Fargate 和 ECS 是竞争关系。”Fargate 提供容量，ECS 或 EKS 负责编排容器。"
+    ],
+    [
+     "\"Fargate is always cheaper.\" For dense, steady load, well-filled EC2 instances can cost less.",
+     "“Fargate 总是更便宜。”对于密集而稳定的负载，利用率高的 EC2 实例可能更便宜。"
+    ],
+    [
+     "\"Elastic Beanstalk hides the servers like Lambda.\" The instances run in your account, and you can see, change and pay for them.",
+     "“Elastic Beanstalk 像 Lambda 一样隐藏服务器。”实例运行在你的账户中，你能看到、修改它们，也要为它们付费。"
+    ]
+   ]
+  }
+ ],
+ "cards": [
+  {
+   "id": "compute-c1",
+   "lesson": "compute-1",
+   "q": [
+    "What still costs money while an EC2 instance is stopped?",
+    "EC2 实例停止后，还有哪些费用？"
+   ],
+   "a": [
+    "Its EBS volumes and snapshots, and any Elastic IP you keep. Compute isn't billed.",
+    "EBS 卷和快照，以及保留的 Elastic IP。计算不计费。"
+   ]
+  },
+  {
+   "id": "compute-c2",
+   "lesson": "compute-1",
+   "q": [
+    "How do stop and hibernate differ?",
+    "停止和休眠有什么区别？"
+   ],
+   "a": [
+    "Both end compute charges and keep EBS. Hibernate also saves memory to the encrypted root volume, so programs continue where they were.",
+    "两者都停止计算费用并保留 EBS。休眠还会把内存保存到加密的根卷，程序可以从原来的位置继续运行。"
+   ]
+  },
+  {
+   "id": "compute-c3",
+   "lesson": "compute-1",
+   "q": [
+    "What does IMDSv2 require that IMDSv1 didn't?",
+    "IMDSv2 要求了什么 IMDSv1 没有要求的东西？"
+   ],
+   "a": [
+    "A session token, obtained first with a PUT request and sent with every metadata request.",
+    "会话令牌：先用 PUT 请求获取，然后在每次请求元数据时带上。"
+   ]
+  },
+  {
+   "id": "compute-c4",
+   "lesson": "compute-2",
+   "q": [
+    "What are the three placement strategies, in one phrase each?",
+    "三种置放策略各用一句话怎么概括？"
+   ],
+   "a": [
+    "Cluster: close together for speed. Partition: groups on separate racks for large replicated systems. Spread: every instance on its own rack.",
+    "Cluster：紧密相邻，追求速度。Partition：分组放在不同机架，适合大型多副本系统。Spread：每台实例单独一个机架。"
+   ]
+  },
+  {
+   "id": "compute-c5",
+   "lesson": "compute-2",
+   "q": [
+    "Which tenancy fits licences counted per CPU core, and why?",
+    "按 CPU 核心计算的许可证适合哪种租用方式，为什么？"
+   ],
+   "a": [
+    "Dedicated Host, because it shows the sockets and cores and lets you keep instances on a known server.",
+    "Dedicated Host，因为它显示插槽和核心，并能让实例固定在已知的服务器上。"
+   ]
+  },
+  {
+   "id": "compute-c6",
+   "lesson": "compute-2",
+   "q": [
+    "When does instance store data survive, and when is it lost?",
+    "实例存储的数据什么时候保留，什么时候丢失？"
+   ],
+   "a": [
+    "It survives a reboot. It is lost on stop, hibernate, terminate or disk failure.",
+    "重启时保留；停止、休眠、终止或磁盘故障时丢失。"
+   ]
+  },
+  {
+   "id": "compute-c7",
+   "lesson": "compute-3",
+   "q": [
+    "Which load balancer gives a static IP address per Availability Zone?",
+    "哪种负载均衡器在每个可用区提供一个静态 IP？"
+   ],
+   "a": [
+    "The Network Load Balancer. You can also assign your own Elastic IPs to it.",
+    "Network Load Balancer，还可以为它指定自己的 Elastic IP。"
+   ]
+  },
+  {
+   "id": "compute-c8",
+   "lesson": "compute-3",
+   "q": [
+    "You need fixed IPs and routing by URL path. What do you build?",
+    "你需要固定 IP，又需要按 URL 路径路由。应该怎么设计？"
+   ],
+   "a": [
+    "An NLB in front with the ALB registered as its target. The NLB gives the IPs, the ALB reads the path.",
+    "前面放 NLB，把 ALB 注册为它的目标。NLB 提供固定 IP，ALB 读取路径。"
+   ]
+  },
+  {
+   "id": "compute-c9",
+   "lesson": "compute-3",
+   "q": [
+    "What is a Gateway Load Balancer for?",
+    "Gateway Load Balancer 用来做什么？"
+   ],
+   "a": [
+    "It passes network traffic through a scalable group of virtual appliances, such as third-party firewalls, and then on to its destination.",
+    "它让网络流量先经过一组可扩展的虚拟设备（例如第三方防火墙），再到达目的地。"
+   ]
+  },
+  {
+   "id": "compute-c10",
+   "lesson": "compute-4",
+   "q": [
+    "How does predictive scaling differ from scheduled scaling?",
+    "预测性伸缩和计划伸缩有什么不同？"
+   ],
+   "a": [
+    "Predictive scaling forecasts load from the group's own history. Scheduled scaling only follows times and numbers that you set.",
+    "预测性伸缩根据该组的历史数据预测负载；计划伸缩只按你设定的时间和数量执行。"
+   ]
+  },
+  {
+   "id": "compute-c11",
+   "lesson": "compute-4",
+   "q": [
+    "What is a lifecycle hook good for?",
+    "生命周期钩子有什么用？"
+   ],
+   "a": [
+    "It pauses an instance during launch or termination so you can run an action, such as installing software or saving logs.",
+    "它在实例启动或终止过程中暂停，让你执行某个动作，例如安装软件或保存日志。"
+   ]
+  },
+  {
+   "id": "compute-c12",
+   "lesson": "compute-4",
+   "q": [
+    "What do you pay for in a warm pool of stopped instances?",
+    "由停止实例组成的暖池需要为什么付费？"
+   ],
+   "a": [
+    "Their EBS volumes and any Elastic IPs, but no compute until they start.",
+    "它们的 EBS 卷和 Elastic IP；在启动之前不收计算费用。"
+   ]
+  },
+  {
+   "id": "compute-c13",
+   "lesson": "compute-5",
+   "q": [
+    "How do reserved and provisioned concurrency differ?",
+    "预留并发和预置并发有什么不同？"
+   ],
+   "a": [
+    "Reserved guarantees and caps a function's share at no extra charge. Provisioned keeps environments started to avoid cold starts, and costs extra.",
+    "预留并发保证并限制函数的额度，不额外收费。预置并发让环境保持已启动，避免冷启动，需要额外付费。"
+   ]
+  },
+  {
+   "id": "compute-c14",
+   "lesson": "compute-5",
+   "q": [
+    "How does a Lambda function attached to a VPC reach the internet?",
+    "连接到 VPC 的 Lambda 函数怎样访问互联网？"
+   ],
+   "a": [
+    "Through private subnets whose route goes to a NAT gateway in a public subnet.",
+    "通过私有子网，其路由指向公有子网中的 NAT 网关。"
+   ]
+  },
+  {
+   "id": "compute-c15",
+   "lesson": "compute-5",
+   "q": [
+    "300 requests per second arrive and each takes 2 seconds. What concurrency is needed?",
+    "每秒 300 个请求，每个持续 2 秒，需要多少并发？"
+   ],
+   "a": [
+    "300 × 2 = 600 concurrent executions.",
+    "300 × 2 = 600 个并发执行。"
+   ]
+  },
+  {
+   "id": "compute-c16",
+   "lesson": "compute-6",
+   "q": [
+    "What are the two separate decisions when running containers on AWS?",
+    "在 AWS 上运行容器时，有哪两个独立的决定？"
+   ],
+   "a": [
+    "The orchestrator (ECS or EKS) and the capacity (Fargate or EC2 instances).",
+    "编排器（ECS 或 EKS）和容量（Fargate 或 EC2 实例）。"
+   ]
+  },
+  {
+   "id": "compute-c17",
+   "lesson": "compute-6",
+   "q": [
+    "When is EKS a better answer than ECS?",
+    "什么时候 EKS 比 ECS 更合适？"
+   ],
+   "a": [
+    "When the team already uses Kubernetes or must run the same setup on other clouds or on premises.",
+    "当团队已经在用 Kubernetes，或必须在其他云或本地运行同样的配置时。"
+   ]
+  },
+  {
+   "id": "compute-c18",
+   "lesson": "compute-6",
+   "q": [
+    "What does AWS Batch do that an ECS service doesn't?",
+    "AWS Batch 能做什么 ECS 服务做不到的事？"
+   ],
+   "a": [
+    "It queues jobs that finish, chooses and starts capacity for them, and scales it to zero afterwards. An ECS service keeps a fixed app running.",
+    "它让会结束的任务排队，为它们选择并启动容量，完成后缩减到零。ECS 服务则让应用持续运行。"
+   ]
+  }
+ ],
+ "questions": [
+  {
+   "id": "compute-q1",
+   "lesson": "compute-1",
+   "domain": "cost",
+   "exam": 0,
+   "level": 1,
+   "q": [
+    "A team stops a development EC2 instance over a long holiday. It has two EBS volumes and an Elastic IP address. Which charges continue while it's stopped? (Choose two.)",
+    "一个团队在长假期间停止了一台开发用 EC2 实例。它有两个 EBS 卷和一个 Elastic IP 地址。停止期间哪些费用会继续产生？（选择两项。）"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Storage for the EBS volumes",
+      "EBS 卷的存储费用"
+     ],
+     [
+      "The volumes keep their data and are billed until they are deleted.",
+      "卷仍然保存数据，在删除之前都会计费。"
+     ]
+    ],
+    [
+     1,
+     [
+      "The allocated Elastic IP address",
+      "已分配的 Elastic IP 地址"
+     ],
+     [
+      "The address stays reserved for the account and is billed until it's released.",
+      "该地址一直为账户保留，在释放之前都会计费。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Instance hours at the On-Demand rate",
+      "按需价格的实例小时费用"
+     ],
+     [
+      "Compute billing ends once the instance is stopped.",
+      "实例停止后，计算费用就不再产生。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A monthly fee for keeping the instance's settings",
+      "保留实例设置的月费"
+     ],
+     [
+      "AWS has no charge for keeping the settings of a stopped instance.",
+      "AWS 不会为保留已停止实例的设置收费。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Data processing for the instance's security group",
+      "实例安全组的数据处理费用"
+     ],
+     [
+      "Security groups are free, whether the instance runs or not.",
+      "无论实例是否运行，安全组都是免费的。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "compute-q2",
+   "lesson": "compute-1",
+   "domain": "performance",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "An analysis program needs 25 minutes to load its data into 60 GB of memory. It's used only on weekdays. The company wants it ready soon after each morning's start, without paying for compute at night. What should it do?",
+    "一个分析程序需要 25 分钟把数据加载到 60 GB 内存中，只在工作日使用。公司希望每天早上启动后很快就能使用，并且夜间不为计算付费。应该怎么做？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Launch the instance with hibernation enabled and hibernate it nightly",
+      "启动实例时启用休眠，每晚让它休眠"
+     ],
+     [
+      "Memory is saved to the encrypted root volume, so the loaded data is back after the start and no compute is billed at night.",
+      "内存会保存到加密的根卷，启动后已加载的数据就会恢复，夜间也不收计算费用。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Stop the instance each evening and start it an hour before work",
+      "每天晚上停止实例，上班前一小时启动"
+     ],
+     [
+      "A stop clears the memory, so the 25-minute load runs again every day.",
+      "停止会清空内存，每天都要重新进行 25 分钟的加载。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move the data to instance store volumes and stop the instance at night",
+      "把数据移到实例存储卷，夜间停止实例"
+     ],
+     [
+      "Instance store data is lost when the instance stops.",
+      "实例停止时，实例存储中的数据会丢失。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Reboot the instance every evening and leave it running at low CPU",
+      "每天晚上重启实例，并让它以低 CPU 运行"
+     ],
+     [
+      "The instance keeps running, so compute is billed all night, and a reboot clears memory.",
+      "实例仍在运行，整夜都要付计算费用，而且重启会清空内存。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "compute-q3",
+   "lesson": "compute-1",
+   "domain": "performance",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "Instances in an Auto Scaling group run a user data script that installs 40 packages. Each needs 12 minutes before it can serve, so scaling out is too slow. The packages change about once a month. What shortens the launch most simply?",
+    "Auto Scaling 组中的实例通过 user data 脚本安装 40 个软件包，每台需要 12 分钟才能提供服务，所以扩容太慢。软件包大约每月变化一次。怎样最简单地缩短启动时间？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Build a custom AMI with the packages every month",
+      "每月制作一个包含这些软件包的自定义 AMI"
+     ],
+     [
+      "The installation happens once per image, and the launch template points to the new one.",
+      "每个镜像只安装一次，启动模板指向新的镜像即可。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Use a larger instance type so that the script finishes sooner",
+      "使用更大的实例类型，让脚本更快完成"
+     ],
+     [
+      "Downloads and installs still run at every launch, and all instances cost more.",
+      "每次启动仍然要下载和安装，而且所有实例都更贵。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Raise the health check grace period to 15 minutes",
+      "把健康检查宽限期提高到 15 分钟"
+     ],
+     [
+      "That stops early replacement but doesn't make an instance ready any sooner.",
+      "这能避免过早替换，但不会让实例更快就绪。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move the script from user data to the instance metadata service",
+      "把脚本从 user data 移到实例元数据服务"
+     ],
+     [
+      "The metadata service gives information to an instance. It doesn't install software.",
+      "元数据服务只向实例提供信息，不负责安装软件。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "compute-q4",
+   "lesson": "compute-1",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A company copies its launch template settings from eu-west-1 to eu-central-1 to prepare a recovery site. The launch fails because the AMI ID can't be found. What is the reason, and the fix?",
+    "一家公司把启动模板的设置从 eu-west-1 复制到 eu-central-1，用来准备恢复站点。启动失败，提示找不到 AMI ID。原因和解决办法是什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "AMIs belong to one Region. Copy the AMI to eu-central-1 and use the new ID",
+      "AMI 只属于一个 Region。把 AMI 复制到 eu-central-1，并使用新的 ID"
+     ],
+     [
+      "A copied AMI gets its own ID in the target Region, and the template there must use it.",
+      "复制后的 AMI 在目标 Region 有自己的 ID，那里的模板必须使用这个 ID。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AMIs belong to one VPC. Peer the two VPCs and use the same ID",
+      "AMI 只属于一个 VPC。让两个 VPC 建立对等连接并使用相同的 ID"
+     ],
+     [
+      "AMIs aren't tied to a VPC, and peering doesn't make an image available elsewhere.",
+      "AMI 与 VPC 无关，对等连接也不会让镜像在其他地方可用。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The AMI is private. Make it public so that other Regions can see it",
+      "AMI 是私有的。把它公开，让其他 Region 可见"
+     ],
+     [
+      "Public sharing shows it to other accounts, still only in the same Region, and exposes its content.",
+      "公开只会让其他账户看到它，仍然限于同一个 Region，还会暴露内容。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The AMI is encrypted. Remove the encryption and launch again",
+      "AMI 已加密。去掉加密后重新启动"
+     ],
+     [
+      "Encryption causes key permission errors, not a missing ID in another Region.",
+      "加密会导致密钥权限错误，而不是在另一个 Region 找不到 ID。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "compute-q5",
+   "lesson": "compute-2",
+   "domain": "cost",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A company moves a database to AWS and wants to keep using licences that it owns, counted per physical CPU core. The auditor needs proof of the physical cores in use. Which option fits?",
+    "一家公司把数据库迁移到 AWS，希望继续使用自己已有的、按物理 CPU 核心计算的许可证。审计人员需要物理核心使用情况的证明。哪个选项合适？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Dedicated Hosts",
+      "Dedicated Host（专用主机）"
+     ],
+     [
+      "They show the sockets and cores of a server that you control, which core-based licences need.",
+      "它显示由你控制的服务器的插槽和核心，这正是按核心计算的许可证所需要的。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Dedicated Instances",
+      "Dedicated Instance（专用实例）"
+     ],
+     [
+      "The hardware is only yours, but you can't see its cores or choose the server.",
+      "硬件只供你使用，但看不到核心，也不能选择服务器。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A spread placement group",
+      "Spread 置放群组"
+     ],
+     [
+      "It separates instances over racks and gives no information about cores.",
+      "它把实例分散到不同机架，不提供任何核心信息。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Reserved Instances with a licence-included AMI",
+      "预留实例加包含许可证的 AMI"
+     ],
+     [
+      "The company would pay for new licences instead of using those it owns.",
+      "公司会为新许可证付费，而不是使用已有的许可证。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "compute-q6",
+   "lesson": "compute-2",
+   "domain": "performance",
+   "exam": 0,
+   "level": 3,
+   "q": [
+    "A cluster placement group holds 8 instances. Adding 8 more fails with an insufficient capacity error. The cluster can be offline tonight, and all 16 must have the lowest latency to each other. What should the team try first?",
+    "一个 Cluster 置放群组中有 8 台实例。再增加 8 台时出现容量不足错误。集群今晚可以离线，而且全部 16 台之间必须有最低延迟。团队应该先尝试什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Stop all instances and start them together with the new ones",
+      "停止全部实例，然后和新实例一起启动"
+     ],
+     [
+      "AWS then looks again for one location with room for all of them.",
+      "AWS 会重新寻找一个能容纳全部实例的位置。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Launch the other 8 in a second cluster group in another Availability Zone",
+      "在另一个可用区的第二个 Cluster 群组中启动另外 8 台"
+     ],
+     [
+      "Traffic between zones has higher latency than traffic inside one cluster group.",
+      "可用区之间的延迟高于同一个 Cluster 群组内部。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Change the group's strategy to partition and add the instances",
+      "把群组策略改为 Partition，再增加实例"
+     ],
+     [
+      "A partition group separates instances on different racks and gives up the closeness needed.",
+      "Partition 群组把实例分到不同机架，失去了所需要的紧密相邻。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Turn on enhanced networking for the 8 running instances",
+      "为 8 台运行中的实例启用增强联网"
+     ],
+     [
+      "It improves network speed but doesn't create physical capacity.",
+      "它能提高网络性能，但不会产生物理容量。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "compute-q7",
+   "lesson": "compute-2",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A regulation says a hospital's virtual machines may not share physical servers with other customers. It has no licences to bring and doesn't want to manage servers. Which choice needs the least effort?",
+    "某项法规要求医院的虚拟机不能与其他客户共用物理服务器。医院没有需要自带的许可证，也不想管理服务器。哪个选择最省事？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Run all the virtual machines as Dedicated Instances",
+      "以 Dedicated Instance 方式运行所有虚拟机"
+     ],
+     [
+      "The hardware serves only this account, and AWS still handles placement.",
+      "硬件只为这个账户服务，放置工作仍由 AWS 负责。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Allocate Dedicated Hosts and place the instances on them",
+      "分配 Dedicated Host，并把实例放在上面"
+     ],
+     [
+      "This also isolates the hardware, but the team must manage hosts and their capacity.",
+      "这也能隔离硬件，但团队必须管理主机及其容量。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Put the instances in a partition placement group",
+      "把实例放入 Partition 置放群组"
+     ],
+     [
+      "It separates the customer's own instances. Other customers can still share the servers.",
+      "它只分隔客户自己的实例，其他客户仍可能共用服务器。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Place the instances in private subnets of a separate VPC",
+      "把实例放在单独 VPC 的私有子网中"
+     ],
+     [
+      "A VPC isolates the network, not the physical server.",
+      "VPC 隔离的是网络，不是物理服务器。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "compute-q8",
+   "lesson": "compute-3",
+   "domain": "secure",
+   "exam": 0,
+   "level": 1,
+   "q": [
+    "A web server behind an Application Load Balancer writes the same few private IP addresses in its log for every visitor. The security team needs the visitors' real addresses. Where are they?",
+    "Application Load Balancer 后面的 Web 服务器，日志里每个访客都是同样几个私有 IP 地址。安全团队需要访客的真实地址。应该在哪里找？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "In the X-Forwarded-For request header",
+      "在 X-Forwarded-For 请求头中"
+     ],
+     [
+      "The ALB opens its own connection to the server and passes on the client address in this header.",
+      "ALB 与服务器建立自己的连接，并用这个请求头传递客户端地址。"
+     ]
+    ],
+    [
+     0,
+     [
+      "In the instance metadata of the web server",
+      "在 Web 服务器的实例元数据中"
+     ],
+     [
+      "Metadata describes the instance itself, not its visitors.",
+      "元数据描述的是实例本身，而不是访客。"
+     ]
+    ],
+    [
+     0,
+     [
+      "In the source field of the server's TCP connection",
+      "在服务器 TCP 连接的源地址字段中"
+     ],
+     [
+      "That field holds the load balancer's own address, which is what the log already shows.",
+      "该字段是负载均衡器自己的地址，也就是日志中已经显示的内容。"
+     ]
+    ],
+    [
+     0,
+     [
+      "In the stickiness cookie set by the load balancer",
+      "在负载均衡器设置的粘性会话 cookie 中"
+     ],
+     [
+      "The cookie only identifies the target chosen for a user.",
+      "这个 cookie 只标识为用户选择的目标。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "compute-q9",
+   "lesson": "compute-3",
+   "domain": "performance",
+   "exam": 0,
+   "level": 3,
+   "q": [
+    "A bank's partners only allow traffic to fixed IP addresses. The bank's API runs behind an Application Load Balancer that routes by URL path to six services. The bank wants to keep the routing and give partners fixed addresses. What should it do?",
+    "某银行的合作伙伴只允许访问固定 IP 地址。银行的 API 运行在 Application Load Balancer 后面，按 URL 路径路由到六个服务。银行希望保留这种路由，同时给合作伙伴提供固定地址。应该怎么做？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Put a Network Load Balancer with Elastic IPs in front and register the ALB as its target",
+      "在前面放置带 Elastic IP 的 Network Load Balancer，并把 ALB 注册为目标"
+     ],
+     [
+      "The NLB supplies the fixed addresses, and the ALB behind it still reads the path.",
+      "NLB 提供固定地址，后面的 ALB 仍然读取路径。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Assign one Elastic IP to each subnet that the ALB uses",
+      "给 ALB 使用的每个子网分配一个 Elastic IP"
+     ],
+     [
+      "An ALB can't be given Elastic IPs, and its addresses can change.",
+      "ALB 不能使用 Elastic IP，而且它的地址会变化。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Replace the ALB with an NLB that has a listener for each path",
+      "用 NLB 替换 ALB，并为每个路径设置监听器"
+     ],
+     [
+      "An NLB works with ports and connections and can't read URL paths.",
+      "NLB 处理端口和连接，无法读取 URL 路径。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Look up the ALB's current addresses every month and send the list to all of the partners",
+      "每月查询 ALB 当前的地址，并把列表发给所有合作伙伴"
+     ],
+     [
+      "AWS changes these addresses as the ALB scales, so partner access would break.",
+      "ALB 伸缩时 AWS 会更改这些地址，合作伙伴的访问会中断。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "compute-q10",
+   "lesson": "compute-3",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "Some file uploads take up to four minutes. When the Auto Scaling group scales in, a few uploads break. The target group's deregistration delay is set to 30 seconds. What fixes this with the least change?",
+    "有些文件上传最长需要四分钟。Auto Scaling 组缩容时，会有少量上传中断。目标组的注销延迟设置为 30 秒。怎样用最小的改动解决？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Raise the deregistration delay to five minutes",
+      "把注销延迟提高到五分钟"
+     ],
+     [
+      "The target gets no new requests but has time to finish the uploads that are running.",
+      "目标不再接收新请求，但有时间完成正在进行的上传。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Turn on stickiness for the target group",
+      "为目标组启用粘性会话"
+     ],
+     [
+      "Users would stay on one target, but it would still be removed after 30 seconds.",
+      "用户会固定在一个目标上，但它仍会在 30 秒后被移除。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Raise the health check interval to five minutes",
+      "把健康检查间隔提高到五分钟"
+     ],
+     [
+      "Failures would be noticed later, and scale-in would still cut uploads after 30 seconds.",
+      "故障会更晚被发现，而缩容仍会在 30 秒后中断上传。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Set the group's minimum size equal to its maximum size",
+      "把组的最小值设为与最大值相同"
+     ],
+     [
+      "It prevents scale-in, but the full fleet is then paid for all the time.",
+      "这会阻止缩容，但要一直为全部实例付费。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "compute-q11",
+   "lesson": "compute-3",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A team wants to send 5% of real traffic to a new version of its web app for a day and return everyone to the old version within seconds if errors appear. Both versions run behind one Application Load Balancer. What should it use?",
+    "一个团队想把 5% 的真实流量发送到 Web 应用的新版本，运行一天；如果出现错误，要在几秒内让所有人回到旧版本。两个版本都在同一个 Application Load Balancer 后面。应该使用什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "A listener rule with two weighted target groups",
+      "带两个加权目标组的监听器规则"
+     ],
+     [
+      "The weights split traffic 95 to 5, and changing them takes effect quickly.",
+      "权重把流量按 95 比 5 分配，修改后很快生效。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Two weighted DNS records with a long time to live (TTL)",
+      "两条 TTL（生存时间）很长的加权 DNS 记录"
+     ],
+     [
+      "Clients would keep the old answer until the TTL ends, so going back is slow.",
+      "客户端会在 TTL 到期前一直使用旧结果，所以回退很慢。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A path rule that sends /new to the new version",
+      "把 /new 发送到新版本的路径规则"
+     ],
+     [
+      "Only users who open that path would see it, not 5% of normal traffic.",
+      "只有打开该路径的用户才会看到，而不是正常流量的 5%。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An instance refresh of the Auto Scaling group",
+      "对 Auto Scaling 组执行实例刷新"
+     ],
+     [
+      "It replaces all instances with the new version and doesn't hold traffic at 5%.",
+      "它会把所有实例替换为新版本，不能让流量保持在 5%。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "compute-q12",
+   "lesson": "compute-4",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "After an app update, start-up takes 5 minutes. New instances in the Auto Scaling group are now terminated and replaced in an endless loop. The group uses ELB health checks with a 60-second grace period. What should be changed?",
+    "应用更新后，启动需要 5 分钟。Auto Scaling 组中的新实例现在不断被终止和替换，陷入循环。该组使用 ELB 健康检查，宽限期为 60 秒。应该修改什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "The grace period, to longer than the start-up time",
+      "把宽限期改为比启动时间更长"
+     ],
+     [
+      "The group then waits for the app before it acts on failed checks.",
+      "这样该组会等应用就绪后，才根据失败的检查采取行动。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The health check type, back to EC2 only",
+      "把健康检查类型改回仅 EC2"
+     ],
+     [
+      "The loop ends, but instances with a crashed app would no longer be replaced.",
+      "循环会停止，但应用崩溃的实例也不再被替换。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The maximum size, to allow more instances at once",
+      "提高最大值，以便同时运行更多实例"
+     ],
+     [
+      "More instances would start, and each would still be terminated too early.",
+      "会启动更多实例，但每台仍然会过早被终止。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The scaling policy, from target tracking to step scaling",
+      "把伸缩策略从目标跟踪改为步进伸缩"
+     ],
+     [
+      "Health check replacement doesn't depend on the scaling policy.",
+      "健康检查引起的替换与伸缩策略无关。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "compute-q13",
+   "lesson": "compute-4",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "Each instance in an Auto Scaling group keeps its audit logs on local disk and uploads them hourly. When instances are removed, the last hour is lost. Which change makes sure the logs are saved first?",
+    "Auto Scaling 组中的每台实例把审计日志保存在本地磁盘，每小时上传一次。实例被移除时，最后一小时的日志会丢失。哪项更改能保证先保存日志？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "A termination lifecycle hook that runs an upload script",
+      "运行上传脚本的终止生命周期钩子"
+     ],
+     [
+      "The hook holds the instance in a waiting state until the upload is reported as done.",
+      "钩子让实例保持等待状态，直到报告上传完成。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A longer deregistration delay on the target group",
+      "延长目标组的注销延迟"
+     ],
+     [
+      "It gives open requests time to end but doesn't start an upload or wait for one.",
+      "它让进行中的请求有时间结束，但不会启动上传，也不会等待上传。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Scale-in protection on every instance in the group",
+      "为组中的每台实例启用缩容保护"
+     ],
+     [
+      "The group could no longer remove idle instances, and unhealthy ones are still replaced.",
+      "该组将无法移除空闲实例，而不健康的实例仍会被替换。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A scheduled snapshot of the root volumes once a day",
+      "每天对根卷创建一次快照"
+     ],
+     [
+      "A daily copy would miss everything since the last snapshot.",
+      "每日副本会缺少上次快照之后的所有内容。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "compute-q14",
+   "lesson": "compute-4",
+   "domain": "cost",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A stateless image service runs in one Auto Scaling group. Two instances must always be available. The rest may be interrupted, and cost should be as low as possible. Which settings fit? (Choose two.)",
+    "一个无状态的图片服务运行在一个 Auto Scaling 组中。必须始终有两台实例可用，其余的可以中断，成本要尽可能低。哪些设置合适？（选择两项。）"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "An On-Demand base capacity of 2, with Spot for everything above it",
+      "按需基础容量设为 2，超出部分全部使用 Spot"
+     ],
+     [
+      "The base can't be reclaimed by AWS, and the extra capacity gets the Spot discount.",
+      "基础容量不会被 AWS 收回，额外容量享受 Spot 折扣。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Several instance types across at least two Availability Zones",
+      "在至少两个可用区使用多种实例类型"
+     ],
+     [
+      "More Spot pools make it less likely that all capacity is reclaimed together.",
+      "Spot 池越多，全部容量同时被收回的可能性越小。"
+     ]
+    ],
+    [
+     0,
+     [
+      "One instance type, chosen because its Spot price is lowest today",
+      "只用一种实例类型，因为它今天的 Spot 价格最低"
+     ],
+     [
+      "A single pool can run out, and then all Spot instances are lost at the same time.",
+      "单一的池可能耗尽，这时所有 Spot 实例会同时丢失。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A minimum of 2 with 100% Spot instances",
+      "最小值为 2，并且 100% 使用 Spot 实例"
+     ],
+     [
+      "AWS can reclaim both at short notice, so two aren't always available.",
+      "AWS 可以在短时间通知后收回这两台，不能保证始终有两台。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A Dedicated Host for the two permanent instances",
+      "为两台固定实例使用 Dedicated Host"
+     ],
+     [
+      "It reserves a whole server at higher cost, which nothing here requires.",
+      "它以更高的成本占用整台服务器，而这里没有这种需求。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "compute-q15",
+   "lesson": "compute-5",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A Lambda function reads from a private database in a VPC and calls a payment provider on the internet. After it was attached to the VPC's public subnets, the calls to the provider time out. What is the right fix?",
+    "一个 Lambda 函数从 VPC 中的私有数据库读取数据，并调用互联网上的支付服务商。连接到 VPC 的公有子网后，对服务商的调用超时。正确的解决办法是什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Move it to private subnets that route to a NAT gateway",
+      "把它移到路由指向 NAT 网关的私有子网"
+     ],
+     [
+      "The function has only a private address, so it needs address translation to reach the internet.",
+      "函数只有私有地址，需要通过地址转换才能访问互联网。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Allow inbound HTTPS in the function's security group",
+      "在函数的安全组中允许入站 HTTPS"
+     ],
+     [
+      "The function starts the connection, so inbound rules aren't the obstacle.",
+      "连接由函数发起，所以问题不在入站规则。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add an internet gateway route to the current subnets",
+      "在当前子网中添加指向互联网网关的路由"
+     ],
+     [
+      "Public subnets already have it, but it only works for resources with a public address.",
+      "公有子网已经有这条路由，但它只对有公网地址的资源有效。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Raise the function's timeout and memory",
+      "提高函数的超时时间和内存"
+     ],
+     [
+      "No network path exists, so the call would only fail later.",
+      "网络路径不存在，调用只会更晚失败。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "compute-q16",
+   "lesson": "compute-5",
+   "domain": "performance",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A nightly job in a container transforms files for about 5 hours without a break. The company wants no servers to manage and no redesign of the program. Where should the job run?",
+    "一个容器中的夜间任务连续约 5 小时转换文件。公司不想管理服务器，也不想重新设计程序。这个任务应该在哪里运行？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "As a scheduled Amazon ECS task on AWS Fargate",
+      "作为 AWS Fargate 上按计划运行的 Amazon ECS 任务"
+     ],
+     [
+      "Fargate runs the container as long as needed, with no servers to manage.",
+      "Fargate 可以按需要的时长运行容器，而且没有服务器需要管理。"
+     ]
+    ],
+    [
+     0,
+     [
+      "As a Lambda function built from the same container image",
+      "作为由同一容器镜像构建的 Lambda 函数"
+     ],
+     [
+      "A 5-hour run is far beyond the maximum run time of a function.",
+      "5 小时远远超过函数的最长运行时间。"
+     ]
+    ],
+    [
+     0,
+     [
+      "As a Lambda function with provisioned concurrency",
+      "作为带预置并发的 Lambda 函数"
+     ],
+     [
+      "Provisioned concurrency removes cold starts but doesn't extend the run time.",
+      "预置并发能消除冷启动，但不会延长运行时间。"
+     ]
+    ],
+    [
+     0,
+     [
+      "On an EC2 instance started by a schedule each night",
+      "在每晚按计划启动的 EC2 实例上"
+     ],
+     [
+      "The run time fits, but the team would have to patch and manage a server.",
+      "运行时长没有问题，但团队必须给服务器打补丁并管理它。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "compute-q17",
+   "lesson": "compute-5",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 1,
+   "q": [
+    "A team sets reserved concurrency to 20 on one Lambda function. What are the effects? (Choose two.)",
+    "一个团队把某个 Lambda 函数的预留并发设置为 20。会产生哪些效果？（选择两项。）"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "The function can always use up to 20 concurrent executions",
+      "该函数始终可以使用最多 20 个并发执行"
+     ],
+     [
+      "The share is taken from the account's pool and kept for this function.",
+      "这份额度从账户的总额度中划出，专门留给这个函数。"
+     ]
+    ],
+    [
+     1,
+     [
+      "The function never runs more than 20 executions at once",
+      "该函数同时运行的执行数不会超过 20"
+     ],
+     [
+      "The reserved number is also the function's upper limit.",
+      "预留的数量同时也是该函数的上限。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Twenty environments are started in advance to avoid cold starts",
+      "提前启动 20 个环境以避免冷启动"
+     ],
+     [
+      "That is provisioned concurrency, a separate setting with its own charge.",
+      "那是预置并发，是另一项单独收费的设置。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The other functions in the account are limited to 20 each",
+      "账户中的其他函数每个限制为 20"
+     ],
+     [
+      "Other functions share what remains of the account's limit.",
+      "其他函数共享账户剩余的额度。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Requests above 20 are moved to another Region",
+      "超过 20 的请求会转到另一个 Region"
+     ],
+     [
+      "Extra requests are throttled. Lambda never moves them to another Region.",
+      "多余的请求会被限流，Lambda 不会把它们转到其他 Region。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "compute-q18",
+   "lesson": "compute-6",
+   "domain": "performance",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A company runs 60 services on Kubernetes in its own data centre. It wants to move them to AWS, keep its deployment files and tools, and stop operating the Kubernetes control plane. Which service fits?",
+    "一家公司在自己的数据中心用 Kubernetes 运行 60 个服务。它想迁移到 AWS，保留部署文件和工具，并且不再自己运维 Kubernetes 控制平面。哪个服务合适？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Amazon EKS",
+      "Amazon EKS"
+     ],
+     [
+      "It is standard Kubernetes with a control plane run by AWS, so files and tools still work.",
+      "它是标准的 Kubernetes，控制平面由 AWS 运行，文件和工具可以继续使用。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon ECS on Fargate",
+      "Fargate 上的 Amazon ECS"
+     ],
+     [
+      "ECS is easy to run but uses its own definitions, so the 60 services must be rewritten.",
+      "ECS 容易运行，但使用自己的定义格式，60 个服务都要改写。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Kubernetes installed on EC2 instances",
+      "安装在 EC2 实例上的 Kubernetes"
+     ],
+     [
+      "The files would work, but the company would still operate the control plane.",
+      "文件可以使用，但公司仍然要自己运维控制平面。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Elastic Beanstalk",
+      "AWS Elastic Beanstalk"
+     ],
+     [
+      "It deploys apps in its own way and doesn't accept Kubernetes files.",
+      "它用自己的方式部署应用，不接受 Kubernetes 文件。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "compute-q19",
+   "lesson": "compute-6",
+   "domain": "performance",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "Three developers have a standard Python web app and no experience with infrastructure or containers. They want to upload code and get load balancing and scaling, but must be able to log in to the instances for debugging. What should they use?",
+    "三名开发者有一个标准的 Python Web 应用，没有基础设施或容器经验。他们希望上传代码就能获得负载均衡和伸缩能力，但必须能登录实例进行调试。应该使用什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "AWS Elastic Beanstalk",
+      "AWS Elastic Beanstalk"
+     ],
+     [
+      "It builds the instances, balancer and scaling from the code, and the instances stay accessible.",
+      "它根据代码创建实例、均衡器和伸缩配置，而且实例仍然可以访问。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Lambda with a function URL",
+      "带函数 URL 的 AWS Lambda"
+     ],
+     [
+      "There are no instances to log in to, and the app must be adapted to functions.",
+      "没有可以登录的实例，应用也必须改造成函数。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon ECS on Fargate",
+      "Fargate 上的 Amazon ECS"
+     ],
+     [
+      "They would have to learn containers, and Fargate gives no access to its servers.",
+      "他们必须学习容器，而且 Fargate 不提供服务器访问。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An Auto Scaling group with a load balancer built by hand",
+      "手动搭建的 Auto Scaling 组和负载均衡器"
+     ],
+     [
+      "It gives full access but needs the infrastructure knowledge they lack.",
+      "它提供完整访问权限，但需要他们缺乏的基础设施知识。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "compute-q20",
+   "lesson": "compute-6",
+   "domain": "secure",
+   "exam": 0,
+   "level": 3,
+   "q": [
+    "ECS tasks on Fargate run in private subnets with no route to the internet. They must pull images from Amazon ECR without any traffic leaving the AWS network. Which endpoints are needed? (Choose two.)",
+    "Fargate 上的 ECS 任务运行在没有互联网路由的私有子网中。它们必须从 Amazon ECR 拉取镜像，且流量不能离开 AWS 网络。需要哪些终端节点？（选择两项。）"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Interface endpoints for the ECR API and for the ECR registry (Docker)",
+      "ECR API 和 ECR 注册表（Docker）的接口终端节点"
+     ],
+     [
+      "Tasks use them to sign in to the registry and request the image.",
+      "任务通过它们登录注册表并请求镜像。"
+     ]
+    ],
+    [
+     1,
+     [
+      "A gateway endpoint for Amazon S3",
+      "Amazon S3 的网关终端节点"
+     ],
+     [
+      "ECR keeps the image layers in S3, so the download itself comes from there.",
+      "ECR 把镜像层保存在 S3 中，所以实际下载来自 S3。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A gateway endpoint for Amazon ECR",
+      "Amazon ECR 的网关终端节点"
+     ],
+     [
+      "Gateway endpoints exist only for S3 and DynamoDB.",
+      "网关终端节点只支持 S3 和 DynamoDB。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A NAT gateway in a public subnet",
+      "公有子网中的 NAT 网关"
+     ],
+     [
+      "It would work for pulling images but adds the internet path that must be avoided.",
+      "它能拉取镜像，但会增加必须避免的互联网路径。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An interface endpoint for Amazon EC2",
+      "Amazon EC2 的接口终端节点"
+     ],
+     [
+      "Pulling an image doesn't use the EC2 API.",
+      "拉取镜像不会用到 EC2 API。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "compute-q21",
+   "lesson": "compute-2",
+   "domain": "performance",
+   "exam": 1,
+   "level": 2,
+   "q": [
+    "An engineering firm moves a crash simulation to AWS. The program runs on 32 EC2 instances of the same type and uses MPI to exchange small messages constantly. In a first test, the network between the instances was the bottleneck. The run can be repeated if hardware fails. Which steps give the lowest latency between the instances? (Choose two.)",
+    "一家工程公司把碰撞模拟迁移到 AWS。程序运行在 32 台同类型的 EC2 实例上，使用 MPI 不断交换小消息。第一次测试时，实例之间的网络是瓶颈。如果硬件故障，可以重新运行。哪些步骤能让实例之间的延迟最低？（选择两项。）"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Launch the instances in a cluster placement group",
+      "在 Cluster 置放群组中启动实例"
+     ],
+     [
+      "It places the instances close together in one Availability Zone.",
+      "它把实例紧密放置在同一个可用区内。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Use an instance type with Elastic Fabric Adapter (EFA)",
+      "使用支持 Elastic Fabric Adapter（EFA）的实例类型"
+     ],
+     [
+      "EFA lets MPI programs bypass the operating system, which lowers latency.",
+      "EFA 让 MPI 程序绕过操作系统，从而降低延迟。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Launch the instances in a spread placement group",
+      "在 Spread 置放群组中启动实例"
+     ],
+     [
+      "Spread puts instances on separate racks and allows only seven per zone.",
+      "Spread 把实例放在不同机架上，而且每个可用区只允许七台。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Divide the instances evenly over three Availability Zones",
+      "把实例平均分布到三个可用区"
+     ],
+     [
+      "This adds resilience the firm doesn't need and raises latency.",
+      "这增加了公司不需要的韧性，并提高了延迟。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Put a Network Load Balancer between the instances",
+      "在实例之间放置 Network Load Balancer"
+     ],
+     [
+      "The nodes address each other directly. A balancer would add an extra step.",
+      "节点之间直接通信，均衡器只会增加一个环节。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "compute-q22",
+   "lesson": "compute-3",
+   "domain": "performance",
+   "exam": 1,
+   "level": 2,
+   "q": [
+    "A games studio runs a real-time multiplayer server on a fleet of EC2 instances. Players connect with UDP, and there are sudden peaks of several million packets per second. Some internet cafés open their firewall only for fixed addresses. The studio wants one managed entry point with very low latency. Which design meets the requirements?",
+    "一家游戏工作室在一组 EC2 实例上运行实时多人游戏服务器。玩家使用 UDP 连接，会突然出现每秒数百万数据包的高峰。有些网吧的防火墙只对固定地址开放。工作室希望有一个延迟很低的托管入口。哪种设计符合要求？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "A Network Load Balancer with a UDP listener and an Elastic IP in each zone",
+      "带 UDP 监听器、每个可用区一个 Elastic IP 的 Network Load Balancer"
+     ],
+     [
+      "It handles UDP at very high volume with low latency and has fixed addresses.",
+      "它能以低延迟处理极大量的 UDP 流量，并且地址固定。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An Application Load Balancer with sticky sessions and a rule for each game",
+      "带粘性会话、为每个游戏设置规则的 Application Load Balancer"
+     ],
+     [
+      "An ALB accepts only HTTP-based traffic, not UDP, and its addresses change.",
+      "ALB 只接受基于 HTTP 的流量，不支持 UDP，而且地址会变化。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A Gateway Load Balancer with the game servers as its virtual appliances",
+      "把游戏服务器作为虚拟设备的 Gateway Load Balancer"
+     ],
+     [
+      "It inserts inspection appliances into a network path and isn't an entry point for apps.",
+      "它用于在网络路径中加入检查设备，而不是应用的入口。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon Route 53 records that return the Elastic IP of every game server",
+      "返回每台游戏服务器 Elastic IP 的 Amazon Route 53 记录"
+     ],
+     [
+      "DNS isn't one entry point, and players would keep using servers that have failed until the cached answer expires.",
+      "DNS 不是单一入口，在缓存过期之前，玩家会继续使用已故障的服务器。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "compute-q23",
+   "lesson": "compute-5",
+   "domain": "performance",
+   "exam": 1,
+   "level": 3,
+   "q": [
+    "An insurer's quote API runs on a Lambda function with a large Java framework. Between 08:00 and 18:00 traffic is steady at around 50 concurrent requests, and the contract demands that every answer arrives within 300 ms. Some requests take 4 seconds because a new environment is starting. At night there are almost no requests. Which solution meets the target most cost-effectively?",
+    "某保险公司的报价 API 运行在使用大型 Java 框架的 Lambda 函数上。08:00 到 18:00 流量稳定，约 50 个并发请求，合同要求每次响应都在 300 毫秒内。由于新环境启动，有些请求需要 4 秒。夜间几乎没有请求。哪种方案能以最具成本效益的方式达到目标？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Provisioned concurrency that a schedule turns up before 08:00 and down after 18:00",
+      "由计划在 08:00 前调高、18:00 后调低的预置并发"
+     ],
+     [
+      "Environments are ready when needed, and the extra charge stops for the quiet hours.",
+      "需要时环境已经就绪，空闲时段不再产生额外费用。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Reserved concurrency of 50 for the function during the whole day",
+      "全天为该函数设置 50 的预留并发"
+     ],
+     [
+      "It guarantees a share of capacity but doesn't start environments in advance.",
+      "它保证容量额度，但不会提前启动环境。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Provisioned concurrency of 50 that stays the same all day and night",
+      "日夜保持 50 的预置并发"
+     ],
+     [
+      "It meets the target but pays for idle environments through the night.",
+      "它能达到目标，但整夜都要为空闲环境付费。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A rule that calls the function once every five minutes to keep its environment warm all day",
+      "每五分钟调用一次函数以保持预热的规则"
+     ],
+     [
+      "One call keeps about one environment warm, not the 50 that are needed at once.",
+      "一次调用大约只能让一个环境保持预热，而不是同时需要的 50 个。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "compute-q24",
+   "lesson": "compute-4",
+   "domain": "performance",
+   "exam": 1,
+   "level": 3,
+   "q": [
+    "A university portal runs in an Auto Scaling group. Load climbs steeply every weekday from about 07:30, falls at lunch and rises again, and the shape shifts a little with each month's timetable. New instances need 8 minutes to start, so target tracking alone reacts too late. The operations team doesn't want to maintain a calendar. What should a solutions architect add?",
+    "一所大学的门户网站运行在 Auto Scaling 组中。每个工作日从 07:30 左右负载急剧上升，午餐时下降，之后再次上升，形状随每月课程表略有变化。新实例需要 8 分钟启动，仅靠目标跟踪反应太晚。运维团队不想维护日历。解决方案架构师应该增加什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Predictive scaling next to the existing policy",
+      "在现有策略之外增加预测性伸缩"
+     ],
+     [
+      "It learns the repeating pattern and starts capacity ahead, while target tracking covers surprises.",
+      "它学习重复的规律并提前启动容量，目标跟踪则应对意外情况。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Scheduled actions for 07:15 and 13:00 on each weekday",
+      "每个工作日 07:15 和 13:00 的计划操作"
+     ],
+     [
+      "It works only while someone adjusts the times and numbers, which the team wants to avoid.",
+      "只有有人不断调整时间和数量才有效，而这正是团队想避免的。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Step scaling with a large step when CPU passes 50%",
+      "CPU 超过 50% 时大幅增加的步进伸缩"
+     ],
+     [
+      "It still reacts after the load has risen, and the instances then need 8 minutes.",
+      "它仍然在负载上升后才反应，之后实例还需要 8 分钟。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A lower CPU target of 20% in the existing policy",
+      "把现有策略的 CPU 目标降低到 20%"
+     ],
+     [
+      "The group would be oversized all day and could still trail a steep climb.",
+      "该组全天都会过大，而且仍可能赶不上急剧上升。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "compute-q25",
+   "lesson": "compute-2",
+   "domain": "resilient",
+   "exam": 1,
+   "level": 2,
+   "q": [
+    "A telecom company will run Apache Kafka on 45 EC2 instances in three Availability Zones. Kafka keeps three copies of each message and can place them on different groups of servers if it knows which servers share hardware. The company wants to limit how many instances one rack failure can affect. Which placement should it use?",
+    "一家电信公司将在三个可用区的 45 台 EC2 实例上运行 Apache Kafka。Kafka 为每条消息保存三份副本，如果知道哪些服务器共用硬件，就能把副本放到不同的服务器组。公司希望限制一次机架故障影响的实例数量。应该使用哪种置放方式？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "A partition placement group over the three zones",
+      "跨三个可用区的 Partition 置放群组"
+     ],
+     [
+      "Each partition has its own racks, and Kafka can see the partition numbers to separate copies.",
+      "每个分区有自己的机架，Kafka 可以读取分区编号来分开副本。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A spread placement group over the three zones",
+      "跨三个可用区的 Spread 置放群组"
+     ],
+     [
+      "One group allows seven running instances per zone, 21 in total, fewer than the 45 needed.",
+      "一个群组每个可用区最多 7 台运行中的实例，共 21 台，少于需要的 45 台。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A cluster placement group in each of the zones",
+      "在每个可用区各用一个 Cluster 置放群组"
+     ],
+     [
+      "Instances are packed close together, so one hardware failure can affect many of them.",
+      "实例紧密放在一起，一次硬件故障可能影响很多台。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Dedicated Instances in each of the zones",
+      "在每个可用区使用 Dedicated Instance"
+     ],
+     [
+      "Other customers are kept away, but the company's instances can still share a rack.",
+      "它排除了其他客户，但公司自己的实例仍可能共用机架。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "compute-q26",
+   "lesson": "compute-6",
+   "domain": "resilient",
+   "exam": 1,
+   "level": 2,
+   "q": [
+    "A charity's donation site runs as a container on one EC2 instance. The instance failed twice this year, and the only administrator spends hours each month on patching. The site must survive the loss of an Availability Zone, and the administrator wants no servers to look after. Which design has the least operational overhead?",
+    "某慈善机构的捐款网站以容器形式运行在一台 EC2 实例上。这台实例今年故障了两次，唯一的管理员每月要花几个小时打补丁。网站必须能承受一个可用区的故障，管理员也不想再管理服务器。哪种设计的运维工作最少？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "An ECS service on Fargate in two zones behind a load balancer",
+      "负载均衡器后面、分布在两个可用区的 Fargate ECS 服务"
+     ],
+     [
+      "ECS replaces failed tasks, two zones cover a zone failure, and there are no servers to patch.",
+      "ECS 会替换失败的任务，两个可用区能应对可用区故障，而且没有服务器需要打补丁。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An ECS service on an Auto Scaling group of EC2 instances in two zones",
+      "运行在两个可用区 EC2 实例 Auto Scaling 组上的 ECS 服务"
+     ],
+     [
+      "It survives a zone failure, but the administrator still maintains the instances.",
+      "它能承受可用区故障，但管理员仍要维护实例。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An EKS cluster with managed node groups of EC2 instances in two zones",
+      "在两个可用区使用 EC2 托管节点组的 EKS 集群"
+     ],
+     [
+      "It is resilient, but Kubernetes and its nodes add work for one container.",
+      "它有韧性，但为一个容器引入 Kubernetes 和节点会增加工作。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A Fargate task in one zone that is restarted by an Amazon EventBridge rule",
+      "一个可用区中的 Fargate 任务，由 Amazon EventBridge 规则重启"
+     ],
+     [
+      "No servers remain, but the site still goes down with its single zone.",
+      "没有服务器了，但单个可用区故障时网站仍会停止。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "compute-q27",
+   "lesson": "compute-1",
+   "domain": "secure",
+   "exam": 1,
+   "level": 2,
+   "q": [
+    "A penetration test shows that an attacker can make a company's web app fetch any URL. Through this flaw the testers read temporary role credentials from 169.254.169.254 on the EC2 instance. While developers repair the app, the security team wants a setting on all instances that blocks this route. The app still needs its IAM role. What should the team do?",
+    "渗透测试显示，攻击者可以让某公司的 Web 应用访问任意 URL。测试人员利用这个漏洞，从 EC2 实例的 169.254.169.254 读取了角色的临时凭证。在开发人员修复应用期间，安全团队希望在所有实例上用一项设置阻断这条途径。应用仍然需要它的 IAM 角色。团队应该怎么做？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Require IMDSv2 in the metadata options of the instances",
+      "在实例的元数据选项中要求使用 IMDSv2"
+     ],
+     [
+      "It needs a token from a PUT request, which such a URL flaw normally can't send, and the role still works.",
+      "它需要通过 PUT 请求获取令牌，这类 URL 漏洞通常无法发送这种请求，而角色仍然可用。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Deny outbound traffic to 169.254.169.254 in the security groups",
+      "在安全组中拒绝到 169.254.169.254 的出站流量"
+     ],
+     [
+      "Security groups have no deny rules and don't filter traffic to the metadata service.",
+      "安全组没有拒绝规则，也不会过滤到元数据服务的流量。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Disable the metadata service on every one of the instances",
+      "在每台实例上关闭元数据服务"
+     ],
+     [
+      "The app could then no longer get the credentials of its own role.",
+      "这样应用自己也无法获取角色的凭证。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Store long-term access keys in the app and remove the role",
+      "在应用中保存长期访问密钥，并移除角色"
+     ],
+     [
+      "Permanent keys on the server are a bigger prize for the attacker than temporary ones.",
+      "对攻击者来说，服务器上的永久密钥比临时凭证更有价值。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "compute-q28",
+   "lesson": "compute-1",
+   "domain": "performance",
+   "exam": 2,
+   "level": 2,
+   "q": [
+    "A travel company runs a self-managed in-memory data store on EC2. The data set is 350 GB and must stay in RAM. On the current compute optimized instances, CPU use is 10%, but the server runs out of memory and starts swapping to disk. The company wants steady performance without paying for processors it doesn't use. Which change fits best?",
+    "一家旅游公司在 EC2 上自行管理内存数据存储。数据集为 350 GB，必须全部放在内存中。在当前的计算优化实例上，CPU 使用率为 10%，但内存不足，开始向磁盘交换。公司希望性能稳定，又不想为用不到的处理器付费。哪种更改最合适？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Move to a memory optimized instance type in the R family",
+      "换成 R 系列的内存优化实例类型"
+     ],
+     [
+      "It gives much more memory for each processor, which matches the real need.",
+      "它为每个处理器提供更多内存，符合实际需求。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move to a compute optimized instance type that is several sizes larger",
+      "换成大几个规格的计算优化实例类型"
+     ],
+     [
+      "Enough memory would come with many processors that stay idle.",
+      "要得到足够内存，就要附带大量闲置的处理器。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move to a storage optimized type and swap to its local NVMe disks",
+      "换成存储优化类型，并交换到其本地 NVMe 磁盘"
+     ],
+     [
+      "Fast disks shorten the swapping but are still far slower than memory.",
+      "快速磁盘能缩短交换时间，但仍然比内存慢得多。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move to a burstable T instance type in unlimited credit mode",
+      "换成使用无限积分模式的突发型 T 实例"
+     ],
+     [
+      "Credits concern CPU, which isn't the bottleneck here.",
+      "积分与 CPU 有关，而 CPU 不是这里的瓶颈。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "compute-q29",
+   "lesson": "compute-3",
+   "domain": "performance",
+   "exam": 2,
+   "level": 2,
+   "q": [
+    "A software vendor runs eight container services on ECS. Each has its own Application Load Balancer, and most are nearly idle. Customers use `app.example.com` and `api.example.com`, and the API has paths such as `/orders` and `/users`, each served by a different service. The vendor wants one entry point and wants each service to scale separately. What should it do?",
+    "一家软件供应商在 ECS 上运行八个容器服务，每个服务都有自己的 Application Load Balancer，大多数几乎空闲。客户使用 `app.example.com` 和 `api.example.com`，API 有 `/orders`、`/users` 等路径，分别由不同服务处理。供应商希望只有一个入口，并且每个服务能单独伸缩。应该怎么做？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Use one ALB with host and path rules that forward to a target group for each service",
+      "使用一个 ALB，通过主机和路径规则转发到每个服务各自的目标组"
+     ],
+     [
+      "Rules read the host and path, and separate target groups let services scale on their own.",
+      "规则读取主机名和路径，独立的目标组让服务可以各自伸缩。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Use one NLB with a listener port for each service and update the customers' links",
+      "使用一个 NLB，为每个服务设置一个监听端口，并更新客户链接"
+     ],
+     [
+      "An NLB can't read host names or paths, so customers would have to use port numbers.",
+      "NLB 无法读取主机名或路径，客户就必须使用端口号。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Use one ALB with a single target group that contains the tasks of all services",
+      "使用一个 ALB 和一个包含所有服务任务的目标组"
+     ],
+     [
+      "Requests would reach any task, including those of the wrong service.",
+      "请求会到达任意任务，包括错误服务的任务。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Use Route 53 weighted records that point to the eight existing load balancers",
+      "使用指向八个现有负载均衡器的 Route 53 加权记录"
+     ],
+     [
+      "DNS can't see the URL path, and all eight balancers would remain.",
+      "DNS 看不到 URL 路径，而且八个均衡器都会保留。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "compute-q30",
+   "lesson": "compute-4",
+   "domain": "performance",
+   "exam": 2,
+   "level": 3,
+   "q": [
+    "A news site's instances need 11 minutes to load language models before they can serve. Traffic jumps without warning when a story breaks, and new capacity must be serving within about a minute. A custom AMI is already in use and only saved 2 minutes. The company doesn't want to pay for a full set of running spare instances. Which option meets the requirement?",
+    "某新闻网站的实例在提供服务前需要 11 分钟加载语言模型。突发新闻出现时，流量会毫无预兆地激增，新容量必须在大约一分钟内开始服务。公司已经使用自定义 AMI，但只节省了 2 分钟。公司不想为一整套运行中的备用实例付费。哪个选项符合要求？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Add a warm pool of prepared, hibernated instances to the Auto Scaling group",
+      "为 Auto Scaling 组增加由已准备好的休眠实例组成的暖池"
+     ],
+     [
+      "The models are already in the saved memory, and hibernated instances aren't billed for compute.",
+      "模型已经在保存的内存中，而休眠的实例不收计算费用。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add a predictive scaling policy that is based on the last 14 days of traffic",
+      "增加基于过去 14 天流量的预测性伸缩策略"
+     ],
+     [
+      "Breaking news follows no pattern, so there is nothing to forecast.",
+      "突发新闻没有规律，无法预测。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Raise the desired capacity to the size that the largest story has needed",
+      "把期望容量提高到最大新闻事件所需的规模"
+     ],
+     [
+      "It would work but keeps a full set of spare instances running all the time.",
+      "这能解决问题，但会让一整套备用实例一直运行。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Lower the target tracking value so that scaling starts at a smaller load",
+      "降低目标跟踪的值，让伸缩在更低负载时开始"
+     ],
+     [
+      "It starts sooner, but each new instance still needs its full loading time.",
+      "它会更早开始，但每台新实例仍需要完整的加载时间。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "compute-q31",
+   "lesson": "compute-6",
+   "domain": "performance",
+   "exam": 2,
+   "level": 2,
+   "q": [
+    "A film studio submits between 0 and 5,000 rendering jobs a day. Each job is a container that needs a GPU for 2 to 6 hours. Jobs should wait in a queue by priority, and there should be no instances when no job is waiting. The studio wants to manage as little as possible. Which solution fits?",
+    "一家电影工作室每天提交 0 到 5,000 个渲染任务。每个任务是一个容器，需要使用 GPU 2 到 6 小时。任务应按优先级排队，没有任务时不应有任何实例。工作室希望管理工作尽可能少。哪种方案合适？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "AWS Batch with a managed compute environment of GPU instances",
+      "使用 GPU 实例托管计算环境的 AWS Batch"
+     ],
+     [
+      "Batch provides queues with priorities, starts GPU instances for the jobs and scales to zero.",
+      "Batch 提供带优先级的队列，为任务启动 GPU 实例，并能缩减到零。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Batch with a compute environment that uses only Fargate",
+      "只使用 Fargate 计算环境的 AWS Batch"
+     ],
+     [
+      "The queues would fit, but Fargate has no GPUs.",
+      "队列符合要求，但 Fargate 不提供 GPU。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Lambda functions that are started from an Amazon SQS queue",
+      "由 Amazon SQS 队列触发的 AWS Lambda 函数"
+     ],
+     [
+      "Functions have no GPU and can't run for several hours.",
+      "函数没有 GPU，也不能运行几个小时。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An ECS service with a fixed number of tasks on GPU instances",
+      "在 GPU 实例上运行固定数量任务的 ECS 服务"
+     ],
+     [
+      "A service keeps tasks running all the time and has no job queue.",
+      "服务会让任务一直运行，也没有任务队列。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "compute-q32",
+   "lesson": "compute-5",
+   "domain": "resilient",
+   "exam": 2,
+   "level": 3,
+   "q": [
+    "An online shop has two groups of Lambda functions in one account and Region. During a sale, a function that resizes product photos used nearly all of the account's concurrency, and the checkout function was throttled. Photos can wait for hours, but checkout must always have capacity. The shop wants the simplest change without extra charges. What should it do?",
+    "某网店在同一账户和 Region 中有两组 Lambda 函数。促销期间，一个调整商品图片尺寸的函数几乎用完了账户的全部并发，结账函数被限流。图片可以等待几个小时，但结账必须始终有容量。网店希望用最简单且不额外付费的更改。应该怎么做？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Set reserved concurrency on the checkout function, sized for its peak",
+      "按峰值为结账函数设置预留并发"
+     ],
+     [
+      "That share is kept for checkout at no charge, whatever the other functions do.",
+      "无论其他函数怎样运行，这份额度都免费留给结账函数。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Set provisioned concurrency on the photo function, sized for its peak",
+      "按峰值为图片函数设置预置并发"
+     ],
+     [
+      "It keeps photo environments ready at extra cost and leaves even less for checkout.",
+      "它以额外费用让图片函数的环境保持就绪，留给结账的反而更少。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Give the checkout function more memory so that it finishes faster",
+      "给结账函数更多内存，让它更快完成"
+     ],
+     [
+      "Shorter runs need less concurrency, but the photo function can still use up the pool.",
+      "运行时间缩短会减少所需并发，但图片函数仍可能用完全部额度。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move the checkout function into private subnets of the shop's VPC",
+      "把结账函数移到网店 VPC 的私有子网"
+     ],
+     [
+      "Functions in a VPC use the same account-wide concurrency limit.",
+      "VPC 中的函数使用同样的账户级并发上限。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "compute-q33",
+   "lesson": "compute-3",
+   "domain": "resilient",
+   "exam": 2,
+   "level": 2,
+   "q": [
+    "A booking site runs on six EC2 instances behind an Application Load Balancer with stickiness turned on. Each instance stores shopping sessions in its own memory. Whenever an instance is replaced, its visitors lose their bookings and must log in again. The company wants to replace instances at any time without affecting visitors. What is the best solution?",
+    "某预订网站运行在 Application Load Balancer 后面的六台 EC2 实例上，并开启了粘性会话。每台实例把会话保存在自己的内存中。每次替换实例时，它的访客都会丢失预订内容并需要重新登录。公司希望随时替换实例而不影响访客。最好的方案是什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Store the sessions in Amazon ElastiCache across two zones, without stickiness",
+      "把会话存放在跨两个可用区的 Amazon ElastiCache 中，不再使用粘性会话"
+     ],
+     [
+      "Any instance can then serve any visitor, so losing one instance loses no session.",
+      "这样任何实例都能服务任何访客，失去一台实例不会丢失会话。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Keep stickiness and extend the lifetime of its cookie to seven days",
+      "保留粘性会话，并把 cookie 有效期延长到七天"
+     ],
+     [
+      "Visitors would return to the same instance longer, but its sessions still die with it.",
+      "访客会更长时间回到同一实例，但会话仍会随实例一起消失。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Turn on cross-zone load balancing and set a slow start for new targets",
+      "开启跨可用区负载均衡，并为新目标设置慢启动"
+     ],
+     [
+      "Both affect how traffic is spread. Neither keeps the session data.",
+      "两者都只影响流量分配，不会保存会话数据。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Write the sessions to the instance store volumes of each of the instances",
+      "把会话写入每台实例的实例存储卷"
+     ],
+     [
+      "Instance store disappears when the instance is terminated, just as memory does.",
+      "实例终止时，实例存储会和内存一样消失。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "compute-q34",
+   "lesson": "compute-6",
+   "domain": "secure",
+   "exam": 2,
+   "level": 3,
+   "q": [
+    "Two ECS applications share a cluster of EC2 instances. The payroll app reads a confidential S3 bucket, and the public website must never be able to. At the moment the bucket permission is attached to the IAM role of the EC2 instances. An auditor objects, but the company wants to keep the shared cluster. What should a solutions architect do?",
+    "两个 ECS 应用共用一个 EC2 实例集群。工资应用读取机密的 S3 存储桶，而公开网站绝不能访问它。目前存储桶权限附加在 EC2 实例的 IAM 角色上。审计人员提出异议，但公司希望继续共用集群。解决方案架构师应该怎么做？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Move the permission to a payroll task role and block access to the instance role",
+      "把权限移到工资应用的任务角色，并阻止任务访问实例角色"
+     ],
+     [
+      "Each task then has only its own permissions, although both run on the same instances.",
+      "这样每个任务只有自己的权限，即使它们运行在相同的实例上。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move the permission to the task execution role that both of the services share",
+      "把权限移到两个服务共用的任务执行角色"
+     ],
+     [
+      "The execution role lets ECS pull images and write logs. It isn't meant for the app's own calls.",
+      "执行角色让 ECS 拉取镜像和写日志，不是给应用自己调用使用的。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Keep the instance role and give each service its own security group",
+      "保留实例角色，并为每个服务设置自己的安全组"
+     ],
+     [
+      "Security groups filter network traffic. The website could still use the instance's permission.",
+      "安全组只过滤网络流量，网站仍然可以使用实例的权限。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Keep the instance role and encrypt all files in the bucket with a key that AWS manages",
+      "保留实例角色，并用 AWS 托管的密钥加密存储桶中的所有文件"
+     ],
+     [
+      "Any app that uses the permitted role would still get the files decrypted.",
+      "任何使用该角色的应用仍然能得到解密后的文件。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "compute-q35",
+   "lesson": "compute-4",
+   "domain": "performance",
+   "exam": 3,
+   "level": 3,
+   "q": [
+    "A document service has workers in an Auto Scaling group that read messages from an Amazon SQS queue. Each worker calls a slow external system, so CPU stays near 15% even when thousands of messages wait. Results must be ready within 20 minutes. The group currently tracks average CPU and hardly ever scales out. Which change meets the requirement?",
+    "某文档服务的工作实例位于 Auto Scaling 组中，从 Amazon SQS 队列读取消息。每个工作实例都要调用一个缓慢的外部系统，所以即使有数千条消息在等待，CPU 也只有约 15%。结果必须在 20 分钟内完成。该组目前跟踪平均 CPU，几乎从不扩容。哪项更改符合要求？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Track the number of queued messages per running instance",
+      "跟踪每台运行中实例对应的队列消息数"
+     ],
+     [
+      "It shows the work waiting for each worker, and the target can be set from the 20-minute limit.",
+      "它反映每个工作实例的待处理量，目标值可以根据 20 分钟的期限计算。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Keep tracking CPU, but lower the target value from 60% to 30%",
+      "继续跟踪 CPU，但把目标值从 60% 降到 30%"
+     ],
+     [
+      "CPU stays near 15% because workers wait, so the policy would still not act.",
+      "工作实例在等待，CPU 一直约为 15%，策略仍然不会触发。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Change the workers to a compute optimized type with more processors",
+      "把工作实例换成处理器更多的计算优化类型"
+     ],
+     [
+      "The external system is the slow part. Faster processors would only wait.",
+      "慢的是外部系统，更快的处理器也只是在等待。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Raise the visibility timeout of the queue to more than 20 minutes",
+      "把队列的可见性超时提高到 20 分钟以上"
+     ],
+     [
+      "It prevents messages from being handled twice but adds no workers.",
+      "它能避免消息被重复处理，但不会增加工作实例。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "compute-q36",
+   "lesson": "compute-5",
+   "domain": "performance",
+   "exam": 3,
+   "level": 2,
+   "q": [
+    "A Lambda function converts invoices to PDF. It has 256 MB of memory, uses about 120 MB, and takes 14 seconds at full CPU use. The code can't be improved further. Customers wait for the result and complain about the delay. Which change should be tried first to make it faster?",
+    "一个 Lambda 函数把发票转换为 PDF。它配置了 256 MB 内存，使用约 120 MB，在 CPU 满载时需要 14 秒。代码已经无法再优化。客户需要等待结果，并抱怨太慢。应该先尝试哪项更改来加快速度？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Increase the function's memory setting and measure the run time again",
+      "提高函数的内存设置，并重新测量运行时间"
+     ],
+     [
+      "CPU power grows with memory, so work limited by CPU finishes sooner.",
+      "CPU 能力随内存增加，所以受 CPU 限制的工作会更快完成。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Reduce the memory setting to 128 MB because half of it is unused",
+      "把内存设置降低到 128 MB，因为有一半没有使用"
+     ],
+     [
+      "The function would get even less CPU and take longer.",
+      "函数得到的 CPU 会更少，运行时间更长。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Configure provisioned concurrency for the function's busiest hours",
+      "为函数最繁忙的时段配置预置并发"
+     ],
+     [
+      "It removes start-up delay, but the 14 seconds are spent on the conversion itself.",
+      "它能消除启动延迟，但这 14 秒花在转换本身。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Increase the size of the function's temporary /tmp storage",
+      "增加函数临时存储 /tmp 的大小"
+     ],
+     [
+      "Disk space isn't the limit here. The function waits for the CPU.",
+      "磁盘空间不是瓶颈，函数在等待 CPU。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "compute-q37",
+   "lesson": "compute-1",
+   "domain": "performance",
+   "exam": 3,
+   "level": 2,
+   "q": [
+    "A company moved a data import service to a `t3.medium` instance to save money. It runs well for the first hours of the day and then becomes very slow, while the CPUCreditBalance metric stays at zero. The import keeps the CPU at 70% around the clock. Unlimited mode is switched off. Which change gives predictable performance?",
+    "一家公司为了省钱，把数据导入服务迁移到 `t3.medium` 实例。每天最初几个小时运行良好，之后变得非常慢，CPUCreditBalance 指标一直为零。导入任务让 CPU 全天保持在 70%。无限模式已关闭。哪项更改能提供可预测的性能？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Move the service to an M family instance of a similar size",
+      "把服务迁移到规格相近的 M 系列实例"
+     ],
+     [
+      "M instances give their full CPU all the time and don't depend on credits.",
+      "M 系列实例始终提供完整的 CPU，不依赖积分。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Stop and start the T instance every day to earn new credits",
+      "每天停止并启动 T 实例以获得新积分"
+     ],
+     [
+      "The import would be interrupted, and the credits would run out again within hours.",
+      "导入会中断，而且积分在几小时内会再次用完。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Attach a larger gp3 volume with more provisioned IOPS",
+      "挂载更大、预置更多 IOPS 的 gp3 卷"
+     ],
+     [
+      "The empty credit balance shows a CPU limit, not a disk limit.",
+      "积分余额为零说明受 CPU 限制，而不是磁盘限制。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Turn on enhanced networking for the T instance",
+      "为 T 实例启用增强联网"
+     ],
+     [
+      "Network speed isn't the bottleneck when CPU is being held back.",
+      "CPU 被限制时，网络速度不是瓶颈。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "compute-q38",
+   "lesson": "compute-3",
+   "domain": "performance",
+   "exam": 3,
+   "level": 3,
+   "q": [
+    "A Network Load Balancer serves a trading app in two Availability Zones. For licensing reasons there are 2 targets in zone A and 6 in zone B, all the same size. The targets in zone A run at 90% CPU, those in zone B at 30%. All targets are healthy. The company accepts a small additional transfer cost. What evens out the load?",
+    "一个 Network Load Balancer 为两个可用区的交易应用提供服务。由于许可证原因，可用区 A 有 2 个目标，可用区 B 有 6 个，规格都相同。A 的目标 CPU 为 90%，B 的目标为 30%。所有目标都健康。公司可以接受少量额外的传输费用。怎样让负载均衡？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Turn on cross-zone load balancing for the Network Load Balancer",
+      "为 Network Load Balancer 开启跨可用区负载均衡"
+     ],
+     [
+      "It's off by default for this type. Turned on, every node uses all eight targets, not only those in its zone.",
+      "这种类型默认关闭。开启后，每个节点都会使用全部八个目标，而不只是本可用区的目标。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Turn on stickiness so that each client stays with one target",
+      "开启粘性会话，让每个客户端固定到一个目标"
+     ],
+     [
+      "It ties clients to targets and keeps the unequal split between the zones.",
+      "它把客户端绑定到目标，可用区之间的不均衡仍然存在。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Shorten the health check interval for the targets in zone A",
+      "缩短可用区 A 中目标的健康检查间隔"
+     ],
+     [
+      "The targets are healthy. Checking more often doesn't move any load.",
+      "目标是健康的，更频繁的检查不会转移负载。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Assign a second Elastic IP address to the node in zone B",
+      "为可用区 B 的节点再分配一个 Elastic IP 地址"
+     ],
+     [
+      "A node has one static address per zone, and more addresses wouldn't share zone A's load.",
+      "每个可用区的节点只有一个静态地址，增加地址也不能分担 A 的负载。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "compute-q39",
+   "lesson": "compute-2",
+   "domain": "resilient",
+   "exam": 3,
+   "level": 2,
+   "q": [
+    "A payment company runs three EC2 instances that together form a small quorum database. It stops working if two instances are lost at once. All three must stay in one Availability Zone because of a latency rule. Last month one rack failure stopped two of them. What prevents this with the least effort?",
+    "一家支付公司运行三台 EC2 实例，共同组成一个小型的多数派（quorum）数据库。如果同时失去两台，它就会停止工作。由于延迟要求，三台必须位于同一个可用区。上个月一次机架故障导致其中两台停止。怎样用最少的工作避免这种情况？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Place the three instances in a spread placement group",
+      "把三台实例放入 Spread 置放群组"
+     ],
+     [
+      "Each instance is on a separate rack, so one rack failure stops at most one of them.",
+      "每台实例位于不同机架，一次机架故障最多影响一台。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Place the three instances in a cluster placement group",
+      "把三台实例放入 Cluster 置放群组"
+     ],
+     [
+      "Instances are placed close together, which makes a shared failure more likely.",
+      "实例会紧密放在一起，更容易同时故障。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Allocate one Dedicated Host and run all three instances on it",
+      "分配一台 Dedicated Host，并在上面运行全部三台实例"
+     ],
+     [
+      "One physical server would become a single point of failure for all three.",
+      "一台物理服务器会成为三台实例的单点故障。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Turn on termination protection for each of the instances",
+      "为每台实例开启终止保护"
+     ],
+     [
+      "It stops deletion by mistake and has no effect on hardware failures.",
+      "它防止误删除，对硬件故障没有作用。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "compute-q40",
+   "lesson": "compute-6",
+   "domain": "resilient",
+   "exam": 3,
+   "level": 2,
+   "q": [
+    "A team deploys its web app with Elastic Beanstalk to eight instances. The current policy updates all instances in place, and last week a faulty version took the whole site down for 40 minutes. The team wants the old instances to stay untouched until the new version has passed its health checks, and it wants to keep the same environment. Which deployment policy fits?",
+    "一个团队用 Elastic Beanstalk 把 Web 应用部署到八台实例。当前策略会原地更新所有实例，上周一个有问题的版本让整个网站停了 40 分钟。团队希望在新版本通过健康检查之前，旧实例保持不变，并且继续使用同一个环境。哪种部署策略合适？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Immutable",
+      "不可变（Immutable）"
+     ],
+     [
+      "New instances start in a separate group and are simply removed if they fail their checks.",
+      "新实例在单独的组中启动，如果检查失败，直接移除即可。"
+     ]
+    ],
+    [
+     0,
+     [
+      "All at once",
+      "一次性全部（All at once）"
+     ],
+     [
+      "This is the policy that caused the outage, because every instance changes together.",
+      "这正是造成停机的策略，因为所有实例同时更改。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Rolling",
+      "滚动（Rolling）"
+     ],
+     [
+      "Old instances are updated in place in batches, so some are changed before the version is proven.",
+      "旧实例分批原地更新，所以在新版本得到验证之前就有实例被更改。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Rolling with additional batch",
+      "带额外批次的滚动（Rolling with additional batch）"
+     ],
+     [
+      "It keeps full capacity, but the old instances are still updated in place batch by batch.",
+      "它能保持完整容量，但旧实例仍然分批原地更新。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "compute-q41",
+   "lesson": "compute-3",
+   "domain": "secure",
+   "exam": 3,
+   "level": 2,
+   "q": [
+    "A logistics company must inspect all traffic between its VPC and the internet with a firewall product from a security vendor. The product runs on EC2 instances. The company wants to add or replace firewall instances without changing routes, and failed ones must be skipped automatically. Which design should it use?",
+    "一家物流公司必须用某安全厂商的防火墙产品检查其 VPC 与互联网之间的所有流量。该产品运行在 EC2 实例上。公司希望增加或替换防火墙实例时不用修改路由，并且自动跳过故障实例。应该使用哪种设计？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "A Gateway Load Balancer and its endpoint for the firewall instances",
+      "为防火墙实例使用 Gateway Load Balancer 及其终端节点"
+     ],
+     [
+      "Routes point to the endpoint, and the balancer spreads all IP traffic over healthy appliances.",
+      "路由指向终端节点，均衡器把所有 IP 流量分配给健康的设备。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An Application Load Balancer with the firewall instances as its target group",
+      "把防火墙实例作为目标组的 Application Load Balancer"
+     ],
+     [
+      "An ALB handles only web requests sent to it, not all traffic passing through the VPC.",
+      "ALB 只处理发给它的 Web 请求，而不是经过 VPC 的所有流量。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A route from each subnet to the network interface of one firewall instance",
+      "从每个子网指向一台防火墙实例网络接口的路由"
+     ],
+     [
+      "One instance is a single point of failure, and replacing it means changing routes.",
+      "单台实例是单点故障，替换它就必须修改路由。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS WAF rules that are supplied by the same vendor on the web entry point",
+      "在 Web 入口使用由同一厂商提供的 AWS WAF 规则"
+     ],
+     [
+      "WAF inspects web requests only and doesn't run the vendor's firewall product.",
+      "WAF 只检查 Web 请求，也不运行该厂商的防火墙产品。"
+     ]
+    ]
+   ]
+  }
+ ]
+}

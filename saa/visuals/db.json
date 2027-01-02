@@ -1,0 +1,2388 @@
+{
+ "db-1": [
+  {
+   "type": "flow",
+   "title": [
+    "Standby and read replica: two different copies",
+    "备用库与只读副本：两种不同的副本"
+   ],
+   "nodes": [
+    {
+     "id": "app",
+     "at": [
+      1,
+      0
+     ],
+     "name": [
+      "Web app",
+      "网站应用"
+     ]
+    },
+    {
+     "id": "dns",
+     "at": [
+      1,
+      1
+     ],
+     "name": [
+      "Endpoint (DNS name)",
+      "数据库端点"
+     ]
+    },
+    {
+     "id": "pri",
+     "at": [
+      0,
+      2
+     ],
+     "name": [
+      "AZ a: primary",
+      "AZ a：主库"
+     ]
+    },
+    {
+     "id": "sb",
+     "at": [
+      2,
+      2
+     ],
+     "name": [
+      "AZ b: standby",
+      "AZ b：备用库"
+     ]
+    },
+    {
+     "id": "rr",
+     "at": [
+      0,
+      3
+     ],
+     "name": [
+      "Read replica",
+      "只读副本"
+     ]
+    },
+    {
+     "id": "rep",
+     "at": [
+      2,
+      3
+     ],
+     "name": [
+      "Reports",
+      "报表程序"
+     ]
+    }
+   ],
+   "links": [
+    [
+     "app",
+     "dns"
+    ],
+    [
+     "dns",
+     "pri"
+    ],
+    [
+     "dns",
+     "sb"
+    ],
+    [
+     "pri",
+     "sb",
+     [
+      "sync",
+      "同步"
+     ]
+    ],
+    [
+     "pri",
+     "rr",
+     [
+      "async",
+      "异步"
+     ]
+    ],
+    [
+     "rep",
+     "rr",
+     [
+      "reads",
+      "读"
+     ]
+    ],
+    [
+     "rep",
+     "sb"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "Normal day",
+      "平常的一天"
+     ],
+     "off": [
+      "dns>sb",
+      "rep>sb"
+     ],
+     "steps": [
+      {
+       "on": [
+        "app",
+        "app>dns",
+        "dns",
+        "dns>pri",
+        "pri"
+       ],
+       "say": [
+        "The app connects to one DNS name, the endpoint. Today that name leads to the primary, which takes all writes.",
+        "应用连接一个 DNS 名称，即端点。今天它指向主库，所有写入都由主库处理。"
+       ]
+      },
+      {
+       "on": [
+        "pri",
+        "pri>sb",
+        "sb"
+       ],
+       "say": [
+        "Before the primary answers \"saved\", the standby in the other zone must have the change too. That is synchronous copying: nothing gets lost.",
+        "主库在回答“已保存”之前，另一个可用区的备用库也必须收到这个改动。这就是同步复制：不会丢数据。"
+       ]
+      },
+      {
+       "on": [
+        "pri",
+        "pri>rr",
+        "rr"
+       ],
+       "say": [
+        "The read replica gets the change a moment later. The primary doesn't wait for it, so the replica may lag. That is asynchronous copying.",
+        "只读副本稍后才收到改动。主库不等它，所以副本可能滞后。这就是异步复制。"
+       ]
+      },
+      {
+       "on": [
+        "rep",
+        "rep>rr",
+        "rr"
+       ],
+       "say": [
+        "Heavy reports run on the replica, through its own endpoint. The primary stays fast, and slightly old data is fine for a report.",
+        "繁重的报表通过只读副本自己的端点在副本上运行。主库保持快速，而报表用稍旧的数据没有问题。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Primary fails",
+      "主库故障"
+     ],
+     "off": [
+      "pri",
+      "rep>sb"
+     ],
+     "steps": [
+      {
+       "on": [
+        "app",
+        "app>dns",
+        "dns",
+        "dns>pri",
+        "pri"
+       ],
+       "bad": true,
+       "say": [
+        "The primary's hardware breaks, and the app's queries fail.",
+        "主库的硬件坏了，应用的查询失败。"
+       ]
+      },
+      {
+       "on": [
+        "sb"
+       ],
+       "say": [
+        "RDS notices this and makes the standby the new primary. It has every confirmed change, because copying was synchronous.",
+        "RDS 发现后，把备用库提升为新的主库。因为是同步复制，它拥有所有已确认的改动。"
+       ]
+      },
+      {
+       "on": [
+        "dns",
+        "dns>sb",
+        "sb"
+       ],
+       "say": [
+        "RDS points the same DNS name to the new primary. The whole takeover takes about one to two minutes.",
+        "RDS 把同一个 DNS 名称指向新的主库。整个接管过程大约一到两分钟。"
+       ]
+      },
+      {
+       "on": [
+        "app",
+        "app>dns",
+        "dns",
+        "dns>sb",
+        "sb"
+       ],
+       "say": [
+        "The app reconnects with the same connection string. Nobody has to change its settings.",
+        "应用以同样的连接字符串重新连接，不需要有人修改配置。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Reports on standby",
+      "在备用库上跑报表"
+     ],
+     "off": [
+      "rr",
+      "dns>sb"
+     ],
+     "steps": [
+      {
+       "on": [
+        "pri",
+        "pri>sb",
+        "sb"
+       ],
+       "say": [
+        "A colleague sees a second copy of the data that seems to do nothing.",
+        "同事看到还有第二份数据，好像什么都不做。"
+       ]
+      },
+      {
+       "on": [
+        "rep",
+        "rep>sb",
+        "sb"
+       ],
+       "bad": true,
+       "say": [
+        "The reports can't connect. The standby of a Multi-AZ instance answers no queries; it only keeps up and waits.",
+        "报表程序连不上。Multi-AZ 实例的备用库不回答任何查询，它只负责保持同步并待命。"
+       ]
+      },
+      {
+       "on": [
+        "rep",
+        "pri"
+       ],
+       "bad": true,
+       "say": [
+        "So the reports go back to the primary and slow it down. The fix is a read replica, or a Multi-AZ cluster with readable standbys.",
+        "于是报表又回到主库，拖慢了它。解决办法是只读副本，或备用库可读的 Multi-AZ 集群。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "decide",
+   "title": [
+    "Which RDS feature solves it?",
+    "哪个 RDS 功能能解决？"
+   ],
+   "start": "q1",
+   "nodes": {
+    "q1": {
+     "ask": [
+      "What is the problem?",
+      "问题是什么？"
+     ],
+     "options": [
+      [
+       [
+        "The database must survive a failure",
+        "数据库必须能扛住故障"
+       ],
+       "q2"
+      ],
+      [
+       [
+        "Too many reads slow it down",
+        "读太多，拖慢了数据库"
+       ],
+       "rr"
+      ],
+      [
+       [
+        "Too many connections",
+        "连接太多"
+       ],
+       "px"
+      ],
+      [
+       [
+        "Someone changed data by mistake",
+        "有人误改了数据"
+       ],
+       "pitr"
+      ]
+     ]
+    },
+    "q2": {
+     "ask": [
+      "Does it use MySQL or PostgreSQL and need takeover in under 35 seconds, or readable standbys?",
+      "是否使用 MySQL 或 PostgreSQL，并要求 35 秒内接管，或备用库可读？"
+     ],
+     "options": [
+      [
+       [
+        "Yes",
+        "是"
+       ],
+       "cl"
+      ],
+      [
+       [
+        "No, a minute or two is fine",
+        "否，一两分钟可以接受"
+       ],
+       "inst"
+      ]
+     ]
+    },
+    "rr": {
+     "result": [
+      "Read replica",
+      "只读副本"
+     ],
+     "why": [
+      "It takes reads away from the primary. The app must use its own endpoint and accept a small lag.",
+      "它替主库分担读取。应用要使用它自己的端点，并接受少量滞后。"
+     ]
+    },
+    "px": {
+     "result": [
+      "RDS Proxy",
+      "RDS Proxy"
+     ],
+     "why": [
+      "It shares a small pool of database connections among many clients, such as Lambda functions.",
+      "它让许多客户端（例如 Lambda 函数）共用少量数据库连接。"
+     ]
+    },
+    "pitr": {
+     "result": [
+      "Point-in-time recovery",
+      "时间点恢复"
+     ],
+     "why": [
+      "It creates a new instance as the database was just before the mistake. Replicas would have copied the mistake.",
+      "它按出错之前的状态创建一个新实例。副本则会把错误也复制过去。"
+     ]
+    },
+    "cl": {
+     "result": [
+      "Multi-AZ DB cluster",
+      "Multi-AZ 数据库集群"
+     ],
+     "why": [
+      "Two standbys in other zones answer reads and take over quickly.",
+      "另外两个可用区的备用库既能回答读取，又能快速接管。"
+     ]
+    },
+    "inst": {
+     "result": [
+      "Multi-AZ DB instance",
+      "Multi-AZ 数据库实例"
+     ],
+     "why": [
+      "One synchronous standby takes over automatically, behind the same endpoint, for every engine.",
+      "一个同步备用库自动接管，端点不变，所有引擎都支持。"
+     ]
+    }
+   }
+  }
+ ],
+ "db-2": [
+  {
+   "type": "flow",
+   "title": [
+    "Six copies in three zones",
+    "三个可用区中的六份副本"
+   ],
+   "nodes": [
+    {
+     "id": "app",
+     "at": [
+      1,
+      0
+     ],
+     "name": [
+      "Shop app",
+      "商店应用"
+     ]
+    },
+    {
+     "id": "w",
+     "at": [
+      0,
+      1
+     ],
+     "name": [
+      "AZ a: writer",
+      "AZ a：写入器"
+     ]
+    },
+    {
+     "id": "r1",
+     "at": [
+      1,
+      1
+     ],
+     "name": [
+      "AZ b: replica",
+      "AZ b：副本实例"
+     ]
+    },
+    {
+     "id": "r2",
+     "at": [
+      2,
+      1
+     ],
+     "name": [
+      "AZ c: replica",
+      "AZ c：副本实例"
+     ]
+    },
+    {
+     "id": "a",
+     "at": [
+      0,
+      2
+     ],
+     "name": [
+      "AZ a: two copies",
+      "AZ a：2 份数据"
+     ]
+    },
+    {
+     "id": "b",
+     "at": [
+      1,
+      2
+     ],
+     "name": [
+      "AZ b: two copies",
+      "AZ b：2 份数据"
+     ]
+    },
+    {
+     "id": "c",
+     "at": [
+      2,
+      2
+     ],
+     "name": [
+      "AZ c: two copies",
+      "AZ c：2 份数据"
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "name": [
+      "Storage",
+      "存储"
+     ],
+     "from": [
+      0,
+      2
+     ],
+     "to": [
+      2,
+      2
+     ]
+    }
+   ],
+   "links": [
+    [
+     "app",
+     "w"
+    ],
+    [
+     "app",
+     "r1"
+    ],
+    [
+     "app",
+     "r2"
+    ],
+    [
+     "w",
+     "a"
+    ],
+    [
+     "w",
+     "b"
+    ],
+    [
+     "w",
+     "c"
+    ],
+    [
+     "r1",
+     "b"
+    ],
+    [
+     "r2",
+     "c"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "Write, then read",
+      "先写后读"
+     ],
+     "steps": [
+      {
+       "on": [
+        "app",
+        "app>w",
+        "w"
+       ],
+       "say": [
+        "The app sends a new order to the cluster endpoint, which always leads to the writer.",
+        "应用把新订单发到集群端点，它总是指向写入器。"
+       ]
+      },
+      {
+       "on": [
+        "w",
+        "w>a",
+        "a",
+        "w>b",
+        "b",
+        "w>c",
+        "c"
+       ],
+       "say": [
+        "The writer has no disk of its own for the data. It sends the change to the shared volume, which keeps six copies, two in each zone.",
+        "写入器没有自己的数据磁盘。它把改动发给共享卷，共享卷保存六份副本，每个可用区两份。"
+       ]
+      },
+      {
+       "on": [
+        "app",
+        "app>r1",
+        "r1"
+       ],
+       "say": [
+        "Someone opens the order. The reader endpoint sends this connection to one of the replicas.",
+        "有人打开这个订单。读取器端点把连接分给其中一个副本实例。"
+       ]
+      },
+      {
+       "on": [
+        "r1",
+        "r1>b",
+        "b"
+       ],
+       "say": [
+        "The replica reads the same volume, so no order had to be copied to it. It is usually less than 100 ms behind.",
+        "副本实例读的是同一个卷，订单不需要再复制给它。它通常只落后不到 100 毫秒。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "AZ a is lost",
+      "AZ a 故障"
+     ],
+     "off": [
+      "w",
+      "a"
+     ],
+     "steps": [
+      {
+       "on": [
+        "w",
+        "w>a",
+        "a"
+       ],
+       "bad": true,
+       "say": [
+        "A whole zone goes down. The writer and two of the six copies are gone.",
+        "整个可用区停止工作，写入器和六份副本中的两份都没了。"
+       ]
+      },
+      {
+       "on": [
+        "b",
+        "c"
+       ],
+       "say": [
+        "Four copies remain, which is enough to keep reading and writing. No data has to be restored.",
+        "还剩四份副本，足以继续读写，不需要恢复任何数据。"
+       ]
+      },
+      {
+       "on": [
+        "r1",
+        "r1>b",
+        "b"
+       ],
+       "say": [
+        "Aurora makes a replica the new writer, typically within 30 seconds. It is quick because the replica already sees all the data.",
+        "Aurora 把一个副本实例提升为新的写入器，通常在 30 秒内完成。这么快是因为它本来就能看到全部数据。"
+       ]
+      },
+      {
+       "on": [
+        "app",
+        "app>r1",
+        "r1"
+       ],
+       "say": [
+        "The cluster endpoint now leads to the new writer, so the app keeps the same address.",
+        "集群端点现在指向新的写入器，应用使用的地址不变。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "No replica",
+      "没有副本实例"
+     ],
+     "off": [
+      "r1",
+      "r2"
+     ],
+     "steps": [
+      {
+       "on": [
+        "app",
+        "app>w",
+        "w",
+        "w>a",
+        "a",
+        "w>b",
+        "b",
+        "w>c",
+        "c"
+       ],
+       "say": [
+        "To save money there is only one instance. The storage still has six copies in three zones, so the data is well protected.",
+        "为了省钱，只有一个实例。存储仍在三个可用区保存六份副本，数据得到很好的保护。"
+       ]
+      },
+      {
+       "on": [
+        "app",
+        "app>w",
+        "w"
+       ],
+       "bad": true,
+       "say": [
+        "The writer's hardware fails. The data is safe, but no computer is left to answer queries.",
+        "写入器的硬件坏了。数据是安全的，但没有计算机来回答查询。"
+       ]
+      },
+      {
+       "on": [
+        "w"
+       ],
+       "bad": true,
+       "say": [
+        "Aurora has to build a new instance, which typically takes up to 10 minutes instead of about 30 seconds.",
+        "Aurora 必须新建一个实例，通常在 10 分钟以内，但比约 30 秒慢得多。"
+       ]
+      },
+      {
+       "on": [
+        "w",
+        "w>a",
+        "a",
+        "w>b",
+        "b",
+        "w>c",
+        "c"
+       ],
+       "say": [
+        "The new writer connects to the same volume and finds every order. Storage protects the data; a replica protects your uptime.",
+        "新的写入器连接同一个卷，所有订单都在。存储保护数据，副本实例保护可用性。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "match",
+   "title": [
+    "Match the situation and the Aurora feature",
+    "把场景与 Aurora 功能配对"
+   ],
+   "pairs": [
+    [
+     [
+      "Testers need yesterday's 8 TB production data within minutes, without paying for 8 TB more",
+      "测试人员几分钟内就要 8 TB 生产数据，又不想多付 8 TB 的费用"
+     ],
+     [
+      "Aurora cloning",
+      "Aurora 克隆"
+     ]
+    ],
+    [
+     [
+      "A training site is busy twice a month and idle in between",
+      "一个培训网站每月忙两次，其余时间闲置"
+     ],
+     [
+      "Aurora Serverless v2",
+      "Aurora Serverless v2"
+     ]
+    ],
+    [
+     [
+      "Head office in Frankfurt writes; shops in Sydney need fast local reads",
+      "法兰克福总部写入，悉尼的商店需要快速的本地读取"
+     ],
+     [
+      "Aurora Global Database",
+      "Aurora Global Database"
+     ]
+    ],
+    [
+     [
+      "On Aurora MySQL, an update without WHERE ran five minutes ago",
+      "在 Aurora MySQL 上，五分钟前执行了一条漏写 WHERE 的更新"
+     ],
+     [
+      "Backtrack",
+      "Backtrack（回溯）"
+     ]
+    ],
+    [
+     [
+      "Analysts should use only the two largest replicas",
+      "分析师只应使用两个最大的副本实例"
+     ],
+     [
+      "Custom endpoint",
+      "自定义端点"
+     ]
+    ],
+    [
+     [
+      "Each evening the reads triple, so the cluster should add replicas and later remove them",
+      "每天晚上读取量增至三倍，集群应自动增加副本实例，之后再移除"
+     ],
+     [
+      "Aurora Auto Scaling",
+      "Aurora Auto Scaling"
+     ]
+    ]
+   ]
+  }
+ ],
+ "db-3": [
+  {
+   "type": "flow",
+   "title": [
+    "How the partition key spreads the load",
+    "分区键如何分散负载"
+   ],
+   "nodes": [
+    {
+     "id": "app",
+     "at": [
+      1,
+      0
+     ],
+     "name": [
+      "Game app",
+      "游戏应用"
+     ]
+    },
+    {
+     "id": "h",
+     "at": [
+      0,
+      1
+     ],
+     "name": [
+      "Router: hashes the key",
+      "路由：键哈希"
+     ]
+    },
+    {
+     "id": "gsi",
+     "at": [
+      2,
+      1
+     ],
+     "name": [
+      "GSI: key is name",
+      "GSI：键为 name"
+     ]
+    },
+    {
+     "id": "p1",
+     "at": [
+      0,
+      2
+     ],
+     "name": [
+      "Partition 1",
+      "分区 1"
+     ]
+    },
+    {
+     "id": "p2",
+     "at": [
+      1,
+      2
+     ],
+     "name": [
+      "Partition 2",
+      "分区 2"
+     ]
+    },
+    {
+     "id": "p3",
+     "at": [
+      2,
+      2
+     ],
+     "name": [
+      "Partition 3",
+      "分区 3"
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "name": [
+      "Table",
+      "表"
+     ],
+     "from": [
+      0,
+      2
+     ],
+     "to": [
+      2,
+      2
+     ]
+    }
+   ],
+   "links": [
+    [
+     "app",
+     "h"
+    ],
+    [
+     "h",
+     "p1"
+    ],
+    [
+     "h",
+     "p2"
+    ],
+    [
+     "h",
+     "p3"
+    ],
+    [
+     "app",
+     "gsi"
+    ],
+    [
+     "p1",
+     "gsi"
+    ],
+    [
+     "p2",
+     "gsi"
+    ],
+    [
+     "p3",
+     "gsi"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "Key: player ID",
+      "键：玩家 ID"
+     ],
+     "off": [
+      "gsi"
+     ],
+     "steps": [
+      {
+       "on": [
+        "app",
+        "app>h",
+        "h"
+       ],
+       "say": [
+        "The app saves a score for player 1042. DynamoDB turns the partition key into a number with a hash function.",
+        "应用保存玩家 1042 的分数。DynamoDB 用哈希函数把分区键变成一个数字。"
+       ]
+      },
+      {
+       "on": [
+        "h",
+        "h>p2",
+        "p2"
+       ],
+       "say": [
+        "That number decides the partition, meaning the piece of the table on certain servers. Player 1042 always lands in partition 2.",
+        "这个数字决定分区，也就是表放在某些服务器上的一块。玩家 1042 总是落在分区 2。"
+       ]
+      },
+      {
+       "on": [
+        "h",
+        "h>p1",
+        "p1",
+        "h>p2",
+        "p2",
+        "h>p3",
+        "p3"
+       ],
+       "say": [
+        "Millions of player IDs give very different numbers, so scores spread evenly. More players simply means more partitions.",
+        "几百万个玩家 ID 得到各不相同的数字，分数就均匀分散。玩家更多，只需增加分区。"
+       ]
+      },
+      {
+       "on": [
+        "app",
+        "app>h",
+        "h",
+        "h>p2",
+        "p2"
+       ],
+       "say": [
+        "To read player 1042, DynamoDB repeats the hash and goes straight to one partition. That is why it stays fast at any size.",
+        "读取玩家 1042 时，DynamoDB 再算一次哈希，直接到那一个分区。所以无论表多大都很快。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Key: country",
+      "键：国家"
+     ],
+     "off": [
+      "gsi"
+     ],
+     "steps": [
+      {
+       "on": [
+        "app",
+        "app>h",
+        "h"
+       ],
+       "say": [
+        "Now the partition key is the country, and 70% of the players live in the same one.",
+        "现在分区键是国家，而 70% 的玩家在同一个国家。"
+       ]
+      },
+      {
+       "on": [
+        "h",
+        "h>p1",
+        "p1"
+       ],
+       "bad": true,
+       "say": [
+        "The same word always gives the same number, so all those scores pile up in partition 1.",
+        "同一个词总是得到同一个数字，所以这些分数都堆在分区 1。"
+       ]
+      },
+      {
+       "on": [
+        "p1"
+       ],
+       "bad": true,
+       "say": [
+        "Partition 1 has its own speed limit and rejects requests, while the others idle. Buying more capacity for the table doesn't help one key.",
+        "分区 1 有自己的速度上限，开始拒绝请求，而其他分区闲着。给整张表买更多容量也帮不了这一个键。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Search by name",
+      "按姓名查找"
+     ],
+     "steps": [
+      {
+       "on": [
+        "app",
+        "app>h",
+        "h"
+       ],
+       "say": [
+        "Players are stored by ID, but support staff ask for everyone called Kim. A name gives the hash nothing to work with.",
+        "玩家按 ID 存储，但客服要找所有叫 Kim 的人。用姓名无法对玩家 ID 做哈希。"
+       ]
+      },
+      {
+       "on": [
+        "h",
+        "h>p1",
+        "p1",
+        "h>p2",
+        "p2",
+        "h>p3",
+        "p3"
+       ],
+       "bad": true,
+       "say": [
+        "Kim could be anywhere, so a Scan reads every partition from start to end. It is slow, and you pay for all items read.",
+        "Kim 可能在任何地方，所以 Scan 要从头到尾读完每个分区。这很慢，而且读过的每个项目都要付费。"
+       ]
+      },
+      {
+       "on": [
+        "p1",
+        "p1>gsi",
+        "p2",
+        "p2>gsi",
+        "p3",
+        "p3>gsi",
+        "gsi"
+       ],
+       "say": [
+        "You add a global secondary index (GSI) with name as its partition key. DynamoDB keeps this second, re-sorted copy up to date by itself.",
+        "你添加一个以 name 为分区键的全局二级索引（GSI）。DynamoDB 会自动更新这份重新排列的副本。"
+       ]
+      },
+      {
+       "on": [
+        "app",
+        "app>gsi",
+        "gsi"
+       ],
+       "say": [
+        "A Query on the index goes straight to Kim. The copy follows a moment later, so its reads are eventually consistent.",
+        "对索引执行 Query 就能直接找到 Kim。这份副本稍后才更新，所以它的读取是最终一致的。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "decide",
+   "title": [
+    "What does this DynamoDB table need?",
+    "这张 DynamoDB 表需要什么？"
+   ],
+   "start": "q1",
+   "nodes": {
+    "q1": {
+     "ask": [
+      "What is wrong?",
+      "出了什么问题？"
+     ],
+     "options": [
+      [
+       [
+        "Requests are rejected (throttled)",
+        "请求被拒绝（限流）"
+       ],
+       "q2"
+      ],
+      [
+       [
+        "Repeated reads must take microseconds",
+        "重复读取必须在微秒级完成"
+       ],
+       "dax"
+      ],
+      [
+       [
+        "You must search by something else than the key",
+        "要按键以外的字段查找"
+       ],
+       "q3"
+      ]
+     ]
+    },
+    "q2": {
+     "ask": [
+      "Where does the traffic go?",
+      "流量去了哪里？"
+     ],
+     "options": [
+      [
+       [
+        "Mostly to one key",
+        "大多集中在一个键"
+       ],
+       "key"
+      ],
+      [
+       [
+        "To all keys, in sudden peaks",
+        "所有键，突然出现高峰"
+       ],
+       "od"
+      ],
+      [
+       [
+        "To all keys, steady and predictable",
+        "所有键，平稳可预测"
+       ],
+       "pr"
+      ]
+     ]
+    },
+    "q3": {
+     "ask": [
+      "Is the table still to be created, and do you need strong consistency with the same partition key?",
+      "表是否还没创建，并且需要在相同分区键下的强一致读取？"
+     ],
+     "options": [
+      [
+       [
+        "Yes, both",
+        "是，两者都符合"
+       ],
+       "lsi"
+      ],
+      [
+       [
+        "No",
+        "否"
+       ],
+       "gsi"
+      ]
+     ]
+    },
+    "dax": {
+     "result": [
+      "DAX",
+      "DAX"
+     ],
+     "why": [
+      "It is a memory cache in front of the table, and the app's code hardly changes.",
+      "它是表前面的内存缓存，应用代码几乎不用改。"
+     ]
+    },
+    "key": {
+     "result": [
+      "A better partition key",
+      "更好的分区键"
+     ],
+     "why": [
+      "One partition has its own limit, so spread the load over many values, or cache the hot item.",
+      "单个分区有自己的上限，所以要把负载分散到许多值上，或缓存热点项目。"
+     ]
+    },
+    "od": {
+     "result": [
+      "On-demand capacity mode",
+      "按需容量模式"
+     ],
+     "why": [
+      "You pay per request and don't have to guess the peak.",
+      "按请求付费，不必猜测峰值。"
+     ]
+    },
+    "pr": {
+     "result": [
+      "More provisioned capacity, with auto scaling",
+      "更多预置容量，并启用自动扩展"
+     ],
+     "why": [
+      "For steady traffic, paying for reads and writes per second is the cheaper way.",
+      "流量平稳时，按每秒读写量付费更便宜。"
+     ]
+    },
+    "lsi": {
+     "result": [
+      "Local secondary index (LSI)",
+      "本地二级索引（LSI）"
+     ],
+     "why": [
+      "It re-sorts items that share a partition key and allows strong reads, but only if created with the table.",
+      "它对同一分区键的项目重新排序，并支持强一致读取，但只能随表一起创建。"
+     ]
+    },
+    "gsi": {
+     "result": [
+      "Global secondary index (GSI)",
+      "全局二级索引（GSI）"
+     ],
+     "why": [
+      "It takes any attribute as key and can be added at any time. Its reads are eventually consistent.",
+      "它可以用任何属性作键，随时可以添加。它的读取是最终一致的。"
+     ]
+    }
+   }
+  }
+ ],
+ "db-4": [
+  {
+   "type": "flow",
+   "title": [
+    "Cache miss, cache hit",
+    "缓存未命中与命中"
+   ],
+   "nodes": [
+    {
+     "id": "u",
+     "at": [
+      1,
+      0
+     ],
+     "name": [
+      "Shoppers",
+      "顾客"
+     ]
+    },
+    {
+     "id": "a",
+     "at": [
+      0,
+      1
+     ],
+     "name": [
+      "Web server 1",
+      "网站服务器 1"
+     ]
+    },
+    {
+     "id": "b",
+     "at": [
+      2,
+      1
+     ],
+     "name": [
+      "Web server 2",
+      "网站服务器 2"
+     ]
+    },
+    {
+     "id": "c",
+     "at": [
+      1,
+      2
+     ],
+     "name": [
+      "ElastiCache (memory)",
+      "ElastiCache"
+     ]
+    },
+    {
+     "id": "d",
+     "at": [
+      0,
+      3
+     ],
+     "name": [
+      "RDS database (disk)",
+      "RDS 数据库"
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "name": [
+      "VPC",
+      "VPC"
+     ],
+     "from": [
+      0,
+      1
+     ],
+     "to": [
+      2,
+      3
+     ]
+    }
+   ],
+   "links": [
+    [
+     "u",
+     "a"
+    ],
+    [
+     "u",
+     "b"
+    ],
+    [
+     "a",
+     "c"
+    ],
+    [
+     "b",
+     "c"
+    ],
+    [
+     "a",
+     "d"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "First miss, then hit",
+      "先未命中，后命中"
+     ],
+     "steps": [
+      {
+       "on": [
+        "u",
+        "u>a",
+        "a",
+        "a>c",
+        "c"
+       ],
+       "say": [
+        "The first shopper opens a product. Server 1 asks the cache, but nobody has asked before, so it isn't there. That is a cache miss.",
+        "第一位顾客打开商品页。服务器 1 先问缓存，但之前没人问过，所以没有。这就是缓存未命中。"
+       ]
+      },
+      {
+       "on": [
+        "a",
+        "a>d",
+        "d"
+       ],
+       "say": [
+        "So the server runs the slow query on the database. The first shopper waits a little longer.",
+        "于是服务器在数据库上执行这条慢查询，第一位顾客要多等一会儿。"
+       ]
+      },
+      {
+       "on": [
+        "a",
+        "a>c",
+        "c"
+       ],
+       "say": [
+        "It stores the answer in the cache with a lifetime (TTL), here 10 minutes. The application's own code does this, not ElastiCache.",
+        "服务器把答案存进缓存，并设置存活时间（TTL），这里是 10 分钟。这一步由应用自己的代码完成，而不是 ElastiCache。"
+       ]
+      },
+      {
+       "on": [
+        "u",
+        "u>b",
+        "b",
+        "b>c",
+        "c"
+       ],
+       "say": [
+        "The next thousands of shoppers get the answer from memory, even through another server. That is a cache hit, and the database does nothing.",
+        "接下来的几千位顾客都从内存得到答案，即使经过另一台服务器。这就是缓存命中，数据库什么都不用做。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "The price changes",
+      "价格变了"
+     ],
+     "steps": [
+      {
+       "on": [
+        "a",
+        "a>d",
+        "d"
+       ],
+       "say": [
+        "The shop lowers a price. Server 1 writes it to the database only.",
+        "商店降价了。服务器 1 只把新价格写入数据库。"
+       ]
+      },
+      {
+       "on": [
+        "u",
+        "u>b",
+        "b",
+        "b>c",
+        "c"
+       ],
+       "bad": true,
+       "say": [
+        "The cache still holds the old answer, so shoppers see the wrong price until the TTL runs out.",
+        "缓存里仍是旧答案，所以在 TTL 到期之前，顾客看到的是错误的价格。"
+       ]
+      },
+      {
+       "on": [
+        "a",
+        "a>d",
+        "d",
+        "a>c",
+        "c"
+       ],
+       "say": [
+        "With write-through, the server updates the cache together with every database write. Shoppers see the new price at once.",
+        "使用直写（write-through）时，服务器每次写数据库都同时更新缓存，顾客马上看到新价格。"
+       ]
+      },
+      {
+       "on": [
+        "c"
+       ],
+       "say": [
+        "The cost is more work per write, and memory for products nobody opens. A TTL still helps to clear those out.",
+        "代价是每次写入的工作更多，没人看的商品也占内存。TTL 仍然有助于清理它们。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Server 1 is removed",
+      "服务器 1 被移除"
+     ],
+     "off": [
+      "a"
+     ],
+     "steps": [
+      {
+       "on": [
+        "c"
+       ],
+       "say": [
+        "A shopper logged in through server 1, which saved the login session in ElastiCache and not in its own memory.",
+        "一位顾客通过服务器 1 登录，服务器 1 把登录会话存进 ElastiCache，而不是自己的内存。"
+       ]
+      },
+      {
+       "on": [
+        "u",
+        "u>a",
+        "a"
+       ],
+       "bad": true,
+       "say": [
+        "At night Auto Scaling removes server 1. Anything kept only in its memory is lost.",
+        "夜里 Auto Scaling 移除了服务器 1，只存在它内存里的内容全部丢失。"
+       ]
+      },
+      {
+       "on": [
+        "u",
+        "u>b",
+        "b",
+        "b>c",
+        "c"
+       ],
+       "say": [
+        "The next click goes to server 2, which finds the session in the shared cache. The shopper is still logged in.",
+        "下一次点击到了服务器 2，它在共享缓存中找到会话。顾客仍然是登录状态。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "match",
+   "title": [
+    "Match the situation and the caching choice",
+    "把场景与缓存方案配对"
+   ],
+   "pairs": [
+    [
+     [
+      "Of a million articles only a few hundred are read, so only those should fill memory",
+      "一百万篇文章只有几百篇有人读，只有这些该占用内存"
+     ],
+     [
+      "Lazy loading",
+      "延迟加载（lazy loading）"
+     ]
+    ],
+    [
+     [
+      "The cached stock level must always match the database",
+      "缓存中的库存必须始终与数据库一致"
+     ],
+     [
+      "Write-through",
+      "直写（write-through）"
+     ]
+    ],
+    [
+     [
+      "A weather page may be wrong for five minutes, but not longer",
+      "天气页面可以过时五分钟，但不能更久"
+     ],
+     [
+      "A TTL on each entry",
+      "为每个条目设置 TTL"
+     ]
+    ],
+    [
+     [
+      "A live player ranking, copied from the main database, needs sorted sets and a replica in a second zone",
+      "玩家实时排行榜的数据来自主数据库，需要有序集合，并在第二个可用区有副本"
+     ],
+     [
+      "ElastiCache for Valkey",
+      "ElastiCache for Valkey"
+     ]
+    ],
+    [
+     [
+      "A DynamoDB app needs faster reads, and nobody has time to rewrite it",
+      "使用 DynamoDB 的应用需要更快的读取，但没人有时间改写"
+     ],
+     [
+      "DAX",
+      "DAX"
+     ]
+    ],
+    [
+     [
+      "Bookings live only in memory and must never be lost",
+      "预订数据只存在内存数据库里，绝不能丢失"
+     ],
+     [
+      "Amazon MemoryDB",
+      "Amazon MemoryDB"
+     ]
+    ]
+   ]
+  }
+ ],
+ "db-5": [
+  {
+   "type": "flow",
+   "title": [
+    "How Athena avoids reading everything",
+    "Athena 如何避免读取全部数据"
+   ],
+   "nodes": [
+    {
+     "id": "an",
+     "at": [
+      0,
+      0
+     ],
+     "name": [
+      "Analyst",
+      "分析师"
+     ]
+    },
+    {
+     "id": "shop",
+     "at": [
+      2,
+      0
+     ],
+     "name": [
+      "Shop database (RDS)",
+      "RDS 商店数据库"
+     ]
+    },
+    {
+     "id": "ath",
+     "at": [
+      0,
+      1
+     ],
+     "name": [
+      "Athena",
+      "Athena"
+     ]
+    },
+    {
+     "id": "cat",
+     "at": [
+      2,
+      1
+     ],
+     "name": [
+      "Glue Data Catalog",
+      "Glue Data Catalog"
+     ]
+    },
+    {
+     "id": "d1",
+     "at": [
+      0,
+      2
+     ],
+     "name": [
+      "Files of 1 May",
+      "5 月 1 日的文件"
+     ]
+    },
+    {
+     "id": "d2",
+     "at": [
+      1,
+      2
+     ],
+     "name": [
+      "Files of 2 May",
+      "5 月 2 日的文件"
+     ]
+    },
+    {
+     "id": "d3",
+     "at": [
+      2,
+      2
+     ],
+     "name": [
+      "Files of 3 May",
+      "5 月 3 日的文件"
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "name": [
+      "S3",
+      "S3"
+     ],
+     "from": [
+      0,
+      2
+     ],
+     "to": [
+      2,
+      2
+     ]
+    }
+   ],
+   "links": [
+    [
+     "an",
+     "ath",
+     [
+      "SQL",
+      "SQL"
+     ]
+    ],
+    [
+     "an",
+     "shop"
+    ],
+    [
+     "ath",
+     "cat"
+    ],
+    [
+     "ath",
+     "d1"
+    ],
+    [
+     "ath",
+     "d2"
+    ],
+    [
+     "ath",
+     "d3"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "Parquet by day",
+      "按天分区的 Parquet"
+     ],
+     "steps": [
+      {
+       "on": [
+        "an",
+        "an>ath",
+        "ath"
+       ],
+       "say": [
+        "The analyst asks for the total sales of 2 May. Athena has no data of its own; it only runs the SQL.",
+        "分析师查询 5 月 2 日的销售总额。Athena 自己不存数据，只负责执行 SQL。"
+       ]
+      },
+      {
+       "on": [
+        "ath",
+        "ath>cat",
+        "cat"
+       ],
+       "say": [
+        "Athena asks the catalog what the files look like: which columns exist, and which folder holds which day.",
+        "Athena 向目录查询文件的样子：有哪些列，哪个文件夹对应哪一天。"
+       ]
+      },
+      {
+       "on": [
+        "ath",
+        "ath>d2",
+        "d2"
+       ],
+       "say": [
+        "The files are partitioned by day, so Athena opens only 2 May. The other days are never touched.",
+        "文件按天分区，所以 Athena 只打开 5 月 2 日的文件，其他日期完全不碰。"
+       ]
+      },
+      {
+       "on": [
+        "d2",
+        "d2>ath",
+        "ath"
+       ],
+       "say": [
+        "Parquet stores each column separately. Athena reads the 3 columns it needs and skips the other 27.",
+        "Parquet 把每一列分开存放。Athena 只读需要的 3 列，跳过其余 27 列。"
+       ]
+      },
+      {
+       "on": [
+        "ath",
+        "ath>an",
+        "an"
+       ],
+       "say": [
+        "The answer comes fast and costs little, because Athena charges for the data it reads.",
+        "答案来得快，费用也低，因为 Athena 按读取的数据量收费。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Plain CSV files",
+      "普通 CSV 文件"
+     ],
+     "steps": [
+      {
+       "on": [
+        "an",
+        "an>ath",
+        "ath"
+       ],
+       "say": [
+        "The same question, but the files are plain CSV and no partitions are defined.",
+        "同样的问题，但文件是普通 CSV，也没有定义分区。"
+       ]
+      },
+      {
+       "on": [
+        "ath",
+        "ath>d1",
+        "d1",
+        "ath>d2",
+        "d2",
+        "ath>d3",
+        "d3"
+       ],
+       "bad": true,
+       "say": [
+        "Athena can't know which files matter, so it opens them all, for every day of the year.",
+        "Athena 不知道哪些文件有用，只好把一年中每一天的文件全部打开。"
+       ]
+      },
+      {
+       "on": [
+        "d1",
+        "d2",
+        "d3"
+       ],
+       "bad": true,
+       "say": [
+        "In a CSV row all 30 columns stand side by side, so it must read all of them to find 3. You pay for every byte.",
+        "CSV 的一行里 30 列并排存放，为了找 3 列必须全部读完。每个字节都要付费。"
+       ]
+      },
+      {
+       "on": [
+        "cat"
+       ],
+       "say": [
+        "The fix: a Glue job converts the files once to compressed Parquet, stored by day, and the catalog records it.",
+        "解决办法：用 Glue 作业把文件一次性转成压缩的 Parquet，按天存放，并记录在目录中。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Ask the shop database",
+      "直接查商店数据库"
+     ],
+     "off": [
+      "ath"
+     ],
+     "steps": [
+      {
+       "on": [
+        "shop"
+       ],
+       "say": [
+        "The shop database is built to find and change a few rows very quickly, thousands of times a minute.",
+        "商店数据库的设计目标是非常快地查找和修改少量行，每分钟几千次。"
+       ]
+      },
+      {
+       "on": [
+        "an",
+        "an>shop",
+        "shop"
+       ],
+       "bad": true,
+       "say": [
+        "The analyst sums up five years of sales there. The database must read millions of complete rows from disk.",
+        "分析师在那里汇总五年的销售额。数据库必须从磁盘读取几百万个完整的行。"
+       ]
+      },
+      {
+       "on": [
+        "shop"
+       ],
+       "bad": true,
+       "say": [
+        "Customers' orders now wait for the same CPU and disk. Copy the data to S3 or Redshift and run analysis there.",
+        "顾客的订单现在要等同一个 CPU 和磁盘。应把数据复制到 S3 或 Redshift，在那里做分析。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "match",
+   "title": [
+    "Match the job and the analytics service",
+    "把工作与分析服务配对"
+   ],
+   "pairs": [
+    [
+     [
+      "Once a month, someone checks access logs in S3 with a single SQL query",
+      "每月一次，有人用一条 SQL 查询 S3 中的访问日志"
+     ],
+     [
+      "Amazon Athena",
+      "Amazon Athena"
+     ]
+    ],
+    [
+     [
+      "All day, 200 analysts join sales, stock and customer tables of 40 TB",
+      "200 名分析师整天对 40 TB 的销售、库存和客户表做连接查询"
+     ],
+     [
+      "Amazon Redshift",
+      "Amazon Redshift"
+     ]
+    ],
+    [
+     [
+      "Every night, turn new JSON files into Parquet without managing servers",
+      "每晚把新的 JSON 文件转成 Parquet，不管理服务器"
+     ],
+     [
+      "AWS Glue",
+      "AWS Glue"
+     ]
+    ],
+    [
+     [
+      "A team brings its own Spark code and wants to tune the cluster",
+      "团队带来自己的 Spark 代码，并想自行调优集群"
+     ],
+     [
+      "Amazon EMR",
+      "Amazon EMR"
+     ]
+    ],
+    [
+     [
+      "Partners may query the lake but must not see the salary column",
+      "合作伙伴可以查询数据湖，但不能看到工资列"
+     ],
+     [
+      "AWS Lake Formation",
+      "AWS Lake Formation"
+     ]
+    ],
+    [
+     [
+      "Managers want charts in the browser that refresh each morning",
+      "经理们想在浏览器中看每天早晨刷新的图表"
+     ],
+     [
+      "Amazon QuickSight",
+      "Amazon QuickSight"
+     ]
+    ]
+   ]
+  }
+ ],
+ "db-6": [
+  {
+   "type": "flow",
+   "title": [
+    "One shop, a fitting database for each job",
+    "一家商店，每项工作用合适的数据库"
+   ],
+   "nodes": [
+    {
+     "id": "u",
+     "at": [
+      1,
+      1
+     ],
+     "name": [
+      "Shop app",
+      "商店应用"
+     ]
+    },
+    {
+     "id": "os",
+     "at": [
+      0,
+      0
+     ],
+     "name": [
+      "OpenSearch: search box",
+      "OpenSearch：搜索框"
+     ]
+    },
+    {
+     "id": "ec",
+     "at": [
+      2,
+      0
+     ],
+     "name": [
+      "ElastiCache: hot items",
+      "ElastiCache：热门商品"
+     ]
+    },
+    {
+     "id": "ddb",
+     "at": [
+      0,
+      2
+     ],
+     "name": [
+      "DynamoDB: carts",
+      "DynamoDB 里的购物车"
+     ]
+    },
+    {
+     "id": "au",
+     "at": [
+      2,
+      2
+     ],
+     "name": [
+      "Aurora: orders",
+      "Aurora：订单"
+     ]
+    },
+    {
+     "id": "np",
+     "at": [
+      1,
+      2
+     ],
+     "name": [
+      "Neptune: links",
+      "Neptune 关系图"
+     ]
+    },
+    {
+     "id": "rs",
+     "at": [
+      2,
+      3
+     ],
+     "name": [
+      "Redshift: reports",
+      "Redshift：报表"
+     ]
+    }
+   ],
+   "links": [
+    [
+     "u",
+     "os"
+    ],
+    [
+     "u",
+     "ec"
+    ],
+    [
+     "u",
+     "ddb"
+    ],
+    [
+     "u",
+     "au"
+    ],
+    [
+     "u",
+     "np"
+    ],
+    [
+     "au",
+     "rs",
+     [
+      "copy",
+      "复制"
+     ]
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "The right tool each time",
+      "每次都用对工具"
+     ],
+     "steps": [
+      {
+       "on": [
+        "u",
+        "u>os",
+        "os"
+       ],
+       "say": [
+        "A shopper types \"runing shoes\". OpenSearch Service has an index of words and finds the product despite the typing mistake.",
+        "顾客输入了拼错的“runing shoes”。OpenSearch Service 有词语索引，拼错了也能找到商品。"
+       ]
+      },
+      {
+       "on": [
+        "u",
+        "u>ec",
+        "ec"
+       ],
+       "say": [
+        "Thousands open the same popular product. The page comes from memory, so no database repeats the same query.",
+        "几千人打开同一个热门商品。页面数据来自内存，没有数据库在重复执行同一条查询。"
+       ]
+      },
+      {
+       "on": [
+        "u",
+        "u>ddb",
+        "ddb"
+       ],
+       "say": [
+        "The cart is fetched by one known key, the customer ID. DynamoDB answers such lookups in milliseconds at any size.",
+        "购物车用一个已知的键（客户 ID）读取。这种查找，DynamoDB 在任何规模下都能毫秒级响应。"
+       ]
+      },
+      {
+       "on": [
+        "u",
+        "u>au",
+        "au"
+       ],
+       "say": [
+        "Paying changes stock, order and invoice together: all succeed or none do. A relational database is made for this.",
+        "付款会同时改变库存、订单和发票：要么全部成功，要么全部不做。关系数据库正是为此而生。"
+       ]
+      },
+      {
+       "on": [
+        "au",
+        "au>rs",
+        "rs"
+       ],
+       "say": [
+        "Orders are copied to Redshift. Finance can sum up five years there without slowing down customers.",
+        "订单会复制到 Redshift。财务可以在那里汇总五年的数据，不会拖慢顾客。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Aurora does it all",
+      "全部交给 Aurora"
+     ],
+     "off": [
+      "os",
+      "ec",
+      "ddb",
+      "np",
+      "rs"
+     ],
+     "steps": [
+      {
+       "on": [
+        "u",
+        "u>au",
+        "au"
+       ],
+       "say": [
+        "One database for everything is simple at first, and for a small shop it can be the right choice.",
+        "所有事情用一个数据库，起初很简单；对小商店来说，这可能就是正确的选择。"
+       ]
+      },
+      {
+       "on": [
+        "u",
+        "u>au",
+        "au"
+       ],
+       "bad": true,
+       "say": [
+        "As the shop grows, misspelt searches find nothing, and the same product query runs thousands of times a minute.",
+        "商店变大后，拼错的搜索什么都找不到，同一条商品查询每分钟要执行几千次。"
+       ]
+      },
+      {
+       "on": [
+        "au"
+       ],
+       "bad": true,
+       "say": [
+        "Then a five-year report starts. It competes with payments for the same CPU, so customers wait at checkout.",
+        "这时又跑起一份五年报表，与付款争用同一个 CPU，顾客只能在结账时等待。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "A fraud question",
+      "一个欺诈问题"
+     ],
+     "steps": [
+      {
+       "on": [
+        "u",
+        "u>au",
+        "au"
+       ],
+       "bad": true,
+       "say": [
+        "\"Who is linked to this customer through shared cards, phones or addresses in four steps?\" In SQL, every step joins whole tables again.",
+        "“四步之内，谁通过共用的银行卡、电话或地址与这位客户相连？”在 SQL 中，每一步都要再连接一次整张表。"
+       ]
+      },
+      {
+       "on": [
+        "u",
+        "u>np",
+        "np"
+       ],
+       "say": [
+        "Neptune stores the links themselves: customer to card, card to customer. A query starts at one point and walks along them.",
+        "Neptune 存储的就是关系本身：客户到银行卡，银行卡到客户。查询从一个点出发，沿着关系走。"
+       ]
+      },
+      {
+       "on": [
+        "np"
+       ],
+       "say": [
+        "It only touches the neighbours it meets, not whole tables. So look at the shape of the data before you choose a database.",
+        "它只碰到沿途的邻居，而不是整张表。所以选数据库之前，先看数据的形状。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "decide",
+   "title": [
+    "Which database fits?",
+    "哪个数据库合适？"
+   ],
+   "start": "q1",
+   "nodes": {
+    "q1": {
+     "ask": [
+      "Does the scenario name a product or a special shape of data?",
+      "题目是否提到某个产品或特殊的数据形状？"
+     ],
+     "options": [
+      [
+       [
+        "No",
+        "没有"
+       ],
+       "q2"
+      ],
+      [
+       [
+        "MongoDB",
+        "MongoDB"
+       ],
+       "doc"
+      ],
+      [
+       [
+        "Cassandra",
+        "Cassandra"
+       ],
+       "ks"
+      ],
+      [
+       [
+        "Networks of relationships",
+        "关系网络"
+       ],
+       "nep"
+      ]
+     ]
+    },
+    "q2": {
+     "ask": [
+      "What is the main job?",
+      "主要用途是什么？"
+     ],
+     "options": [
+      [
+       [
+        "Analysis over very many rows",
+        "对大量数据行做分析"
+       ],
+       "rs"
+      ],
+      [
+       [
+        "Searching in text",
+        "在文本中搜索"
+       ],
+       "os"
+      ],
+      [
+       [
+        "Measurements over time, such as sensor values",
+        "随时间产生的测量值，例如传感器数据"
+       ],
+       "ts"
+      ],
+      [
+       [
+        "Running an application",
+        "运行应用"
+       ],
+       "q3"
+      ]
+     ]
+    },
+    "q3": {
+     "ask": [
+      "Does it need joins, or transactions over several tables?",
+      "需要表连接，或跨多张表的事务吗？"
+     ],
+     "options": [
+      [
+       [
+        "Yes",
+        "需要"
+       ],
+       "au"
+      ],
+      [
+       [
+        "No, only lookups by a known key",
+        "不需要，只按已知的键查找"
+       ],
+       "ddb"
+      ]
+     ]
+    },
+    "doc": {
+     "result": [
+      "Amazon DocumentDB",
+      "Amazon DocumentDB"
+     ],
+     "why": [
+      "It is compatible with MongoDB, so existing drivers and most code keep working.",
+      "它与 MongoDB 兼容，现有驱动和大部分代码可继续使用。"
+     ]
+    },
+    "ks": {
+     "result": [
+      "Amazon Keyspaces",
+      "Amazon Keyspaces"
+     ],
+     "why": [
+      "It understands Cassandra's query language, and there are no servers to run.",
+      "它支持 Cassandra 的查询语言，也没有服务器要管理。"
+     ]
+    },
+    "nep": {
+     "result": [
+      "Amazon Neptune",
+      "Amazon Neptune"
+     ],
+     "why": [
+      "A graph database follows stored links instead of joining tables.",
+      "图数据库沿着存好的关系走，而不是连接表。"
+     ]
+    },
+    "rs": {
+     "result": [
+      "Redshift, or Athena for occasional queries",
+      "Redshift；偶尔查询则用 Athena"
+     ],
+     "why": [
+      "Both read few columns of very many rows. Redshift suits constant use, Athena files in S3.",
+      "两者都擅长从大量行中读少数列。Redshift 适合持续使用，Athena 适合查 S3 中的文件。"
+     ]
+    },
+    "au": {
+     "result": [
+      "Amazon RDS or Aurora",
+      "Amazon RDS 或 Aurora"
+     ],
+     "why": [
+      "Relational databases are built for joins and for changes that succeed or fail together.",
+      "关系数据库就是为表连接，以及要么全成功、要么全失败的改动而设计的。"
+     ]
+    },
+    "ddb": {
+     "result": [
+      "Amazon DynamoDB",
+      "Amazon DynamoDB"
+     ],
+     "why": [
+      "Lookups by key stay fast at any size, with no servers to manage.",
+      "按键查找在任何规模下都很快，也不用管理服务器。"
+     ]
+    },
+    "os": {
+     "result": [
+      "Amazon OpenSearch Service",
+      "Amazon OpenSearch Service"
+     ],
+     "why": [
+      "It indexes the words in texts and logs, so a search finds and ranks matches quickly.",
+      "它为文本和日志中的词建立索引，能快速找到匹配内容并排序。"
+     ]
+    },
+    "ts": {
+     "result": [
+      "Amazon Timestream for InfluxDB",
+      "Amazon Timestream for InfluxDB"
+     ],
+     "why": [
+      "A time series database is built for a constant stream of values with a time stamp, and for questions about periods.",
+      "时间序列数据库专为持续写入带时间戳的数值，以及按时间段查询而设计。"
+     ]
+    }
+   }
+  }
+ ]
+}

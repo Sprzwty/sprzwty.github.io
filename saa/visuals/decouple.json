@@ -1,0 +1,1935 @@
+{
+ "decouple-1": [
+  {
+   "type": "flow",
+   "title": [
+    "One message, hidden and then deleted",
+    "一条消息：先隐藏，再删除"
+   ],
+   "nodes": [
+    {
+     "id": "web",
+     "at": [
+      1,
+      0
+     ],
+     "name": [
+      "Web tier",
+      "Web 层"
+     ]
+    },
+    {
+     "id": "q",
+     "at": [
+      1,
+      1
+     ],
+     "name": [
+      "SQS queue",
+      "SQS 队列"
+     ]
+    },
+    {
+     "id": "a",
+     "at": [
+      0,
+      2
+     ],
+     "name": [
+      "Worker A",
+      "工作者 A"
+     ]
+    },
+    {
+     "id": "b",
+     "at": [
+      2,
+      2
+     ],
+     "name": [
+      "Worker B",
+      "工作者 B"
+     ]
+    },
+    {
+     "id": "wh",
+     "at": [
+      1,
+      3
+     ],
+     "name": [
+      "Warehouse system",
+      "仓库系统"
+     ]
+    }
+   ],
+   "links": [
+    [
+     "web",
+     "q"
+    ],
+    [
+     "a",
+     "q"
+    ],
+    [
+     "b",
+     "q"
+    ],
+    [
+     "a",
+     "wh"
+    ],
+    [
+     "b",
+     "wh"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "Work finishes in time",
+      "按时完成"
+     ],
+     "steps": [
+      {
+       "on": [
+        "web",
+        "web>q",
+        "q"
+       ],
+       "say": [
+        "The web tier puts the order in the queue and is finished. It doesn’t wait for the warehouse, so a rush only makes the queue longer.",
+        "Web 层把订单放进队列就结束了。它不等仓库，所以高峰只会让队列变长。"
+       ]
+      },
+      {
+       "on": [
+        "a",
+        "a>q",
+        "q"
+       ],
+       "say": [
+        "Worker A asks the queue for work. SQS never pushes: each worker pulls only as fast as it can handle.",
+        "工作者 A 主动向队列要任务。SQS 从不推送：每个工作者只按自己处理得了的速度拉取。"
+       ]
+      },
+      {
+       "on": [
+        "q",
+        "q>a",
+        "a"
+       ],
+       "say": [
+        "A gets the message. It stays in the queue but is hidden from B for the **visibility timeout**, 30 seconds by default.",
+        "A 拿到消息。消息仍在队列中，但在 **visibility timeout**（默认 30 秒）内对 B 隐藏。"
+       ]
+      },
+      {
+       "on": [
+        "a",
+        "a>wh",
+        "wh"
+       ],
+       "say": [
+        "A books the order in the warehouse system. The message still exists, in case A fails halfway.",
+        "A 在仓库系统登记订单。消息仍然存在，以防 A 中途失败。"
+       ]
+      },
+      {
+       "on": [
+        "a",
+        "a>q",
+        "q"
+       ],
+       "say": [
+        "The work succeeded, so A **deletes** the message. Only now is it really gone, and nobody will process it again.",
+        "工作成功，A **删除**消息。这时它才真正消失，不会再有人处理。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Worker A crashes",
+      "工作者 A 崩溃"
+     ],
+     "off": [
+      "a"
+     ],
+     "steps": [
+      {
+       "on": [
+        "q",
+        "q>a",
+        "a"
+       ],
+       "say": [
+        "A receives the order, and the message is hidden from everyone else.",
+        "A 收到订单，消息对其他人隐藏。"
+       ]
+      },
+      {
+       "on": [
+        "a"
+       ],
+       "bad": true,
+       "say": [
+        "A crashes before it is done, so it never sends the delete call. SQS doesn’t know that A crashed. It just sees no delete.",
+        "A 在完成前崩溃，因此没有发出删除调用。SQS 并不知道 A 崩溃了，只看到没有删除。"
+       ]
+      },
+      {
+       "on": [
+        "q"
+       ],
+       "say": [
+        "The visibility timeout ends, and the message becomes visible again. This is why receiving must not delete it.",
+        "Visibility timeout 结束，消息重新可见。这正是“接收”不能等于“删除”的原因。"
+       ]
+      },
+      {
+       "on": [
+        "b",
+        "b>q",
+        "q"
+       ],
+       "say": [
+        "B asks for work and now receives the same message.",
+        "B 来要任务，这次收到的是同一条消息。"
+       ]
+      },
+      {
+       "on": [
+        "b",
+        "b>wh",
+        "wh",
+        "b>q",
+        "q"
+       ],
+       "say": [
+        "B finishes the order and deletes the message. The crash cost some time, but no order was lost.",
+        "B 完成订单并删除消息。崩溃只耽误了一些时间，没有丢失订单。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Timeout too short",
+      "超时设得太短"
+     ],
+     "steps": [
+      {
+       "on": [
+        "q",
+        "q>a",
+        "a"
+       ],
+       "say": [
+        "A receives the order. This job takes 60 seconds, but the visibility timeout is only 30.",
+        "A 收到订单。这项工作需要 60 秒，但 visibility timeout 只有 30 秒。"
+       ]
+      },
+      {
+       "on": [
+        "a",
+        "a>wh",
+        "wh"
+       ],
+       "say": [
+        "A is healthy and still working when second 30 passes.",
+        "第 30 秒过去时，A 一切正常，仍在处理。"
+       ]
+      },
+      {
+       "on": [
+        "q",
+        "q>b",
+        "b"
+       ],
+       "bad": true,
+       "say": [
+        "The message becomes visible, and B receives it too. For SQS, “not deleted yet” looks the same as “the worker is dead”.",
+        "消息重新可见，B 也收到了它。对 SQS 来说，“还没删除”和“工作者已死”看起来一样。"
+       ]
+      },
+      {
+       "on": [
+        "b",
+        "b>wh",
+        "wh"
+       ],
+       "bad": true,
+       "say": [
+        "B books the same order again, and the customer gets two parcels. Set the timeout longer than the work takes, and make the work **idempotent**.",
+        "B 又登记了同一个订单，客户收到两个包裹。超时要设得比工作耗时长，并让工作具有**幂等性**。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "decide",
+   "title": [
+    "Which queue setting fixes it?",
+    "该改队列的哪个设置？"
+   ],
+   "start": "q1",
+   "nodes": {
+    "q1": {
+     "ask": [
+      "What is the complaint about?",
+      "抱怨的是什么？"
+     ],
+     "options": [
+      [
+       [
+        "Work is done twice or in the wrong order",
+        "工作做了两次，或顺序错了"
+       ],
+       "q2"
+      ],
+      [
+       [
+        "Some messages never succeed",
+        "某些消息始终处理不成功"
+       ],
+       "dlq"
+      ],
+      [
+       [
+        "Cost or speed",
+        "费用或速度"
+       ],
+       "q3"
+      ]
+     ]
+    },
+    "q2": {
+     "ask": [
+      "What exactly goes wrong?",
+      "具体出了什么问题？"
+     ],
+     "options": [
+      [
+       [
+        "A second worker gets it while the first is still busy",
+        "第一个还在忙，第二个就拿到了"
+       ],
+       "vis"
+      ],
+      [
+       [
+        "The producer sent it twice, or order is lost",
+        "生产者发了两次，或顺序乱了"
+       ],
+       "fifo"
+      ]
+     ]
+    },
+    "q3": {
+     "ask": [
+      "What do you see in the numbers?",
+      "数字上看到了什么？"
+     ],
+     "options": [
+      [
+       [
+        "Many billed calls that return nothing",
+        "大量空返回但要付费的调用"
+       ],
+       "long"
+      ],
+      [
+       [
+        "The queue grows while worker CPU stays low",
+        "队列变长，而工作者 CPU 很低"
+       ],
+       "scale"
+      ]
+     ]
+    },
+    "vis": {
+     "result": [
+      "Longer visibility timeout",
+      "更长的 visibility timeout"
+     ],
+     "why": [
+      "The message must stay hidden for longer than the slowest job takes.",
+      "消息隐藏的时间必须比最慢的工作耗时更长。"
+     ]
+    },
+    "dlq": {
+     "result": [
+      "Dead-letter queue",
+      "Dead-letter queue（死信队列）"
+     ],
+     "why": [
+      "After a set number of failed receives the message moves aside, so it stops wasting workers and you can inspect it.",
+      "接收失败达到设定次数后消息被移到一边，不再浪费工作者，你也可以检查它。"
+     ]
+    },
+    "fifo": {
+     "result": [
+      "FIFO queue with message group ID",
+      "带 message group ID 的 FIFO 队列"
+     ],
+     "why": [
+      "It drops repeated sends within 5 minutes and keeps order inside each group.",
+      "它在 5 分钟内去掉重复发送，并在每个组内保持顺序。"
+     ]
+    },
+    "long": {
+     "result": [
+      "Long polling",
+      "Long polling（长轮询）"
+     ],
+     "why": [
+      "Each call waits up to 20 seconds for a message, so far fewer calls come back empty.",
+      "每次调用最多等 20 秒，空返回大大减少。"
+     ]
+    },
+    "scale": {
+     "result": [
+      "Auto Scaling on backlog per instance",
+      "按每实例积压量 Auto Scaling"
+     ],
+     "why": [
+      "Waiting workers use little CPU, so messages per worker is the honest signal.",
+      "等待中的工作者几乎不用 CPU，所以“每个工作者的消息数”才是可靠信号。"
+     ]
+    }
+   }
+  }
+ ],
+ "decouple-2": [
+  {
+   "type": "flow",
+   "title": [
+    "Fan-out: one event, three mailboxes",
+    "扇出：一个事件，三个信箱"
+   ],
+   "nodes": [
+    {
+     "id": "o",
+     "at": [
+      1,
+      0
+     ],
+     "name": [
+      "Order service",
+      "订单服务"
+     ]
+    },
+    {
+     "id": "t",
+     "at": [
+      1,
+      1
+     ],
+     "name": [
+      "SNS topic",
+      "SNS topic"
+     ]
+    },
+    {
+     "id": "qa",
+     "at": [
+      0,
+      2
+     ],
+     "name": [
+      "SQS queue A",
+      "SQS 队列 A"
+     ]
+    },
+    {
+     "id": "qb",
+     "at": [
+      1,
+      2
+     ],
+     "name": [
+      "SQS queue B",
+      "SQS 队列 B"
+     ]
+    },
+    {
+     "id": "qc",
+     "at": [
+      2,
+      2
+     ],
+     "name": [
+      "SQS queue C",
+      "SQS 队列 C"
+     ]
+    },
+    {
+     "id": "a",
+     "at": [
+      0,
+      3
+     ],
+     "name": [
+      "Billing",
+      "计费"
+     ]
+    },
+    {
+     "id": "b",
+     "at": [
+      1,
+      3
+     ],
+     "name": [
+      "Shipping",
+      "发货"
+     ]
+    },
+    {
+     "id": "c",
+     "at": [
+      2,
+      3
+     ],
+     "name": [
+      "Analytics",
+      "分析"
+     ]
+    }
+   ],
+   "links": [
+    [
+     "o",
+     "t"
+    ],
+    [
+     "t",
+     "qa"
+    ],
+    [
+     "t",
+     "qb"
+    ],
+    [
+     "t",
+     "qc"
+    ],
+    [
+     "a",
+     "qa"
+    ],
+    [
+     "b",
+     "qb"
+    ],
+    [
+     "c",
+     "qc"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "All services running",
+      "所有服务正常"
+     ],
+     "steps": [
+      {
+       "on": [
+        "o",
+        "o>t",
+        "t"
+       ],
+       "say": [
+        "The order service says “order placed” once, to the topic. It doesn’t know who listens, so it can’t fail because of them.",
+        "订单服务只向 topic 说一次“已下单”。它不知道谁在听，所以也不会因为他们而失败。"
+       ]
+      },
+      {
+       "on": [
+        "t",
+        "t>qa",
+        "qa",
+        "t>qb",
+        "qb",
+        "t>qc",
+        "qc"
+       ],
+       "say": [
+        "SNS **pushes** a copy to every subscriber. Each service has its own queue, so nobody takes a copy from another.",
+        "SNS 向每个订阅者**推送**一份副本。每个服务有自己的队列，互不抢消息。"
+       ]
+      },
+      {
+       "on": [
+        "a",
+        "a>qa",
+        "qa",
+        "b",
+        "b>qb",
+        "qb",
+        "c",
+        "c>qc",
+        "qc"
+       ],
+       "say": [
+        "Each service pulls from its own queue at its own speed. A fourth service only needs a new queue and subscription.",
+        "每个服务按自己的速度从自己的队列拉取。增加第四个服务，只需要新的队列和订阅。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Analytics is down",
+      "分析服务宕机"
+     ],
+     "off": [
+      "c"
+     ],
+     "steps": [
+      {
+       "on": [
+        "o",
+        "o>t",
+        "t"
+       ],
+       "say": [
+        "An order arrives while analytics is down. The order service notices nothing.",
+        "分析服务宕机时来了一个订单。订单服务毫无察觉。"
+       ]
+      },
+      {
+       "on": [
+        "t",
+        "t>qa",
+        "qa",
+        "t>qb",
+        "qb",
+        "t>qc",
+        "qc"
+       ],
+       "say": [
+        "All three copies are delivered. Queue C accepts its copy although nobody is reading at the moment.",
+        "三份副本全部送达。队列 C 照样收下自己的那份，虽然此刻没人读取。"
+       ]
+      },
+      {
+       "on": [
+        "a",
+        "a>qa",
+        "qa",
+        "b",
+        "b>qb",
+        "qb"
+       ],
+       "say": [
+        "Billing and shipping continue as normal, because their queues have nothing to do with analytics.",
+        "计费和发货照常工作，因为它们的队列与分析服务无关。"
+       ]
+      },
+      {
+       "on": [
+        "qc"
+       ],
+       "say": [
+        "Copies pile up in queue C, for up to 14 days. SNS alone would only retry for a limited time and then drop them.",
+        "副本在队列 C 中累积，最长可存 14 天。如果只有 SNS，它只会在有限时间内重试，然后丢弃。"
+       ]
+      },
+      {
+       "on": [
+        "qc"
+       ],
+       "say": [
+        "When analytics is back, it works through the waiting copies. Late, but complete.",
+        "分析服务恢复后，逐条处理等待的副本。晚了一些，但一条不少。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Queue policy missing",
+      "缺少 queue policy"
+     ],
+     "off": [
+      "t>qc"
+     ],
+     "steps": [
+      {
+       "on": [
+        "o",
+        "o>t",
+        "t",
+        "t>qa",
+        "qa",
+        "t>qb",
+        "qb"
+       ],
+       "say": [
+        "The topic delivers to queues A and B, whose **queue policies** allow it to send.",
+        "Topic 把消息送到队列 A 和 B，它们的 **queue policy** 允许它发送。"
+       ]
+      },
+      {
+       "on": [
+        "t",
+        "t>qc"
+       ],
+       "bad": true,
+       "say": [
+        "Queue C was added without such a policy, so SQS refuses the message. SNS doesn’t retry a permission error.",
+        "队列 C 添加时没有这样的策略，SQS 拒绝消息。对于权限错误，SNS 不会重试。"
+       ]
+      },
+      {
+       "on": [
+        "c",
+        "c>qc",
+        "qc"
+       ],
+       "bad": true,
+       "say": [
+        "Analytics finds an empty queue, and no one sees an error. Allow the topic to use `sqs:SendMessage` in the queue policy.",
+        "分析服务看到的是空队列，也没有人看到报错。应在 queue policy 中允许该 topic 执行 `sqs:SendMessage`。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "match",
+   "title": [
+    "Match the wish and the building block",
+    "把愿望与构件配对"
+   ],
+   "pairs": [
+    [
+     [
+      "The Austrian shop should receive only orders with country = AT",
+      "奥地利店铺只应收到 country = AT 的订单"
+     ],
+     [
+      "Subscription filter policy",
+      "Subscription filter policy"
+     ]
+    ],
+    [
+     [
+      "A receiver is rebuilt every weekend and must catch up on Monday",
+      "某接收者每个周末重建，周一必须补上进度"
+     ],
+     [
+      "Its own SQS queue behind the topic",
+      "Topic 后面它自己的 SQS 队列"
+     ]
+    ],
+    [
+     [
+      "Three systems need every account change once and in the same order",
+      "三个系统都要按相同顺序、不重复地收到账户变更"
+     ],
+     [
+      "SNS FIFO topic with FIFO queues",
+      "SNS FIFO topic 加 FIFO 队列"
+     ]
+    ],
+    [
+     [
+      "The new queue is subscribed but stays empty, access denied",
+      "新队列已订阅却一直为空，提示拒绝访问"
+     ],
+     [
+      "Queue policy that allows the topic",
+      "允许该 topic 的 queue policy"
+     ]
+    ],
+    [
+     [
+      "The person on call wants a text message when an alarm fires",
+      "值班人员希望告警触发时收到短信"
+     ],
+     [
+      "SMS subscription on the topic",
+      "Topic 上的短信订阅"
+     ]
+    ]
+   ]
+  }
+ ],
+ "decouple-3": [
+  {
+   "type": "flow",
+   "title": [
+    "An order with one coordinator",
+    "由一个协调者负责的订单"
+   ],
+   "nodes": [
+    {
+     "id": "app",
+     "at": [
+      1,
+      0
+     ],
+     "name": [
+      "Order service",
+      "订单服务"
+     ]
+    },
+    {
+     "id": "bus",
+     "at": [
+      1,
+      1
+     ],
+     "name": [
+      "EventBridge bus",
+      "总线 (EventBridge)"
+     ]
+    },
+    {
+     "id": "sf",
+     "at": [
+      1,
+      2
+     ],
+     "name": [
+      "Step Functions",
+      "Step Functions"
+     ]
+    },
+    {
+     "id": "st",
+     "at": [
+      0,
+      1
+     ],
+     "name": [
+      "1 Check stock",
+      "1 查库存"
+     ]
+    },
+    {
+     "id": "ch",
+     "at": [
+      0,
+      2
+     ],
+     "name": [
+      "2 Charge card",
+      "2 扣款"
+     ]
+    },
+    {
+     "id": "ap",
+     "at": [
+      0,
+      3
+     ],
+     "name": [
+      "3 Manager approves",
+      "3 经理审批"
+     ]
+    },
+    {
+     "id": "sh",
+     "at": [
+      1,
+      3
+     ],
+     "name": [
+      "4 Ship",
+      "4 发货"
+     ]
+    },
+    {
+     "id": "re",
+     "at": [
+      2,
+      3
+     ],
+     "name": [
+      "5 Send receipt",
+      "5 发收据"
+     ]
+    },
+    {
+     "id": "rf",
+     "at": [
+      2,
+      2
+     ],
+     "name": [
+      "Refund card",
+      "退款"
+     ]
+    }
+   ],
+   "links": [
+    [
+     "app",
+     "bus"
+    ],
+    [
+     "bus",
+     "sf"
+    ],
+    [
+     "sf",
+     "st"
+    ],
+    [
+     "sf",
+     "ch"
+    ],
+    [
+     "sf",
+     "ap"
+    ],
+    [
+     "sf",
+     "sh"
+    ],
+    [
+     "sf",
+     "re"
+    ],
+    [
+     "sf",
+     "rf"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "Large order",
+      "大额订单"
+     ],
+     "steps": [
+      {
+       "on": [
+        "app",
+        "app>bus",
+        "bus",
+        "bus>sf",
+        "sf"
+       ],
+       "say": [
+        "The order service sends the event “order placed”. An EventBridge **rule** matches it and starts a workflow run as its target.",
+        "订单服务发送事件“已下单”。EventBridge 的**规则**匹配到它，并启动一次工作流运行作为目标。"
+       ]
+      },
+      {
+       "on": [
+        "sf",
+        "sf>st",
+        "st",
+        "sf>ch",
+        "ch"
+       ],
+       "say": [
+        "Step Functions calls the first step, stores the result, then calls the next. The steps don’t know about each other.",
+        "Step Functions 调用第一步，保存结果，再调用下一步。各步骤互不知道对方的存在。"
+       ]
+      },
+      {
+       "on": [
+        "sf",
+        "sf>ap",
+        "ap"
+       ],
+       "say": [
+        "The amount is large, so the workflow sends out a **task token** and pauses. Waiting two days costs no computing time.",
+        "金额较大，工作流发出 **task token** 并暂停。等两天也不产生计算费用。"
+       ]
+      },
+      {
+       "on": [
+        "ap",
+        "ap>sf",
+        "sf"
+       ],
+       "say": [
+        "The manager approves, and the token comes back. The run continues exactly where it stopped.",
+        "经理批准，token 交回。这次运行从停下的地方继续。"
+       ]
+      },
+      {
+       "on": [
+        "sf",
+        "sf>sh",
+        "sh",
+        "sf>re",
+        "re"
+       ],
+       "say": [
+        "The order ships and the receipt goes out. For every order you can see which step it has reached.",
+        "订单发货，收据发出。每个订单走到哪一步都看得见。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Shipping fails",
+      "发货失败"
+     ],
+     "steps": [
+      {
+       "on": [
+        "sf",
+        "sf>st",
+        "st",
+        "sf>ch",
+        "ch"
+       ],
+       "say": [
+        "Stock is fine, and the card is charged. From here on, a failure would cost the customer money.",
+        "库存正常，已经扣款。从这里开始，失败就会让客户损失钱。"
+       ]
+      },
+      {
+       "on": [
+        "sf",
+        "sf>sh",
+        "sh"
+       ],
+       "bad": true,
+       "say": [
+        "The shipping step returns an error. Step Functions retries it a few times, as the workflow says.",
+        "发货步骤返回错误。Step Functions 按工作流的设定重试几次。"
+       ]
+      },
+      {
+       "on": [
+        "sh",
+        "sh>sf",
+        "sf"
+       ],
+       "say": [
+        "The retries are used up. The workflow **catches** the error and knows that the card was already charged.",
+        "重试次数用完。工作流**捕获**错误，并且知道卡已经扣款。"
+       ]
+      },
+      {
+       "on": [
+        "sf",
+        "sf>rf",
+        "rf"
+       ],
+       "say": [
+        "It takes the undo path and refunds the card. With queues alone, no part would know what has to be undone.",
+        "它走撤销路径，把钱退回。只靠队列的话，没有任何一方知道该撤销什么。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Express workflow instead",
+      "改用 Express 工作流"
+     ],
+     "off": [
+      "ap"
+     ],
+     "steps": [
+      {
+       "on": [
+        "sf",
+        "sf>st",
+        "st",
+        "sf>ch",
+        "ch"
+       ],
+       "say": [
+        "An Express workflow does the short steps well. But a run may be repeated, so the card could be charged twice.",
+        "Express 工作流能做好短步骤。但一次运行可能重复，所以可能扣款两次。"
+       ]
+      },
+      {
+       "on": [
+        "sf",
+        "sf>ap",
+        "ap"
+       ],
+       "bad": true,
+       "say": [
+        "It can’t wait for the manager: Express has no task tokens, and a run ends after 5 minutes at most.",
+        "它无法等经理：Express 不支持 task token，而且一次运行最长 5 分钟。"
+       ]
+      },
+      {
+       "on": [
+        "sf"
+       ],
+       "say": [
+        "Payments and long waits belong in a **Standard** workflow, which runs for up to 1 year and does each step once unless you retry it.",
+        "付款和长时间等待应使用 **Standard** 工作流：最长运行 1 年，除非你重试，每步只执行一次。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "decide",
+   "title": [
+    "Who should start or lead the work?",
+    "谁来触发或主导工作？"
+   ],
+   "start": "q1",
+   "nodes": {
+    "q1": {
+     "ask": [
+      "Must several steps run in order, with retries or an undo path?",
+      "是否有多个步骤要按顺序执行，并带重试或撤销？"
+     ],
+     "options": [
+      [
+       [
+        "Yes",
+        "是"
+       ],
+       "q2"
+      ],
+      [
+       [
+        "No, something only has to react",
+        "否，只需要做出反应"
+       ],
+       "q3"
+      ]
+     ]
+    },
+    "q2": {
+     "ask": [
+      "Does a run wait for people, last over 5 minutes, or handle money?",
+      "一次运行是否要等人、超过 5 分钟或涉及付款？"
+     ],
+     "options": [
+      [
+       [
+        "Yes",
+        "是"
+       ],
+       "std"
+      ],
+      [
+       [
+        "No, it is short and may be repeated",
+        "否，很短而且可以重复"
+       ],
+       "exp"
+      ]
+     ]
+    },
+    "q3": {
+     "ask": [
+      "What starts the reaction?",
+      "由什么触发？"
+     ],
+     "options": [
+      [
+       [
+        "A clock",
+        "时钟"
+       ],
+       "sch"
+      ],
+      [
+       [
+        "A change in an AWS service or a partner product",
+        "AWS 服务或合作伙伴产品的变化"
+       ],
+       "eb"
+      ],
+      [
+       [
+        "A message for many people, by email or text",
+        "发给很多人的邮件或短信"
+       ],
+       "sns"
+      ]
+     ]
+    },
+    "std": {
+     "result": [
+      "Step Functions Standard",
+      "Step Functions Standard"
+     ],
+     "why": [
+      "It keeps state for up to a year and does each step once unless you retry it.",
+      "它最长保存状态一年，除非你重试，每步只执行一次。"
+     ]
+    },
+    "exp": {
+     "result": [
+      "Step Functions Express",
+      "Step Functions Express"
+     ],
+     "why": [
+      "It is cheap for very many short runs, as long as repeating one does no harm.",
+      "大量短小运行时很便宜，前提是重复一次也没有坏处。"
+     ]
+    },
+    "sch": {
+     "result": [
+      "EventBridge Scheduler",
+      "EventBridge Scheduler"
+     ],
+     "why": [
+      "It starts a target at a set time, with no server that only waits for the clock.",
+      "它按设定时间启动目标，不需要一台只等时间的服务器。"
+     ]
+    },
+    "eb": {
+     "result": [
+      "EventBridge rule",
+      "EventBridge rule"
+     ],
+     "why": [
+      "AWS services and partners already send events there, and a rule picks the ones you care about.",
+      "AWS 服务和合作伙伴本来就把事件发到这里，规则挑出你关心的那些。"
+     ]
+    },
+    "sns": {
+     "result": [
+      "SNS topic",
+      "SNS topic"
+     ],
+     "why": [
+      "It pushes one message to very many subscribers, including email and text messages.",
+      "它把一条消息推送给大量订阅者，包括邮件和短信。"
+     ]
+    }
+   }
+  }
+ ],
+ "decouple-4": [
+  {
+   "type": "flow",
+   "title": [
+    "One stream, several readers",
+    "一条流，多个读者"
+   ],
+   "nodes": [
+    {
+     "id": "w",
+     "at": [
+      1,
+      0
+     ],
+     "name": [
+      "Website",
+      "网站"
+     ]
+    },
+    {
+     "id": "k",
+     "at": [
+      1,
+      1
+     ],
+     "name": [
+      "Kinesis data stream",
+      "Kinesis 数据流"
+     ]
+    },
+    {
+     "id": "f",
+     "at": [
+      0,
+      2
+     ],
+     "name": [
+      "Flink: fraud",
+      "Flink：欺诈检测"
+     ]
+    },
+    {
+     "id": "m",
+     "at": [
+      1,
+      2
+     ],
+     "name": [
+      "Marketing program",
+      "营销程序"
+     ]
+    },
+    {
+     "id": "h",
+     "at": [
+      2,
+      2
+     ],
+     "name": [
+      "Firehose",
+      "Firehose"
+     ]
+    },
+    {
+     "id": "s3",
+     "at": [
+      2,
+      3
+     ],
+     "name": [
+      "S3 bucket",
+      "S3 存储桶"
+     ]
+    }
+   ],
+   "links": [
+    [
+     "w",
+     "k"
+    ],
+    [
+     "f",
+     "k"
+    ],
+    [
+     "m",
+     "k"
+    ],
+    [
+     "h",
+     "k"
+    ],
+    [
+     "h",
+     "s3"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "Everyone reads the same",
+      "大家读同一份数据"
+     ],
+     "steps": [
+      {
+       "on": [
+        "w",
+        "w>k",
+        "k"
+       ],
+       "say": [
+        "The website writes 50,000 clicks per second. Each record’s **partition key** decides its shard, and order is kept inside a shard.",
+        "网站每秒写入 50,000 条点击。每条记录的 **partition key** 决定它进入哪个 shard，shard 内保持顺序。"
+       ]
+      },
+      {
+       "on": [
+        "k",
+        "k>f",
+        "f"
+       ],
+       "say": [
+        "The fraud job reads each record about a second after it arrives. Reading **doesn’t remove** it: the job only moves its own bookmark.",
+        "欺诈作业在记录到达约一秒后读取。读取**不会删除**记录：作业只是移动自己的书签。"
+       ]
+      },
+      {
+       "on": [
+        "k",
+        "k>m",
+        "m"
+       ],
+       "say": [
+        "An hour later, marketing reads the same records. It has its own bookmark, so it isn’t affected by how far the fraud job is.",
+        "一小时后，营销程序读取同样的记录。它有自己的书签，不受欺诈作业进度影响。"
+       ]
+      },
+      {
+       "on": [
+        "k",
+        "k>h",
+        "h",
+        "h>s3",
+        "s3"
+       ],
+       "say": [
+        "Firehose is a third reader. It collects records for a short time and writes them to S3 as files, without any code of yours.",
+        "Firehose 是第三个读者。它短时间收集记录，再合并成文件写入 S3，不需要你写代码。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Bug found: read again",
+      "发现错误：重读"
+     ],
+     "steps": [
+      {
+       "on": [
+        "m"
+       ],
+       "bad": true,
+       "say": [
+        "Marketing finds a bug: the last 6 hours of its numbers are wrong. With a queue, those messages would be gone.",
+        "营销团队发现错误：最近 6 小时的数字不对。如果用队列，这些消息已经没了。"
+       ]
+      },
+      {
+       "on": [
+        "k"
+       ],
+       "say": [
+        "The stream still has them. Records stay until **retention** ends, 24 hours by default, whoever has read them.",
+        "流里还有这些记录。无论谁读过，记录都保留到 **retention** 结束，默认 24 小时。"
+       ]
+      },
+      {
+       "on": [
+        "k",
+        "k>m",
+        "m"
+       ],
+       "say": [
+        "The team fixes the program, moves its bookmark back 6 hours and reads everything again. This is **replay**.",
+        "团队修好程序，把书签往回移 6 小时，重新读取全部。这就是**重放**。"
+       ]
+      },
+      {
+       "on": [
+        "k",
+        "k>f",
+        "f"
+       ],
+       "say": [
+        "The fraud job goes on at the newest records and notices nothing, because every reader has its own position.",
+        "欺诈作业继续读最新的记录，毫无察觉，因为每个读者都有自己的位置。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "A reader is gone too long",
+      "读者离开太久"
+     ],
+     "off": [
+      "m"
+     ],
+     "steps": [
+      {
+       "on": [
+        "w",
+        "w>k",
+        "k"
+       ],
+       "say": [
+        "The marketing program stops on Friday evening. The website keeps writing, and the stream doesn’t wait for slow readers.",
+        "营销程序周五晚上停了。网站继续写入，流不会等慢的读者。"
+       ]
+      },
+      {
+       "on": [
+        "k"
+       ],
+       "say": [
+        "With the default retention, records are removed after 24 hours, whether everyone has read them or not.",
+        "按默认 retention，记录 24 小时后就被移除，不管是否每个人都读过。"
+       ]
+      },
+      {
+       "on": [
+        "m",
+        "m>k",
+        "k"
+       ],
+       "bad": true,
+       "say": [
+        "On Monday the program returns to its bookmark, but everything from Friday evening to Sunday morning is gone. Raise retention, up to 365 days, or read the copy in S3.",
+        "周一程序回到书签处，但从周五晚上到周日早上的数据已经没了。应调高 retention（最长 365 天），或读取 S3 中的副本。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "match",
+   "title": [
+    "Match the wish and the streaming answer",
+    "把需求与流式方案配对"
+   ],
+   "pairs": [
+    [
+     [
+      "Ten programs already use Kafka tools, and nobody wants to rewrite them",
+      "十个程序已经使用 Kafka 工具，没人想重写"
+     ],
+     [
+      "Amazon MSK",
+      "Amazon MSK"
+     ]
+    ],
+    [
+     [
+      "Raise an alert when the average of the last 5 minutes doubles",
+      "最近 5 分钟平均值翻倍时发出警报"
+     ],
+     [
+      "Managed Service for Apache Flink",
+      "Managed Service for Apache Flink"
+     ]
+    ],
+    [
+     [
+      "Device logs should land in S3 as Parquet, without writing code",
+      "设备日志要以 Parquet 存入 S3，不写代码"
+     ],
+     [
+      "Amazon Data Firehose",
+      "Amazon Data Firehose"
+     ]
+    ],
+    [
+     [
+      "Six readers slow each other down on the same shards",
+      "六个读者在相同的 shard 上互相拖慢"
+     ],
+     [
+      "Enhanced fan-out",
+      "Enhanced fan-out"
+     ]
+    ],
+    [
+     [
+      "All events of one bank account must stay in order",
+      "同一银行账户的所有事件必须有序"
+     ],
+     [
+      "Same partition key for the account",
+      "该账户使用同一个 partition key"
+     ]
+    ],
+    [
+     [
+      "Traffic is unpredictable, and nobody wants to plan shards",
+      "流量无法预测，也没人想规划 shard"
+     ],
+     [
+      "On-demand mode",
+      "On-demand 模式"
+     ]
+    ]
+   ]
+  }
+ ],
+ "decouple-5": [
+  {
+   "type": "flow",
+   "title": [
+    "One partner floods the API",
+    "一个合作伙伴冲垮 API"
+   ],
+   "nodes": [
+    {
+     "id": "a",
+     "at": [
+      0,
+      0
+     ],
+     "name": [
+      "Partner A",
+      "合作伙伴 A"
+     ]
+    },
+    {
+     "id": "b",
+     "at": [
+      2,
+      0
+     ],
+     "name": [
+      "Partner B",
+      "合作伙伴 B"
+     ]
+    },
+    {
+     "id": "au",
+     "at": [
+      0,
+      1
+     ],
+     "name": [
+      "Lambda authorizer",
+      "Lambda authorizer"
+     ]
+    },
+    {
+     "id": "gw",
+     "at": [
+      1,
+      1
+     ],
+     "name": [
+      "API Gateway",
+      "API Gateway"
+     ]
+    },
+    {
+     "id": "up",
+     "at": [
+      2,
+      1
+     ],
+     "name": [
+      "Usage plan",
+      "Usage plan"
+     ]
+    },
+    {
+     "id": "app",
+     "at": [
+      1,
+      2
+     ],
+     "name": [
+      "App (Lambda)",
+      "应用 (Lambda)"
+     ]
+    },
+    {
+     "id": "db",
+     "at": [
+      1,
+      3
+     ],
+     "name": [
+      "Database",
+      "数据库"
+     ]
+    }
+   ],
+   "links": [
+    [
+     "a",
+     "gw"
+    ],
+    [
+     "b",
+     "gw"
+    ],
+    [
+     "gw",
+     "au"
+    ],
+    [
+     "gw",
+     "up"
+    ],
+    [
+     "gw",
+     "app"
+    ],
+    [
+     "app",
+     "db"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "Normal request",
+      "正常请求"
+     ],
+     "steps": [
+      {
+       "on": [
+        "a",
+        "a>gw",
+        "gw"
+       ],
+       "say": [
+        "Partner A calls the API. The gateway is the only public door, so partners never reach the application directly.",
+        "合作伙伴 A 调用 API。网关是唯一对外的门，合作伙伴无法直接接触应用。"
+       ]
+      },
+      {
+       "on": [
+        "gw",
+        "gw>au",
+        "au"
+       ],
+       "say": [
+        "The **authorizer** decides whether the caller is allowed in. Here your own function checks the partner’s token.",
+        "**Authorizer** 决定调用者能否进入。这里由你自己的函数检查合作伙伴的令牌。"
+       ]
+      },
+      {
+       "on": [
+        "gw",
+        "gw>up",
+        "up"
+       ],
+       "say": [
+        "The **API key** says which partner this is, and the **usage plan** says how much that partner may send. An API key is not a login.",
+        "**API key** 说明这是哪个合作伙伴，**usage plan** 规定它能发多少。API key 不是登录凭证。"
+       ]
+      },
+      {
+       "on": [
+        "gw",
+        "gw>app",
+        "app",
+        "app>db",
+        "db"
+       ],
+       "say": [
+        "Only requests that pass both checks reach the application. API Gateway starts the function for you, with no servers to run.",
+        "只有通过两项检查的请求才到达应用。API Gateway 替你启动函数，不需要管理服务器。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "B sends 100 times more",
+      "B 发送 100 倍流量"
+     ],
+     "steps": [
+      {
+       "on": [
+        "b",
+        "b>gw",
+        "gw"
+       ],
+       "say": [
+        "A faulty program at partner B sends 100 times the normal traffic.",
+        "合作伙伴 B 的故障程序发出平时 100 倍的流量。"
+       ]
+      },
+      {
+       "on": [
+        "gw",
+        "gw>up",
+        "up"
+       ],
+       "say": [
+        "The usage plan counts per API key. B is far above its rate, and A’s own allowance is untouched.",
+        "Usage plan 按 API key 计数。B 远超自己的速率，而 A 的额度不受影响。"
+       ]
+      },
+      {
+       "on": [
+        "gw",
+        "gw>b",
+        "b"
+       ],
+       "say": [
+        "The excess gets error **429**, too many requests, at the gateway. The application never sees it. B should retry later and more slowly.",
+        "超出的部分在网关就收到错误 **429**（请求过多），应用根本看不到。B 应稍后放慢速度重试。"
+       ]
+      },
+      {
+       "on": [
+        "a",
+        "a>gw",
+        "gw",
+        "gw>app",
+        "app"
+       ],
+       "say": [
+        "Partner A gets answers as usual, because the application has only the permitted load.",
+        "合作伙伴 A 照常得到响应，因为应用只承受允许的负载。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "No limit per partner",
+      "没有按伙伴限流"
+     ],
+     "off": [
+      "up"
+     ],
+     "steps": [
+      {
+       "on": [
+        "b",
+        "b>gw",
+        "gw"
+       ],
+       "say": [
+        "The same flood arrives, but there is no usage plan. The gateway treats all callers alike.",
+        "同样的洪水到来，但没有 usage plan。网关对所有调用者一视同仁。"
+       ]
+      },
+      {
+       "on": [
+        "gw",
+        "gw>app",
+        "app",
+        "app>db",
+        "db"
+       ],
+       "bad": true,
+       "say": [
+        "Everything up to the shared limit goes through. The application starts more and more copies, and the database runs out of connections.",
+        "共享上限以内的请求全部放行。应用启动越来越多的副本，数据库连接耗尽。"
+       ]
+      },
+      {
+       "on": [
+        "a",
+        "a>gw",
+        "gw"
+       ],
+       "bad": true,
+       "say": [
+        "Now partner A gets errors as well, although it did nothing wrong. A limit for all isn’t enough: each partner needs its own.",
+        "现在合作伙伴 A 也收到错误，尽管它没做错什么。只有总上限不够，每个伙伴都需要自己的上限。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "decide",
+   "title": [
+    "Which front door?",
+    "选哪种入口？"
+   ],
+   "start": "q1",
+   "nodes": {
+    "q1": {
+     "ask": [
+      "Does an existing program speak JMS, AMQP or MQTT and must stay unchanged?",
+      "是否有使用 JMS、AMQP 或 MQTT 且不能改动的现有程序？"
+     ],
+     "options": [
+      [
+       [
+        "Yes",
+        "是"
+       ],
+       "mq"
+      ],
+      [
+       [
+        "No, it is an API",
+        "否，是 API"
+       ],
+       "q2"
+      ]
+     ]
+    },
+    "q2": {
+     "ask": [
+      "How do clients talk to it?",
+      "客户端如何与它通信？"
+     ],
+     "options": [
+      [
+       [
+        "They ask for exactly the fields they need (GraphQL)",
+        "只请求需要的字段（GraphQL）"
+       ],
+       "sync"
+      ],
+      [
+       [
+        "The server sends messages by itself, as in chat",
+        "服务器主动发消息，例如聊天"
+       ],
+       "ws"
+      ],
+      [
+       [
+        "Normal request and response",
+        "普通的请求与响应"
+       ],
+       "q3"
+      ]
+     ]
+    },
+    "q3": {
+     "ask": [
+      "Do you need caching, limits per customer, AWS WAF, or a private API?",
+      "需要缓存、按客户限流、AWS WAF 或私有 API 吗？"
+     ],
+     "options": [
+      [
+       [
+        "Yes",
+        "是"
+       ],
+       "rest"
+      ],
+      [
+       [
+        "No, a JWT check at the lowest price",
+        "否，只要 JWT 检查和最低价格"
+       ],
+       "http"
+      ]
+     ]
+    },
+    "mq": {
+     "result": [
+      "Amazon MQ",
+      "Amazon MQ"
+     ],
+     "why": [
+      "It runs ActiveMQ or RabbitMQ, so the program keeps its protocol.",
+      "它运行 ActiveMQ 或 RabbitMQ，程序可以保留原来的协议。"
+     ]
+    },
+    "sync": {
+     "result": [
+      "AWS AppSync",
+      "AWS AppSync"
+     ],
+     "why": [
+      "It answers one GraphQL query from several data sources and can push live updates.",
+      "它用多个数据源回答一次 GraphQL 查询，还能推送实时更新。"
+     ]
+    },
+    "ws": {
+     "result": [
+      "API Gateway WebSocket API",
+      "API Gateway WebSocket API"
+     ],
+     "why": [
+      "The connection stays open, so the server can speak first.",
+      "连接保持打开，服务器可以先开口。"
+     ]
+    },
+    "rest": {
+     "result": [
+      "API Gateway REST API",
+      "API Gateway REST API"
+     ],
+     "why": [
+      "The cheaper HTTP API has no response cache, no usage plans, no WAF support and no private endpoint.",
+      "更便宜的 HTTP API 没有响应缓存、usage plan 和私有端点，也不支持 WAF。"
+     ]
+    },
+    "http": {
+     "result": [
+      "API Gateway HTTP API",
+      "API Gateway HTTP API"
+     ],
+     "why": [
+      "It passes requests to Lambda or HTTP for less money, with a built-in JWT authorizer.",
+      "它以更低的价格把请求转给 Lambda 或 HTTP，并内置 JWT authorizer。"
+     ]
+    }
+   }
+  }
+ ]
+}

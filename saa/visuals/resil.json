@@ -1,0 +1,1891 @@
+{
+ "resil-1": [
+  {
+   "type": "flow",
+   "title": [
+    "A shop that survives a lost zone",
+    "能承受可用区故障的商店"
+   ],
+   "nodes": [
+    {
+     "id": "vis",
+     "at": [
+      1,
+      0
+     ],
+     "name": [
+      "Shoppers",
+      "顾客"
+     ]
+    },
+    {
+     "id": "alb",
+     "at": [
+      1,
+      1
+     ],
+     "name": [
+      "Load balancer",
+      "负载均衡器"
+     ]
+    },
+    {
+     "id": "s1",
+     "at": [
+      0,
+      2
+     ],
+     "name": [
+      "App servers",
+      "应用服务器"
+     ]
+    },
+    {
+     "id": "s2",
+     "at": [
+      2,
+      2
+     ],
+     "name": [
+      "App servers",
+      "应用服务器"
+     ]
+    },
+    {
+     "id": "cart",
+     "at": [
+      1,
+      3
+     ],
+     "name": [
+      "ElastiCache: carts",
+      "购物车在 ElastiCache"
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "name": [
+      "VPC in one Region",
+      "VPC"
+     ],
+     "from": [
+      0,
+      1
+     ],
+     "to": [
+      2,
+      3
+     ]
+    },
+    {
+     "name": [
+      "AZ a",
+      "AZ a"
+     ],
+     "from": [
+      0,
+      1
+     ],
+     "to": [
+      0,
+      2
+     ]
+    },
+    {
+     "name": [
+      "AZ b",
+      "AZ b"
+     ],
+     "from": [
+      2,
+      1
+     ],
+     "to": [
+      2,
+      2
+     ]
+    }
+   ],
+   "links": [
+    [
+     "vis",
+     "alb"
+    ],
+    [
+     "alb",
+     "s1"
+    ],
+    [
+     "alb",
+     "s2"
+    ],
+    [
+     "s1",
+     "cart"
+    ],
+    [
+     "s2",
+     "cart"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "Normal day",
+      "平常的一天"
+     ],
+     "steps": [
+      {
+       "on": [
+        "vis",
+        "vis>alb",
+        "alb",
+        "alb>s1",
+        "s1",
+        "alb>s2",
+        "s2"
+       ],
+       "say": [
+        "The load balancer spreads shoppers over servers in two AZs. Each AZ has its own power and network.",
+        "负载均衡器把顾客分配到两个可用区的服务器。每个可用区有自己的电源和网络。"
+       ]
+      },
+      {
+       "on": [
+        "s1",
+        "s1>cart",
+        "cart"
+       ],
+       "say": [
+        "A server puts the cart into ElastiCache, not into its own memory. So the server is **stateless**: it keeps nothing that matters.",
+        "服务器把购物车放进 ElastiCache，而不是自己的内存。所以服务器是**无状态**的：不保存任何重要内容。"
+       ]
+      },
+      {
+       "on": [
+        "s2",
+        "s2>cart",
+        "cart"
+       ],
+       "say": [
+        "The next click may reach the other AZ. That server reads the same cart, so the shopper notices nothing.",
+        "下一次点击可能到达另一个可用区。那台服务器读取同一个购物车，顾客毫无察觉。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "AZ a fails",
+      "可用区 a 故障"
+     ],
+     "off": [
+      "s1"
+     ],
+     "steps": [
+      {
+       "on": [
+        "alb",
+        "alb>s1",
+        "s1"
+       ],
+       "bad": true,
+       "say": [
+        "AZ a loses power. The health checks fail, so the load balancer soon stops sending shoppers there.",
+        "可用区 a 断电。健康检查失败，负载均衡器很快就不再把顾客发到那里。"
+       ]
+      },
+      {
+       "on": [
+        "vis",
+        "vis>alb",
+        "alb",
+        "alb>s2",
+        "s2"
+       ],
+       "say": [
+        "All shoppers move to AZ b. This works well only if enough servers were **already running** there.",
+        "所有顾客转到可用区 b。只有那里**事先已经运行**足够的服务器，才能顺利承受。"
+       ]
+      },
+      {
+       "on": [
+        "s2",
+        "s2>cart",
+        "cart"
+       ],
+       "say": [
+        "The carts are still there. ElastiCache is set up with a replica in the second AZ, so it isn't a single point of failure either.",
+        "购物车还在。ElastiCache 配置了位于第二个可用区的副本，所以它也不是单点故障。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Carts in server memory",
+      "购物车存在服务器内存"
+     ],
+     "off": [
+      "cart"
+     ],
+     "steps": [
+      {
+       "on": [
+        "vis",
+        "vis>alb",
+        "alb",
+        "alb>s1",
+        "s1"
+       ],
+       "say": [
+        "Same servers, same load balancer, but now each server keeps the carts of its shoppers in its own memory.",
+        "服务器和负载均衡器都一样，但现在每台服务器把顾客的购物车存在自己的内存里。"
+       ]
+      },
+      {
+       "on": [
+        "s1"
+       ],
+       "bad": true,
+       "say": [
+        "AZ a fails. Its servers disappear, and the only copy of those carts goes with them.",
+        "可用区 a 故障。服务器消失，这些购物车的唯一副本也一起消失。"
+       ]
+      },
+      {
+       "on": [
+        "alb",
+        "alb>s2",
+        "s2"
+       ],
+       "say": [
+        "The shop is online, but half the shoppers see an empty cart. Spare servers alone don't save data.",
+        "商店仍然在线，但一半顾客看到空的购物车。只有备用服务器并不能保住数据。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "match",
+   "title": [
+    "Weak design, right fix",
+    "找出问题与对策"
+   ],
+   "pairs": [
+    [
+     [
+      "Ten web servers, all in one AZ",
+      "十台 Web 服务器都在同一个可用区"
+     ],
+     [
+      "Still a single point of failure",
+      "仍然是单点故障"
+     ]
+    ],
+    [
+     [
+      "6 servers must remain after losing one of 2 AZs",
+      "2 个可用区，失去一个后仍要有 6 台服务器"
+     ],
+     [
+      "6 servers in each AZ",
+      "每个可用区 6 台服务器"
+     ]
+    ],
+    [
+     [
+      "6 servers must remain after losing one of 3 AZs",
+      "3 个可用区，失去一个后仍要有 6 台服务器"
+     ],
+     [
+      "3 servers in each AZ",
+      "每个可用区 3 台服务器"
+     ]
+    ],
+    [
+     [
+      "Users must sign in again when a server is replaced",
+      "服务器被替换后用户要重新登录"
+     ],
+     [
+      "Sessions in ElastiCache or DynamoDB",
+      "会话放在 ElastiCache 或 DynamoDB"
+     ]
+    ],
+    [
+     [
+      "Uploaded photos exist on one server only",
+      "上传的照片只存在一台服务器上"
+     ],
+     [
+      "Files in S3 or EFS",
+      "文件放在 S3 或 EFS"
+     ]
+    ],
+    [
+     [
+      "A short interruption while a standby takes over is fine",
+      "备用实例接管时短暂中断可以接受"
+     ],
+     [
+      "High availability is enough",
+      "高可用就够了"
+     ]
+    ]
+   ]
+  }
+ ],
+ "resil-2": [
+  {
+   "type": "flow",
+   "title": [
+    "Region A is lost at 18:00",
+    "18:00 Region A 不可用"
+   ],
+   "nodes": [
+    {
+     "id": "dns",
+     "at": [
+      1,
+      0
+     ],
+     "name": [
+      "Route 53",
+      "Route 53"
+     ]
+    },
+    {
+     "id": "usr",
+     "at": [
+      1,
+      1
+     ],
+     "name": [
+      "Users",
+      "用户"
+     ]
+    },
+    {
+     "id": "a1",
+     "at": [
+      0,
+      2
+     ],
+     "name": [
+      "App servers",
+      "应用服务器"
+     ]
+    },
+    {
+     "id": "b1",
+     "at": [
+      2,
+      2
+     ],
+     "name": [
+      "App servers",
+      "应用服务器"
+     ]
+    },
+    {
+     "id": "a2",
+     "at": [
+      0,
+      3
+     ],
+     "name": [
+      "Database",
+      "数据库"
+     ]
+    },
+    {
+     "id": "b2",
+     "at": [
+      2,
+      3
+     ],
+     "name": [
+      "Data copy",
+      "数据副本"
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "name": [
+      "Region A",
+      "Region A"
+     ],
+     "from": [
+      0,
+      1
+     ],
+     "to": [
+      0,
+      3
+     ]
+    },
+    {
+     "name": [
+      "Region B",
+      "Region B"
+     ],
+     "from": [
+      2,
+      1
+     ],
+     "to": [
+      2,
+      3
+     ]
+    }
+   ],
+   "links": [
+    [
+     "usr",
+     "dns"
+    ],
+    [
+     "usr",
+     "a1"
+    ],
+    [
+     "usr",
+     "b1"
+    ],
+    [
+     "a1",
+     "a2"
+    ],
+    [
+     "b1",
+     "b2"
+    ],
+    [
+     "a2",
+     "b2",
+     [
+      "copy",
+      "复制"
+     ]
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "Backup and restore",
+      "备份与恢复"
+     ],
+     "off": [
+      "b1"
+     ],
+     "steps": [
+      {
+       "on": [
+        "a2",
+        "a2>b2",
+        "b2"
+       ],
+       "say": [
+        "Every night at midnight, a backup is copied to Region B. Nothing else exists there, which makes this the cheapest strategy.",
+        "每天午夜把备份复制到 Region B。那里没有其他东西，所以这是最便宜的策略。"
+       ]
+      },
+      {
+       "on": [
+        "usr",
+        "usr>a1",
+        "a1",
+        "a2"
+       ],
+       "bad": true,
+       "say": [
+        "At 18:00 Region A is lost. The newest copy is 18 hours old, so 18 hours of data are gone. That is the data loss that an **RPO** limits.",
+        "18:00 Region A 不可用。最新的副本是 18 小时前的，所以丢失 18 小时的数据。**RPO** 限制的就是这种丢失。"
+       ]
+      },
+      {
+       "on": [
+        "b1",
+        "b1>b2",
+        "b2"
+       ],
+       "say": [
+        "Now servers and database must be built and loaded, which takes three hours. An **RTO** limits this time. More frequent copies don't shorten it.",
+        "现在要建立服务器和数据库并载入数据，需要三小时。**RTO** 限制的就是这段时间。提高复制频率不会缩短它。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Pilot light",
+      "Pilot light"
+     ],
+     "steps": [
+      {
+       "on": [
+        "a2",
+        "a2>b2",
+        "b2"
+       ],
+       "say": [
+        "The data is copied all the time, so only minutes can be lost. The servers in Region B are defined but **switched off**.",
+        "数据持续复制，所以最多丢失几分钟。Region B 的服务器已经定义好，但处于**关闭**状态。"
+       ]
+      },
+      {
+       "on": [
+        "usr",
+        "usr>a1",
+        "a1",
+        "a2"
+       ],
+       "bad": true,
+       "say": [
+        "Region A is lost. Region B can't answer a single request yet. That is how you recognize a pilot light.",
+        "Region A 不可用。Region B 现在还不能回答任何请求。这就是识别 pilot light 的方法。"
+       ]
+      },
+      {
+       "on": [
+        "b1",
+        "b1>b2",
+        "b2"
+       ],
+       "say": [
+        "The servers start from copied AMIs and a CloudFormation template. This takes tens of minutes.",
+        "用复制好的 AMI 和 CloudFormation 模板启动服务器，需要几十分钟。"
+       ]
+      },
+      {
+       "on": [
+        "dns",
+        "dns>usr",
+        "usr",
+        "usr>b1",
+        "b1"
+       ],
+       "say": [
+        "The Route 53 health check has failed, so DNS now answers with Region B. Users connect there directly.",
+        "Route 53 健康检查失败，所以 DNS 现在返回 Region B 的地址，用户直接连接到那里。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Warm standby",
+      "Warm standby"
+     ],
+     "steps": [
+      {
+       "on": [
+        "a2",
+        "a2>b2",
+        "b2",
+        "b1"
+       ],
+       "say": [
+        "Region B runs a small but **complete** copy of the system. It could answer a customer right now, and that costs more every month.",
+        "Region B 运行一套规模小但**完整**的系统。它现在就能回答客户请求，每月费用也更高。"
+       ]
+      },
+      {
+       "on": [
+        "usr",
+        "usr>a1",
+        "a1",
+        "a2"
+       ],
+       "bad": true,
+       "say": [
+        "Region A is lost. Only the last seconds of data are missing.",
+        "Region A 不可用。只缺最后几秒的数据。"
+       ]
+      },
+      {
+       "on": [
+        "dns",
+        "dns>usr",
+        "usr",
+        "usr>b1",
+        "b1"
+       ],
+       "say": [
+        "Route 53 sends users to Region B at once. Nothing must be started first, the servers only have to grow. This takes minutes.",
+        "Route 53 立刻把用户转到 Region B。不需要先启动任何东西，服务器只需要扩容，几分钟就够。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "decide",
+   "title": [
+    "The cheapest strategy that fits",
+    "满足要求的最便宜策略"
+   ],
+   "start": "q1",
+   "nodes": {
+    "q1": {
+     "ask": [
+      "Are hours of downtime and hours of lost data acceptable?",
+      "能接受停机几小时，并丢失几小时的数据吗？"
+     ],
+     "options": [
+      [
+       [
+        "Yes",
+        "能"
+       ],
+       "bak"
+      ],
+      [
+       [
+        "No",
+        "不能"
+       ],
+       "q2"
+      ]
+     ]
+    },
+    "q2": {
+     "ask": [
+      "Can users wait tens of minutes while servers start?",
+      "用户能等几十分钟，让服务器启动吗？"
+     ],
+     "options": [
+      [
+       [
+        "Yes",
+        "能"
+       ],
+       "pil"
+      ],
+      [
+       [
+        "No",
+        "不能"
+       ],
+       "q3"
+      ]
+     ]
+    },
+    "q3": {
+     "ask": [
+      "Is an interruption of a few minutes acceptable?",
+      "能接受几分钟的中断吗？"
+     ],
+     "options": [
+      [
+       [
+        "Yes",
+        "能"
+       ],
+       "warm"
+      ],
+      [
+       [
+        "No, near zero",
+        "不能，要接近零"
+       ],
+       "act"
+      ]
+     ]
+    },
+    "bak": {
+     "result": [
+      "Backup and restore",
+      "备份与恢复"
+     ],
+     "why": [
+      "Only copies of data and templates are stored in the second Region. The more often you copy, the less you lose.",
+      "第二个 Region 只保存数据副本和模板。复制越频繁，丢失越少。"
+     ]
+    },
+    "pil": {
+     "result": [
+      "Pilot light",
+      "Pilot light"
+     ],
+     "why": [
+      "The data is live in the second Region, and the servers are started only in a disaster.",
+      "数据在第二个 Region 持续更新，服务器只在灾难时启动。"
+     ]
+    },
+    "warm": {
+     "result": [
+      "Warm standby",
+      "Warm standby"
+     ],
+     "why": [
+      "A small complete system is already running and only needs to grow.",
+      "一套小规模的完整系统已经在运行，只需要扩容。"
+     ]
+    },
+    "act": {
+     "result": [
+      "Multi-site active/active",
+      "多站点 active/active"
+     ],
+     "why": [
+      "Both Regions already serve users. It is the most expensive answer, so choose it only when the targets demand it.",
+      "两个 Region 都已经在服务用户。这是最贵的答案，只有目标要求时才选它。"
+     ]
+    }
+   }
+  }
+ ],
+ "resil-3": [
+  {
+   "type": "flow",
+   "title": [
+    "Three disasters, one database",
+    "三种灾难，一个数据库"
+   ],
+   "nodes": [
+    {
+     "id": "adm",
+     "at": [
+      1,
+      0
+     ],
+     "name": [
+      "Admin login",
+      "管理员登录"
+     ]
+    },
+    {
+     "id": "db",
+     "at": [
+      0,
+      1
+     ],
+     "name": [
+      "Primary database",
+      "主数据库"
+     ]
+    },
+    {
+     "id": "sb",
+     "at": [
+      2,
+      1
+     ],
+     "name": [
+      "Standby",
+      "备用实例"
+     ]
+    },
+    {
+     "id": "vault",
+     "at": [
+      0,
+      2
+     ],
+     "name": [
+      "Backup vault",
+      "备份保管库"
+     ]
+    },
+    {
+     "id": "neu",
+     "at": [
+      2,
+      2
+     ],
+     "name": [
+      "New database",
+      "新数据库"
+     ]
+    },
+    {
+     "id": "safe",
+     "at": [
+      0,
+      3
+     ],
+     "name": [
+      "Locked vault, other account",
+      "另一账户的锁定保管库"
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "name": [
+      "Production",
+      "生产账户"
+     ],
+     "from": [
+      0,
+      1
+     ],
+     "to": [
+      2,
+      2
+     ]
+    },
+    {
+     "name": [
+      "AZ a",
+      "AZ a"
+     ],
+     "from": [
+      0,
+      1
+     ],
+     "to": [
+      0,
+      1
+     ]
+    },
+    {
+     "name": [
+      "AZ b",
+      "AZ b"
+     ],
+     "from": [
+      2,
+      1
+     ],
+     "to": [
+      2,
+      1
+     ]
+    }
+   ],
+   "links": [
+    [
+     "adm",
+     "db"
+    ],
+    [
+     "db",
+     "sb"
+    ],
+    [
+     "db",
+     "vault"
+    ],
+    [
+     "vault",
+     "neu"
+    ],
+    [
+     "vault",
+     "safe"
+    ],
+    [
+     "safe",
+     "neu"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "AZ a fails",
+      "可用区 a 故障"
+     ],
+     "steps": [
+      {
+       "on": [
+        "db",
+        "db>sb",
+        "sb"
+       ],
+       "say": [
+        "Every write is copied to the standby in AZ b at once. This is replication.",
+        "每次写入都立即复制到可用区 b 的备用实例。这就是复制。"
+       ]
+      },
+      {
+       "on": [
+        "db"
+       ],
+       "bad": true,
+       "say": [
+        "AZ a loses power, and the primary database is gone.",
+        "可用区 a 断电，主数据库不可用。"
+       ]
+      },
+      {
+       "on": [
+        "sb"
+       ],
+       "say": [
+        "The standby has the same data and takes over by itself, in a minute or two. Against hardware failure, replication is the right tool.",
+        "备用实例有同样的数据，会在一两分钟内自动接管。对付硬件故障，复制是正确的工具。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Records deleted",
+      "记录被误删"
+     ],
+     "steps": [
+      {
+       "on": [
+        "adm",
+        "adm>db",
+        "db"
+       ],
+       "say": [
+        "An engineer runs a script that deletes all customers by mistake. For the database, this is a normal command.",
+        "工程师运行脚本，误删了所有客户记录。对数据库来说，这只是普通命令。"
+       ]
+      },
+      {
+       "on": [
+        "db",
+        "db>sb",
+        "sb"
+       ],
+       "bad": true,
+       "say": [
+        "The delete is copied too. A moment later the standby is just as empty, so a failover won't help.",
+        "删除操作也会被复制。片刻之后备用实例同样是空的，所以故障转移没有用。"
+       ]
+      },
+      {
+       "on": [
+        "vault",
+        "vault>neu",
+        "neu"
+       ],
+       "say": [
+        "A backup holds an **earlier** moment. Restore to one second before the script ran.",
+        "备份保存的是**更早**的时刻。可以恢复到脚本运行前的一秒。"
+       ]
+      },
+      {
+       "on": [
+        "neu"
+       ],
+       "say": [
+        "The restore creates a **new** database and doesn't touch the broken one. Then you point the app at the new one.",
+        "恢复会创建一个**新**数据库，不会改动损坏的那个。然后你把应用指向新数据库。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Admin login stolen",
+      "管理员登录被盗"
+     ],
+     "steps": [
+      {
+       "on": [
+        "vault",
+        "vault>safe",
+        "safe"
+       ],
+       "say": [
+        "Every backup is also copied to a separate account. Vault Lock in compliance mode blocks early deletion there, even by the root user.",
+        "每份备份还会复制到独立账户。那里的 Vault Lock 合规模式阻止任何人提前删除，根用户也不行。"
+       ]
+      },
+      {
+       "on": [
+        "adm",
+        "adm>db",
+        "db",
+        "sb",
+        "vault"
+       ],
+       "bad": true,
+       "say": [
+        "An attacker gets an administrator login for production. They delete the database, its standby and the backups in this account.",
+        "攻击者拿到生产账户的管理员登录，删除了数据库、备用实例和该账户中的备份。"
+       ]
+      },
+      {
+       "on": [
+        "safe",
+        "safe>neu",
+        "neu"
+       ],
+       "say": [
+        "The stolen login is worth nothing in the backup account. You bring the locked copy back and restore from it.",
+        "被盗的登录在备份账户里毫无用处。你把锁定的副本取回来，再用它恢复。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "decide",
+   "title": [
+    "Which protection helps?",
+    "哪种保护有用？"
+   ],
+   "start": "q1",
+   "nodes": {
+    "q1": {
+     "ask": [
+      "What must you survive?",
+      "要应对哪种情况？"
+     ],
+     "options": [
+      [
+       [
+        "A server or an AZ fails",
+        "服务器或可用区故障"
+       ],
+       "maz"
+      ],
+      [
+       [
+        "Someone deletes or corrupts data",
+        "有人删除或损坏数据"
+       ],
+       "pit"
+      ],
+      [
+       [
+        "Someone deletes the backups as well",
+        "连备份也被删除"
+       ],
+       "q2"
+      ],
+      [
+       [
+        "The whole Region is lost",
+        "整个 Region 不可用"
+       ],
+       "q3"
+      ]
+     ]
+    },
+    "q2": {
+     "ask": [
+      "Where does the danger come from?",
+      "危险来自哪里？"
+     ],
+     "options": [
+      [
+       [
+        "The whole production account is taken over",
+        "整个生产账户被控制"
+       ],
+       "xacc"
+      ],
+      [
+       [
+        "An administrator who may delete too much",
+        "权限过大的管理员"
+       ],
+       "lock"
+      ]
+     ]
+    },
+    "q3": {
+     "ask": [
+      "What must come back, and how fast?",
+      "要恢复什么，多快？"
+     ],
+     "options": [
+      [
+       [
+        "Data only, hours are fine",
+        "只要数据，几小时可以接受"
+       ],
+       "xreg"
+      ],
+      [
+       [
+        "Whole servers within minutes, without paying for full-size standby",
+        "整台服务器几分钟内恢复，又不想为全规格备用付费"
+       ],
+       "drs"
+      ]
+     ]
+    },
+    "maz": {
+     "result": [
+      "A standby in another AZ (Multi-AZ)",
+      "另一个可用区的备用实例（Multi-AZ）"
+     ],
+     "why": [
+      "The live copy takes over by itself within minutes.",
+      "实时副本会在几分钟内自动接管。"
+     ]
+    },
+    "pit": {
+     "result": [
+      "Point-in-time recovery or a snapshot",
+      "时间点恢复或快照"
+     ],
+     "why": [
+      "Only an earlier copy is free of the mistake. It is restored as a new database.",
+      "只有更早的副本不包含这个错误。它会恢复成一个新数据库。"
+     ]
+    },
+    "xacc": {
+     "result": [
+      "Backup copy in a separate account",
+      "在独立账户保存备份副本"
+     ],
+     "why": [
+      "A login stolen in production has no power there. Encrypt with a customer managed KMS key, so that the copy can be shared.",
+      "生产账户被盗的登录在那里没有权限。要用客户管理的 KMS 密钥加密，副本才能共享。"
+     ]
+    },
+    "lock": {
+     "result": [
+      "Vault Lock in compliance mode",
+      "合规模式的 Vault Lock"
+     ],
+     "why": [
+      "Nobody can delete a backup before its time, not even the root user.",
+      "任何人都不能提前删除备份，包括根用户。"
+     ]
+    },
+    "xreg": {
+     "result": [
+      "Backup copy in a second Region",
+      "在第二个 Region 保存备份副本"
+     ],
+     "why": [
+      "Snapshots belong to one Region, so the copy must exist before the disaster.",
+      "快照只属于一个 Region，所以副本必须在灾难之前就存在。"
+     ]
+    },
+    "drs": {
+     "result": [
+      "AWS Elastic Disaster Recovery",
+      "AWS Elastic Disaster Recovery"
+     ],
+     "why": [
+      "It copies disks all the time into a cheap staging area and starts full-size servers only when needed.",
+      "它持续把磁盘复制到低成本的暂存区，只在需要时才启动全规格服务器。"
+     ]
+    }
+   }
+  }
+ ],
+ "resil-4": [
+  {
+   "type": "flow",
+   "title": [
+    "Who notices what?",
+    "谁能发现什么？"
+   ],
+   "nodes": [
+    {
+     "id": "li",
+     "at": [
+      0,
+      0
+     ],
+     "name": [
+      "Li, an admin",
+      "管理员 Li"
+     ]
+    },
+    {
+     "id": "sg",
+     "at": [
+      1,
+      0
+     ],
+     "name": [
+      "Security group",
+      "安全组"
+     ]
+    },
+    {
+     "id": "ct",
+     "at": [
+      0,
+      1
+     ],
+     "name": [
+      "CloudTrail",
+      "CloudTrail"
+     ]
+    },
+    {
+     "id": "cfg",
+     "at": [
+      1,
+      1
+     ],
+     "name": [
+      "AWS Config",
+      "AWS Config"
+     ]
+    },
+    {
+     "id": "ssm",
+     "at": [
+      2,
+      1
+     ],
+     "name": [
+      "Automatic repair",
+      "自动修复"
+     ]
+    },
+    {
+     "id": "ec2",
+     "at": [
+      0,
+      2
+     ],
+     "name": [
+      "Web server",
+      "Web 服务器"
+     ]
+    },
+    {
+     "id": "sns",
+     "at": [
+      2,
+      2
+     ],
+     "name": [
+      "SNS message",
+      "SNS 通知"
+     ]
+    },
+    {
+     "id": "cw",
+     "at": [
+      1,
+      3
+     ],
+     "name": [
+      "CloudWatch",
+      "CloudWatch"
+     ]
+    }
+   ],
+   "groups": [],
+   "links": [
+    [
+     "li",
+     "sg"
+    ],
+    [
+     "li",
+     "ct"
+    ],
+    [
+     "sg",
+     "cfg"
+    ],
+    [
+     "cfg",
+     "ssm"
+    ],
+    [
+     "ssm",
+     "sg"
+    ],
+    [
+     "ec2",
+     "cw"
+    ],
+    [
+     "cw",
+     "sns"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "A port is opened",
+      "端口被打开"
+     ],
+     "steps": [
+      {
+       "on": [
+        "li",
+        "li>sg",
+        "sg"
+       ],
+       "say": [
+        "On Tuesday Li opens port 22 of a security group to the whole internet. This is a call to an AWS operation.",
+        "周二，Li 把安全组的 22 端口向整个互联网开放。这是一次 AWS 操作调用。"
+       ]
+      },
+      {
+       "on": [
+        "li",
+        "li>ct",
+        "ct"
+       ],
+       "say": [
+        "CloudTrail records **who** did it, when and from which address. It doesn't judge whether the change was good.",
+        "CloudTrail 记录是**谁**、什么时候、从哪个地址做的。它不判断这个改动好不好。"
+       ]
+      },
+      {
+       "on": [
+        "sg",
+        "sg>cfg",
+        "cfg"
+       ],
+       "bad": true,
+       "say": [
+        "AWS Config records **what the setup looks like** now and compares it with your rule. It reports a violation, but it didn't block the change.",
+        "AWS Config 记录**现在的设置是什么样**，并与你的规则比较。它报告违规，但没有阻止这次改动。"
+       ]
+      },
+      {
+       "on": [
+        "cfg",
+        "cfg>ssm",
+        "ssm",
+        "ssm>sg",
+        "sg"
+       ],
+       "say": [
+        "The rule can start a Systems Manager Automation that closes the port again.",
+        "该规则可以启动 Systems Manager Automation，把端口重新关闭。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "The server is slow",
+      "服务器很慢"
+     ],
+     "steps": [
+      {
+       "on": [
+        "ec2",
+        "ec2>cw",
+        "cw"
+       ],
+       "say": [
+        "On Monday the site is slow. EC2 sends its CPU metric to CloudWatch by itself, and it shows 95%.",
+        "周一网站很慢。EC2 会自动把 CPU 指标发送到 CloudWatch，显示为 95%。"
+       ]
+      },
+      {
+       "on": [
+        "cw",
+        "cw>sns",
+        "sns"
+       ],
+       "say": [
+        "An alarm watches this metric. When it stays above the limit, SNS notifies the team. An alarm can also add servers.",
+        "告警监视这个指标。持续超过阈值时，SNS 会通知团队。告警也可以触发增加服务器。"
+       ]
+      },
+      {
+       "on": [
+        "ct",
+        "cfg"
+       ],
+       "say": [
+        "CloudTrail and Config can't help here. Nobody changed anything, and neither of them shows how busy the server is.",
+        "CloudTrail 和 Config 在这里帮不上忙。没有人改过任何东西，它们也不显示服务器有多忙。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Memory is full",
+      "内存已满"
+     ],
+     "off": [
+      "cw>sns"
+     ],
+     "steps": [
+      {
+       "on": [
+        "ec2"
+       ],
+       "say": [
+        "The app has filled the server's memory and answers very slowly. The CPU is almost idle.",
+        "应用占满了服务器内存，响应非常慢。CPU 却几乎空闲。"
+       ]
+      },
+      {
+       "on": [
+        "ec2",
+        "ec2>cw",
+        "cw"
+       ],
+       "bad": true,
+       "say": [
+        "CloudWatch shows a healthy CPU and nothing about memory. AWS can't look inside your operating system, so no alarm rings.",
+        "CloudWatch 显示 CPU 正常，却没有内存数据。AWS 看不到你的操作系统内部，所以不会触发告警。"
+       ]
+      },
+      {
+       "on": [
+        "ec2",
+        "cw"
+       ],
+       "say": [
+        "Install the **CloudWatch agent** on the server. It sends memory use and disk space as metrics, and an alarm can watch them.",
+        "在服务器上安装 **CloudWatch agent**。它把内存使用率和磁盘空间作为指标发送，告警就能监视它们。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "match",
+   "title": [
+    "Which service answers this?",
+    "哪个服务能回答？"
+   ],
+   "pairs": [
+    [
+     [
+      "Who deleted the test bucket last night?",
+      "昨晚是谁删除了测试存储桶？"
+     ],
+     [
+      "CloudTrail event history",
+      "CloudTrail 事件历史"
+     ]
+    ],
+    [
+     [
+      "Who downloaded salaries.xlsx from S3?",
+      "谁从 S3 下载了 salaries.xlsx？"
+     ],
+     [
+      "CloudTrail data events",
+      "CloudTrail 数据事件"
+     ]
+    ],
+    [
+     [
+      "Was this disk encrypted in March?",
+      "这块磁盘三月份时加密了吗？"
+     ],
+     [
+      "AWS Config",
+      "AWS Config"
+     ]
+    ],
+    [
+     [
+      "Which of six services makes the request slow?",
+      "六个服务中，是哪一个拖慢了请求？"
+     ],
+     [
+      "X-Ray",
+      "X-Ray"
+     ]
+    ],
+    [
+     [
+      "Is the disk of this server almost full?",
+      "这台服务器的磁盘快满了吗？"
+     ],
+     [
+      "CloudWatch agent",
+      "CloudWatch agent"
+     ]
+    ],
+    [
+     [
+      "Can we get a message when CPU stays above 80%?",
+      "CPU 持续高于 80% 时能通知我们吗？"
+     ],
+     [
+      "CloudWatch alarm",
+      "CloudWatch 告警"
+     ]
+    ]
+   ]
+  }
+ ],
+ "resil-5": [
+  {
+   "type": "flow",
+   "title": [
+    "Rebuilding in a second Region",
+    "在第二个 Region 重建"
+   ],
+   "nodes": [
+    {
+     "id": "tpl",
+     "at": [
+      1,
+      0
+     ],
+     "name": [
+      "Template file",
+      "模板文件"
+     ]
+    },
+    {
+     "id": "sa",
+     "at": [
+      0,
+      1
+     ],
+     "name": [
+      "CloudFormation stack",
+      "CloudFormation 堆栈"
+     ]
+    },
+    {
+     "id": "sb",
+     "at": [
+      2,
+      1
+     ],
+     "name": [
+      "CloudFormation stack",
+      "CloudFormation 堆栈"
+     ]
+    },
+    {
+     "id": "qa",
+     "at": [
+      0,
+      2
+     ],
+     "name": [
+      "EC2 quota: 200 vCPU",
+      "EC2 配额 200 vCPU"
+     ]
+    },
+    {
+     "id": "qb",
+     "at": [
+      2,
+      2
+     ],
+     "name": [
+      "EC2 quota",
+      "EC2 配额"
+     ]
+    },
+    {
+     "id": "va",
+     "at": [
+      0,
+      3
+     ],
+     "name": [
+      "40 servers",
+      "40 台服务器"
+     ]
+    },
+    {
+     "id": "hand",
+     "at": [
+      1,
+      3
+     ],
+     "name": [
+      "Manual change",
+      "手工改动"
+     ]
+    },
+    {
+     "id": "vb",
+     "at": [
+      2,
+      3
+     ],
+     "name": [
+      "Copy of the servers",
+      "服务器副本"
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "name": [
+      "Region A",
+      "Region A"
+     ],
+     "from": [
+      0,
+      0
+     ],
+     "to": [
+      0,
+      3
+     ]
+    },
+    {
+     "name": [
+      "Region B",
+      "Region B"
+     ],
+     "from": [
+      2,
+      0
+     ],
+     "to": [
+      2,
+      3
+     ]
+    }
+   ],
+   "links": [
+    [
+     "tpl",
+     "sa"
+    ],
+    [
+     "tpl",
+     "sb"
+    ],
+    [
+     "sa",
+     "qa"
+    ],
+    [
+     "qa",
+     "va"
+    ],
+    [
+     "sb",
+     "qb"
+    ],
+    [
+     "qb",
+     "vb"
+    ],
+    [
+     "hand",
+     "va"
+    ]
+   ],
+   "scenarios": [
+    {
+     "name": [
+      "Prepared",
+      "做好准备"
+     ],
+     "off": [
+      "hand"
+     ],
+     "steps": [
+      {
+       "on": [
+        "tpl",
+        "tpl>sa",
+        "sa"
+       ],
+       "say": [
+        "The whole setup is described in one text file. CloudFormation reads it and creates everything as one unit, a stack.",
+        "整个环境写在一个文本文件里。CloudFormation 读取它，把所有资源作为一个整体（堆栈）创建。"
+       ]
+      },
+      {
+       "on": [
+        "tpl",
+        "tpl>sb",
+        "sb"
+       ],
+       "say": [
+        "Region A is lost. The same template builds the same system in Region B, with nothing forgotten.",
+        "Region A 不可用。同一个模板在 Region B 建立同样的系统，不会遗漏任何东西。"
+       ]
+      },
+      {
+       "on": [
+        "sb",
+        "sb>qb",
+        "qb",
+        "qb>vb",
+        "vb"
+       ],
+       "say": [
+        "The team raised the EC2 quota in Region B months ago, so all 40 servers start.",
+        "团队几个月前就提高了 Region B 的 EC2 配额，所以 40 台服务器全部启动。"
+       ]
+      },
+      {
+       "on": [
+        "vb"
+       ],
+       "say": [
+        "The template creates resources, not their contents. Data must come from replication or backups.",
+        "模板创建的是资源，不是里面的内容。数据必须来自复制或备份。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Quota forgotten",
+      "忘了配额"
+     ],
+     "off": [
+      "hand"
+     ],
+     "steps": [
+      {
+       "on": [
+        "va",
+        "qa"
+       ],
+       "say": [
+        "Region A runs 40 servers. Its quota was raised long ago, and everybody has forgotten about it.",
+        "Region A 运行 40 台服务器。它的配额很久以前就提高过，大家都忘了这件事。"
+       ]
+      },
+      {
+       "on": [
+        "tpl",
+        "tpl>sb",
+        "sb",
+        "sb>qb",
+        "qb"
+       ],
+       "say": [
+        "During the disaster, the template starts in Region B. Quotas count **per Region**, and nobody ever used this one.",
+        "灾难发生时，模板在 Region B 开始执行。配额**按 Region** 计算，而这个 Region 从来没有用过。"
+       ]
+      },
+      {
+       "on": [
+        "qb",
+        "qb>vb",
+        "vb"
+       ],
+       "bad": true,
+       "say": [
+        "After a few servers comes \"limit exceeded\", and the recovery stops halfway. Raise the quota in Region B before you need it.",
+        "启动几台后就出现“超出限额”，恢复在中途停止。要在需要之前就提高 Region B 的配额。"
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      "Changed by hand",
+      "手工改动"
+     ],
+     "steps": [
+      {
+       "on": [
+        "hand",
+        "hand>va",
+        "va"
+       ],
+       "say": [
+        "Someone fixes a problem on a Friday night by changing a firewall rule by hand. The template doesn't know about it.",
+        "有人在周五晚上手工修改防火墙规则来解决问题。模板并不知道这件事。"
+       ]
+      },
+      {
+       "on": [
+        "tpl",
+        "tpl>sb",
+        "sb",
+        "sb>qb",
+        "qb",
+        "qb>vb",
+        "vb"
+       ],
+       "bad": true,
+       "say": [
+        "The copy in Region B is built from the template, so the fix is missing there and the old problem returns.",
+        "Region B 的副本由模板建立，所以缺少这个修复，老问题又出现了。"
+       ]
+      },
+      {
+       "on": [
+        "sa",
+        "va"
+       ],
+       "say": [
+        "**Drift detection** compares the stack with reality and lists such changes. Put the fix into the template, then update both stacks.",
+        "**漂移检测**把堆栈与实际情况比较，列出这类改动。把修复写进模板，再更新两个堆栈。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "match",
+   "title": [
+    "Which tool does this job?",
+    "哪个工具完成这项工作？"
+   ],
+   "pairs": [
+    [
+     [
+      "See what an update will replace before you run it",
+      "执行更新之前，先看它会替换什么"
+     ],
+     [
+      "Change set",
+      "变更集（change set）"
+     ]
+    ],
+    [
+     [
+      "Find settings that no longer agree with the template",
+      "找出与模板不再一致的设置"
+     ],
+     [
+      "Drift detection",
+      "漂移检测（drift detection）"
+     ]
+    ],
+    [
+     [
+      "Give 60 accounts and all new ones the same baseline",
+      "给 60 个账户以及以后的新账户同样的基线"
+     ],
+     [
+      "StackSets",
+      "StackSets"
+     ]
+    ],
+    [
+     [
+      "Keep the database when its stack is deleted",
+      "删除堆栈时保留数据库"
+     ],
+     [
+      "DeletionPolicy",
+      "DeletionPolicy"
+     ]
+    ],
+    [
+     [
+      "Restart one service on 300 servers at once",
+      "同时在 300 台服务器上重启某个服务"
+     ],
+     [
+      "Run Command",
+      "Run Command"
+     ]
+    ],
+    [
+     [
+      "Go back by starting servers from the previous image",
+      "用上一个镜像启动服务器来回退"
+     ],
+     [
+      "Immutable deployment",
+      "不可变部署"
+     ]
+    ]
+   ]
+  }
+ ]
+}

@@ -1,0 +1,3153 @@
+{
+ "lessons": [
+  {
+   "id": "edge-1",
+   "title": [
+    "CloudFront: caching and private content",
+    "CloudFront：缓存与私有内容"
+   ],
+   "ask": [
+    "Your photos sit in one S3 bucket in Ireland. Viewers in Australia wait two seconds for each one, and the same photos are requested thousands of times. What would you change, and why is a bigger server not the answer?",
+    "你的照片存放在爱尔兰的一个 S3 存储桶中。澳大利亚的访问者每张都要等两秒，而同样的照片被请求了成千上万次。你会改变什么？为什么换更大的服务器不是答案？"
+   ],
+   "answer": [
+    "Keep copies near the viewers. The delay is distance, not computing power, so only a nearby cache removes it. That is what CloudFront does.",
+    "把副本放在访问者附近。延迟来自距离而不是计算能力，只有就近缓存才能消除它。CloudFront 做的正是这件事。"
+   ],
+   "body": [
+    "**Amazon CloudFront** is a **CDN (content delivery network)**: it serves your content from **edge locations**, AWS sites in hundreds of cities. A viewer connects to a nearby edge. If the edge has a copy (a **cache hit**), it answers at once. If not, it fetches from the **origin**, your real server.\n\n### Origins and behaviors\nAn origin can be an S3 bucket, a load balancer, API Gateway, or any HTTP server, including one in your own data centre. A **cache behavior** matches a path and picks the origin and caching rules, so `/images/*` can go to S3 while `/api/*` goes to a load balancer with caching off. Even uncached requests gain, because they travel most of the way on the AWS network.\n\n### Caching\n- **TTL (time to live)** is how long an edge keeps a copy.\n- The **cache key** is what makes two requests \"the same\". Every header, cookie or query string you add to it splits the cache and lowers the hit ratio. Include only what changes the response.\n- To replace content, publish versioned names such as `app.v42.js`. An **invalidation** removes copies early.\n- **Origin Shield** adds one shared cache layer in front of the origin, so far fewer requests reach it.\n\n### Access control\n\n| Need | Feature |\n|---|---|\n| Only CloudFront may read the bucket | OAC (origin access control) plus a bucket policy |\n| Load balancer with no public address | VPC origin |\n| Paid access to one file | Signed URL |\n| Paid access to many files, URLs unchanged | Signed cookies |\n| Block or allow whole countries | Geographic restriction |\n\n### Code at the edge\n\n| | CloudFront Functions | Lambda@Edge |\n|---|---|---|\n| Runs at | Viewer request and response | Viewer and origin, request and response |\n| Duration | Under a millisecond | Up to seconds |\n| Good for | Redirects, header changes, URL rewrites at huge scale | Larger code, libraries, request bodies, work only on cache misses |\n\n### Origin failover\nAn **origin group** has a primary and a secondary origin. If the primary returns the error codes you chose, or times out, CloudFront tries the secondary. It works for `GET`, `HEAD` and `OPTIONS` requests, not for writes such as `POST`.",
+    "**Amazon CloudFront** 是一个 **CDN（内容分发网络）**：它从**边缘站点**（AWS 在数百个城市的站点）提供你的内容。访问者连接到附近的边缘站点。如果那里有副本（**缓存命中**），就立即返回；如果没有，就从**源站**（你真正的服务器）获取。\n\n### 源站与缓存行为\n源站可以是 S3 存储桶、负载均衡器、API Gateway，或任何 HTTP 服务器，包括你自己数据中心里的服务器。**缓存行为**按路径匹配，并决定使用哪个源站和缓存规则，因此 `/images/*` 可以指向 S3，而 `/api/*` 指向负载均衡器并关闭缓存。即使是不缓存的请求也会受益，因为大部分路程走的是 AWS 网络。\n\n### 缓存\n- **TTL（生存时间）** 是边缘站点保留副本的时长。\n- **缓存键**决定哪些请求算“相同”。每加入一个标头、Cookie 或查询字符串，都会拆分缓存、降低命中率。只加入会影响响应内容的部分。\n- 更新内容时，使用带版本的文件名，例如 `app.v42.js`。**失效（invalidation）** 可以提前删除副本。\n- **Origin Shield** 在源站前增加一个共享缓存层，使到达源站的请求大幅减少。\n\n### 访问控制\n\n| 需求 | 功能 |\n|---|---|\n| 只有 CloudFront 能读取存储桶 | OAC（源访问控制）加存储桶策略 |\n| 负载均衡器没有公网地址 | VPC 源（VPC origin） |\n| 付费访问单个文件 | 签名 URL |\n| 付费访问多个文件，且 URL 不变 | 签名 Cookie |\n| 按国家整体允许或阻止 | 地理限制 |\n\n### 边缘代码\n\n| | CloudFront Functions | Lambda@Edge |\n|---|---|---|\n| 运行位置 | 查看器请求和响应 | 查看器和源站的请求与响应 |\n| 时长 | 不到一毫秒 | 可达数秒 |\n| 适合 | 超大规模的重定向、标头修改、URL 重写 | 较大的代码、依赖库、请求正文、只在缓存未命中时执行的工作 |\n\n### 源站故障转移\n**源组**包含一个主源站和一个备用源站。当主源站返回你指定的错误码或超时时，CloudFront 会尝试备用源站。它适用于 `GET`、`HEAD` 和 `OPTIONS` 请求，不适用于 `POST` 等写操作。"
+   ],
+   "cues": [
+    [
+     [
+      "global users, static content, reduce latency or origin load",
+      "全球用户、静态内容、降低延迟或源站负载"
+     ],
+     [
+      "Amazon CloudFront",
+      "Amazon CloudFront"
+     ]
+    ],
+    [
+     [
+      "bucket must be readable only through CloudFront",
+      "存储桶只能通过 CloudFront 读取"
+     ],
+     [
+      "OAC with a bucket policy",
+      "OAC 加存储桶策略"
+     ]
+    ],
+    [
+     [
+      "subscribers, many files, URLs must not change",
+      "订阅用户、大量文件、URL 不能改变"
+     ],
+     [
+      "Signed cookies",
+      "签名 Cookie"
+     ]
+    ],
+    [
+     [
+      "time-limited link to one file",
+      "单个文件的限时链接"
+     ],
+     [
+      "Signed URL",
+      "签名 URL"
+     ]
+    ],
+    [
+     [
+      "simple header or URL change at millions of requests per second",
+      "每秒数百万请求下的简单标头或 URL 修改"
+     ],
+     [
+      "CloudFront Functions",
+      "CloudFront Functions"
+     ]
+    ],
+    [
+     [
+      "block viewers from certain countries",
+      "阻止某些国家的访问者"
+     ],
+     [
+      "CloudFront geographic restriction",
+      "CloudFront 地理限制"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "\"CloudFront is only for static files.\" It also speeds up dynamic requests and uploads by carrying them over the AWS network, without caching them.",
+     "“CloudFront 只适合静态文件。”它也能让动态请求和上传经由 AWS 网络传输而加速，只是不缓存。"
+    ],
+    [
+     "\"Forward all headers to be safe.\" Every extra value in the cache key splits the cache, and the hit ratio falls.",
+     "“为保险起见转发所有标头。”缓存键中每多一个值都会拆分缓存，命中率随之下降。"
+    ],
+    [
+     "\"Origin failover also protects writes.\" It works only for GET, HEAD and OPTIONS.",
+     "“源站故障转移也能保护写操作。”它只适用于 GET、HEAD 和 OPTIONS。"
+    ],
+    [
+     "\"Use OAI for private buckets.\" OAI is the older method. OAC replaces it and supports SSE-KMS.",
+     "“私有存储桶使用 OAI。”OAI 是旧方法，已由 OAC 取代，OAC 还支持 SSE-KMS。"
+    ]
+   ]
+  },
+  {
+   "id": "edge-2",
+   "title": [
+    "Route 53: records, routing and hybrid DNS",
+    "Route 53：记录、路由与混合 DNS"
+   ],
+   "ask": [
+    "You run the same application in two Regions. A film licence allows some films only for viewers in Germany. Would you send people to the Region with the lowest delay, or decide by where they are?",
+    "你在两个区域运行同一应用。某些影片的授权只允许德国的观众观看。你会把用户送到延迟最低的区域，还是根据他们所在的位置决定？"
+   ],
+   "answer": [
+    "By where they are. The lowest delay can send a German viewer to any Region, while the licence depends on the viewer's country. That is geolocation routing, not latency routing.",
+    "根据他们所在的位置。延迟最低的区域可能是任何一个，而授权取决于观众所在的国家。这是地理位置路由，而不是延迟路由。"
+   ],
+   "body": [
+    "**DNS (Domain Name System)** turns a name into an address. **Amazon Route 53** is AWS's DNS service. A **hosted zone** holds the records for one domain. Route 53 only answers the question \"which address?\". The traffic itself never passes through it.\n\n### Alias or CNAME\n\n| | Alias record | CNAME record |\n|---|---|---|\n| Points to | AWS resources such as a load balancer, CloudFront or an S3 website | Any DNS name |\n| Works at the root name (`example.com`) | Yes | No |\n| Query charge for AWS targets | None | Yes |\n\n### Routing policies\n\n| Policy | Answer depends on | Typical clue |\n|---|---|---|\n| Simple | Nothing | One resource |\n| Weighted | Percentages you set | Send 10% to a new version |\n| Latency | Lowest network delay to a Region | Best performance for global users |\n| Failover | Health of the primary | Active-passive disaster recovery |\n| Geolocation | Where the **user** is | Legal rules, language, licensed content |\n| Geoproximity | Distance to **resources**, adjustable by a bias | Shift part of an area to another Region |\n| IP-based | The user's network range | Known provider or office ranges |\n| Multivalue answer | Up to eight healthy records at random | Simple spreading without a load balancer |\n\nWith geolocation, add a **default** record, or users from unlisted places get no answer.\n\n### Health checks\nHealth checkers around the internet test an endpoint. Unhealthy records are left out of answers. They cannot reach private addresses, so for a private resource base the health check on a **CloudWatch alarm**. DNS answers are cached for the record's TTL, so failover is never instant. Use a short TTL for records that may fail over.\n\n### Private DNS and hybrid\nA **private hosted zone** answers only inside the VPCs you associate. The built-in **VPC Resolver** (formerly Route 53 Resolver) handles queries inside a VPC. To join it with a data centre:\n- **Inbound endpoint**: on-premises servers send queries **in** to AWS, for example to resolve a private hosted zone.\n- **Outbound endpoint** with a forwarding rule: VPC queries for `corp.example.com` go **out** to on-premises DNS servers.\n\nBoth need a network connection such as a VPN, and addresses in two Availability Zones for resilience.",
+    "**DNS（域名系统）** 把名称转换成地址。**Amazon Route 53** 是 AWS 的 DNS 服务。**托管区**保存一个域名的所有记录。Route 53 只回答“地址是哪个”，流量本身从不经过它。\n\n### Alias 还是 CNAME\n\n| | Alias 记录（别名记录） | CNAME 记录 |\n|---|---|---|\n| 指向 | 负载均衡器、CloudFront、S3 网站等 AWS 资源 | 任意 DNS 名称 |\n| 能否用于根域名（`example.com`） | 能 | 不能 |\n| 指向 AWS 目标时的查询费用 | 无 | 有 |\n\n### 路由策略\n\n| 策略 | 答案取决于 | 常见线索 |\n|---|---|---|\n| 简单 | 无 | 只有一个资源 |\n| 加权 | 你设定的比例 | 把 10% 的流量发给新版本 |\n| 延迟 | 到哪个区域的网络延迟最低 | 为全球用户提供最佳性能 |\n| 故障转移 | 主资源的健康状况 | 主备式灾难恢复 |\n| 地理位置 | **用户**所在地 | 法律规定、语言、授权内容 |\n| 地理邻近 | 与**资源**的距离，可用偏差值调整 | 把某片地区的一部分流量移到另一个区域 |\n| 基于 IP | 用户所在的网段 | 已知的运营商或办公室网段 |\n| 多值应答 | 随机返回最多八条健康记录 | 不用负载均衡器的简单分散 |\n\n使用地理位置路由时，要添加一条**默认**记录，否则未列出地区的用户得不到答案。\n\n### 健康检查\n分布在互联网各地的检查程序会测试端点，不健康的记录不会出现在应答中。它们无法访问私有地址，因此对私有资源应让健康检查基于 **CloudWatch 警报**。DNS 应答会按记录的 TTL 被缓存，所以故障转移不会瞬间完成。对可能发生故障转移的记录使用较短的 TTL。\n\n### 私有 DNS 与混合环境\n**私有托管区**只在你关联的 VPC 内应答。内置的 **VPC Resolver**（原名 Route 53 Resolver）处理 VPC 内的查询。要与数据中心打通：\n- **入站终端节点**：本地服务器把查询发**进** AWS，例如解析私有托管区。\n- 带转发规则的**出站终端节点**：VPC 中对 `corp.example.com` 的查询发**出**到本地 DNS 服务器。\n\n两者都需要 VPN 等网络连接，并应在两个可用区中设置地址以保证弹性。"
+   ],
+   "cues": [
+    [
+     [
+      "root domain must point to a load balancer or CloudFront",
+      "根域名必须指向负载均衡器或 CloudFront"
+     ],
+     [
+      "Alias record",
+      "Alias 记录"
+     ]
+    ],
+    [
+     [
+      "send a small share of users to a new version",
+      "把一小部分用户引到新版本"
+     ],
+     [
+      "Weighted routing",
+      "加权路由"
+     ]
+    ],
+    [
+     [
+      "best response time from several Regions",
+      "从多个区域获得最佳响应时间"
+     ],
+     [
+      "Latency routing",
+      "延迟路由"
+     ]
+    ],
+    [
+     [
+      "content by country, legal restrictions",
+      "按国家提供内容、法律限制"
+     ],
+     [
+      "Geolocation routing",
+      "地理位置路由"
+     ]
+    ],
+    [
+     [
+      "on-premises servers must resolve names in a private hosted zone",
+      "本地服务器必须解析私有托管区中的名称"
+     ],
+     [
+      "VPC Resolver inbound endpoint",
+      "VPC Resolver 入站终端节点"
+     ]
+    ],
+    [
+     [
+      "EC2 must resolve on-premises names",
+      "EC2 必须解析本地名称"
+     ],
+     [
+      "Outbound endpoint and forwarding rule",
+      "出站终端节点和转发规则"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "\"A CNAME works at example.com.\" DNS does not allow a CNAME at the root of a zone. Use an alias record.",
+     "“CNAME 可以用在 example.com 上。”DNS 不允许在托管区根部使用 CNAME，应使用 Alias 记录。"
+    ],
+    [
+     "\"Geolocation gives the fastest answer.\" It follows the user's location, not speed. Use latency routing for speed.",
+     "“地理位置路由响应最快。”它依据用户位置，而不是速度。追求速度应使用延迟路由。"
+    ],
+    [
+     "\"Route 53 health checks can test a private instance.\" The checkers are on the internet. Use a health check that follows a CloudWatch alarm.",
+     "“Route 53 健康检查可以测试私有实例。”检查程序位于互联网上，应使用跟随 CloudWatch 警报的健康检查。"
+    ]
+   ]
+  },
+  {
+   "id": "edge-3",
+   "title": [
+    "Global Accelerator compared with CloudFront",
+    "Global Accelerator 与 CloudFront 对比"
+   ],
+   "ask": [
+    "A multiplayer game sends small UDP messages, and each one is different. Would a cache near the players help? If not, what could still make the journey faster?",
+    "一款多人游戏发送很小的 UDP 消息，每条都不同。在玩家附近放缓存有用吗？如果没用，还有什么能让传输更快？"
+   ],
+   "answer": [
+    "A cache cannot help, because nothing repeats. You can still move the traffic from the public internet to a private network as early as possible. Global Accelerator does that.",
+    "缓存没有用，因为没有重复的内容。但仍可以让流量尽早离开公共互联网、进入专用网络。Global Accelerator 做的就是这件事。"
+   ],
+   "body": [
+    "**AWS Global Accelerator** gives your application two fixed public IP addresses that are announced from AWS edge locations worldwide. This is called **anycast**: the same address exists in many places, and the internet takes each user to the nearest one. From there, traffic rides the AWS network to a healthy endpoint in your Region.\n\n### How it is built\n1. A **listener** accepts TCP or UDP ports. TCP carries web and most business traffic. UDP carries games, voice and other real-time traffic.\n2. An **endpoint group** exists per Region. Its **traffic dial** sets what share of the traffic aimed at that Region it accepts, which helps with gradual releases.\n3. **Endpoints** are Application Load Balancers, Network Load Balancers, EC2 instances or Elastic IP addresses, each with a weight.\n\n### Compared with its neighbours\n\n| | CloudFront | Global Accelerator | Route 53 latency routing |\n|---|---|---|---|\n| Main job | Cache and deliver HTTP content | Carry any TCP or UDP traffic on a better path | Choose an address by DNS |\n| Stores copies | Yes | No | No |\n| Fixed addresses for clients | Not by default | Yes, two | No |\n| Region failover | Origin group, for reads | Usually within a minute, no DNS change | Waits for cached DNS answers |\n| Traffic passes through it | Yes | Yes | No |\n\n### Deciding\n- Images, video, downloads, web pages: **CloudFront**. Content that can be cached is answered at the edge, which no faster path can beat.\n- Multiplayer game, voice, or a private TCP protocol: **Global Accelerator**.\n- \"Customers must allow our addresses in their firewall\": **Global Accelerator**, because the two addresses never change even when you replace load balancers or add Regions.\n- \"Failover is slow because clients cache DNS\": **Global Accelerator**. The address stays the same, and only the destination behind it changes.\n\n### Two details that appear in options\nShield Standard protects both services automatically. WAF does not attach to Global Accelerator itself, so attach it to the Application Load Balancer behind it.\n\nNeither service copies your data between Regions. If you fail over to a second Region, the database there is your own design problem.",
+    "**AWS Global Accelerator** 为你的应用提供两个固定的公网 IP 地址，这两个地址从全球的 AWS 边缘站点同时对外公布。这叫**任播（anycast）**：同一个地址存在于许多地方，互联网会把每个用户带到最近的一处。之后流量沿 AWS 网络到达你所在区域中健康的端点。\n\n### 组成\n1. **侦听器**接收 TCP 或 UDP 端口的流量。TCP 承载网页和大多数业务流量，UDP 承载游戏、语音等实时流量。\n2. 每个区域有一个**端点组**。它的**流量拨盘（traffic dial）** 决定该区域接收多少比例原本流向它的流量，适合逐步发布。\n3. **端点**可以是 Application Load Balancer、Network Load Balancer、EC2 实例或弹性 IP 地址，各自带有权重。\n\n### 与相近服务对比\n\n| | CloudFront | Global Accelerator | Route 53 延迟路由 |\n|---|---|---|---|\n| 主要工作 | 缓存并分发 HTTP 内容 | 让任意 TCP 或 UDP 流量走更好的路径 | 通过 DNS 选择地址 |\n| 保存副本 | 是 | 否 | 否 |\n| 给客户端固定地址 | 默认没有 | 有，两个 | 没有 |\n| 区域故障转移 | 源组，仅限读取 | 通常一分钟内，无需改 DNS | 要等待缓存的 DNS 应答过期 |\n| 流量是否经过它 | 是 | 是 | 否 |\n\n### 如何选择\n- 图片、视频、下载、网页：**CloudFront**。可缓存的内容直接由边缘站点应答，再快的路径也比不上。\n- 多人游戏、语音或私有 TCP 协议：**Global Accelerator**。\n- “客户必须在防火墙中放行我们的地址”：**Global Accelerator**，因为即使更换负载均衡器或增加区域，这两个地址也不会变。\n- “客户端缓存 DNS，导致故障转移很慢”：**Global Accelerator**。地址保持不变，变的只是它背后的目的地。\n\n### 选项中常见的两个细节\nShield Standard 会自动保护这两项服务。WAF 不能直接关联到 Global Accelerator，应关联到它后面的 Application Load Balancer。\n\n这两项服务都不会在区域之间复制你的数据。如果要切换到第二个区域，那里的数据库需要你自己设计。"
+   ],
+   "cues": [
+    [
+     [
+      "UDP, gaming, voice, or a non-HTTP protocol for global users",
+      "面向全球用户的 UDP、游戏、语音或非 HTTP 协议"
+     ],
+     [
+      "AWS Global Accelerator",
+      "AWS Global Accelerator"
+     ]
+    ],
+    [
+     [
+      "two fixed IP addresses for customer firewalls",
+      "供客户防火墙放行的两个固定 IP 地址"
+     ],
+     [
+      "AWS Global Accelerator",
+      "AWS Global Accelerator"
+     ]
+    ],
+    [
+     [
+      "Region failover without waiting for DNS caches",
+      "区域故障转移，无需等待 DNS 缓存"
+     ],
+     [
+      "AWS Global Accelerator",
+      "AWS Global Accelerator"
+     ]
+    ],
+    [
+     [
+      "cache images and video worldwide",
+      "在全球缓存图片和视频"
+     ],
+     [
+      "Amazon CloudFront",
+      "Amazon CloudFront"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "\"Global Accelerator caches content.\" It stores nothing. It only gives traffic a better path.",
+     "“Global Accelerator 会缓存内容。”它不保存任何内容，只为流量提供更好的路径。"
+    ],
+    [
+     "\"Route 53 latency routing speeds up the network path.\" It picks a Region. The traffic still crosses the public internet.",
+     "“Route 53 延迟路由会加快网络路径。”它只选择区域，流量仍然经过公共互联网。"
+    ],
+    [
+     "\"I can attach WAF to an accelerator.\" Attach WAF to the Application Load Balancer behind it.",
+     "“可以把 WAF 关联到加速器。”应把 WAF 关联到它后面的 Application Load Balancer。"
+    ]
+   ]
+  },
+  {
+   "id": "edge-4",
+   "title": [
+    "Site-to-Site VPN and Direct Connect",
+    "Site-to-Site VPN 与 Direct Connect"
+   ],
+   "ask": [
+    "A factory needs a private link to AWS with steady response times, and it must work by Friday. The private line takes two months to install. What do you do in each period?",
+    "一家工厂需要一条响应时间稳定的私有链路连接 AWS，并且周五前必须可用。专线安装需要两个月。每个阶段你会怎么做？"
+   ],
+   "answer": [
+    "Start with a VPN over the existing internet line this week. When the private line is ready, make it the main path and keep the VPN as the backup.",
+    "本周先在现有互联网线路上建立 VPN。专线就绪后把它作为主路径，并保留 VPN 作为备用。"
+   ],
+   "body": [
+    "There are two ways to join a data centre to your VPCs.\n\n| | Site-to-Site VPN | AWS Direct Connect |\n|---|---|---|\n| Path | Over the internet | Private physical link through a Direct Connect location |\n| Time to set up | Minutes to hours | Weeks or longer |\n| Encrypted | Yes, always (IPsec) | **No**, not by default |\n| Speed | Per tunnel, 1.25 Gbps standard (5 Gbps option with a transit gateway) | From 50 Mbps to 400 Gbps |\n| Delay | Varies with the internet | Consistent |\n| Cost pattern | Low hourly charge | Port charge, cheaper data out at volume |\n\n**IPsec** is the standard that encrypts VPN traffic. **BGP** is the protocol by which routers tell each other which networks they can reach, and it lets traffic move to another path by itself.\n\n### VPN parts\n- **Customer gateway**: represents your router.\n- **Virtual private gateway**: the AWS end for one VPC. **Transit gateway**: a hub for many VPCs. With BGP it can also spread traffic over several VPN connections.\n- Each VPN connection has **two tunnels** ending in different Availability Zones. Your own router can still be a single point of failure, so add a second one.\n\n### Direct Connect parts\nA **virtual interface (VIF)** is a logical lane on the link:\n- **Private VIF**: to VPCs.\n- **Public VIF**: to public AWS services such as S3.\n- **Transit VIF**: to a transit gateway.\n\nA **Direct Connect gateway** is a global object that lets one link reach VPCs in several Regions and accounts. It does not route between those VPCs.\n\n### Encrypting Direct Connect\n\n| Option | Protects |\n|---|---|\n| MACsec | The link itself, on dedicated connections of 10 Gbps and above at supported locations |\n| Site-to-Site VPN over Direct Connect | Traffic from your router to AWS, with IPsec |\n\n### Resilience, from cheap to strong\n1. Direct Connect with a **VPN as backup**: low cost, slower while in use.\n2. Two connections at **two locations**: survives a location failure.\n3. Two connections on separate devices at **each** of two locations: for critical workloads.\n\nIf you need a connection this week, start with the VPN and keep it as the backup when Direct Connect arrives.",
+    "把数据中心连接到 VPC 有两种方式。\n\n| | Site-to-Site VPN | AWS Direct Connect |\n|---|---|---|\n| 路径 | 经过互联网 | 通过 Direct Connect 站点的专用物理链路 |\n| 开通时间 | 几分钟到几小时 | 数周或更久 |\n| 是否加密 | 始终加密（IPsec） | 默认**不加密** |\n| 速度 | 按隧道计，标准为 1.25 Gbps（配合 Transit Gateway 可选 5 Gbps） | 50 Mbps 到 400 Gbps |\n| 延迟 | 随互联网波动 | 稳定 |\n| 费用特点 | 较低的小时费 | 端口费，流量大时出站数据更便宜 |\n\n**IPsec** 是加密 VPN 流量的标准。**BGP** 是路由器之间互相告知可达网络的协议，它能让流量自动切换到另一条路径。\n\n### VPN 的组成\n- **客户网关**：代表你的路由器。\n- **虚拟私有网关**：单个 VPC 的 AWS 端。**Transit Gateway（中转网关）**：连接多个 VPC 的枢纽；配合 BGP 还能把流量分散到多条 VPN 连接上。\n- 每条 VPN 连接有**两条隧道**，终止于不同的可用区。但你自己的路由器仍可能是单点故障，所以应增加第二台。\n\n### Direct Connect 的组成\n**虚拟接口（VIF）** 是链路上的逻辑通道：\n- **私有 VIF**：通往 VPC。\n- **公有 VIF**：通往 S3 等公有 AWS 服务。\n- **中转 VIF**：通往 Transit Gateway。\n\n**Direct Connect 网关**是一个全局对象，让一条链路可以到达多个区域和账户中的 VPC。它不会在这些 VPC 之间转发流量。\n\n### 为 Direct Connect 加密\n\n| 选项 | 保护范围 |\n|---|---|\n| MACsec | 链路本身，适用于支持的站点上 10 Gbps 及以上的专用连接 |\n| 在 Direct Connect 上运行 Site-to-Site VPN | 从你的路由器到 AWS 的流量，使用 IPsec |\n\n### 弹性：从便宜到强\n1. Direct Connect 加 **VPN 备用**：成本低，切换期间速度较慢。\n2. 在**两个站点**各有一条连接：能承受一个站点故障。\n3. 两个站点**各**有两条连接并落在不同设备上：用于关键工作负载。\n\n如果本周就需要连接，先用 VPN，等 Direct Connect 开通后把它保留为备用。"
+   ],
+   "cues": [
+    [
+     [
+      "connect quickly, low cost, encrypted, over the internet",
+      "快速连接、低成本、加密、经过互联网"
+     ],
+     [
+      "Site-to-Site VPN",
+      "Site-to-Site VPN"
+     ]
+    ],
+    [
+     [
+      "consistent latency, high steady throughput, private path",
+      "延迟稳定、持续高吞吐、专用路径"
+     ],
+     [
+      "Direct Connect",
+      "Direct Connect"
+     ]
+    ],
+    [
+     [
+      "cost-effective backup for Direct Connect",
+      "经济的 Direct Connect 备用方案"
+     ],
+     [
+      "Site-to-Site VPN",
+      "Site-to-Site VPN"
+     ]
+    ],
+    [
+     [
+      "one Direct Connect, VPCs in several Regions",
+      "一条 Direct Connect，多个区域的 VPC"
+     ],
+     [
+      "Direct Connect gateway",
+      "Direct Connect 网关"
+     ]
+    ],
+    [
+     [
+      "encrypt traffic on Direct Connect",
+      "加密 Direct Connect 上的流量"
+     ],
+     [
+      "VPN over Direct Connect, or MACsec on a supported dedicated connection",
+      "在 Direct Connect 上运行 VPN，或在支持的专用连接上使用 MACsec"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "\"Direct Connect is private, so it is encrypted.\" Private is not encrypted. Add a VPN or MACsec.",
+     "“Direct Connect 是专用的，所以是加密的。”专用不等于加密，需要加上 VPN 或 MACsec。"
+    ],
+    [
+     "\"Two VPN tunnels make my side redundant.\" Both can end on one router of yours. Add a second customer gateway device.",
+     "“两条 VPN 隧道让我这一侧也有冗余。”两条隧道可能都终止在你的同一台路由器上，应增加第二台客户网关设备。"
+    ],
+    [
+     "\"A Direct Connect gateway connects my VPCs to each other.\" It connects on-premises to VPCs. For VPC to VPC use a transit gateway or peering.",
+     "“Direct Connect 网关能让 VPC 互通。”它连接的是本地与 VPC。VPC 之间应使用 Transit Gateway 或对等连接。"
+    ]
+   ]
+  },
+  {
+   "id": "edge-5",
+   "title": [
+    "Hybrid storage and data transfer",
+    "混合存储与数据传输"
+   ],
+   "ask": [
+    "You must move 100 TB to AWS in two weeks and your internet line is 1 Gbps. Before you look at any product, how would you find out whether the line is enough?",
+    "你必须在两周内把 100 TB 数据迁移到 AWS，互联网线路是 1 Gbps。在看任何产品之前，怎样判断线路是否够用？"
+   ],
+   "answer": [
+    "Divide the amount of data by the usable speed. 100 TB is 800,000 gigabits, and at 0.8 Gbps it takes about 11.6 days, so the line is just enough.",
+    "用数据量除以可用速度。100 TB 等于 800,000 吉比特，以 0.8 Gbps 传输约需 11.6 天，所以线路刚好够用。"
+   ],
+   "body": [
+    "Two different needs hide in this topic: **keep using** storage from on-premises, or **move** data.\n\n### Keep using it: AWS Storage Gateway\nA virtual appliance in your data centre that looks like local storage and keeps the data in AWS.\n\n| Type | Looks like | Data ends up in |\n|---|---|---|\n| S3 File Gateway | A file share (NFS for Linux, SMB for Windows) | S3 objects |\n| Volume Gateway, **cached** | A disk (iSCSI, a disk protocol over the network) | AWS holds everything, recent data is cached locally |\n| Volume Gateway, **stored** | A disk | Everything stays local, with backups in AWS as EBS snapshots |\n| Tape Gateway | A tape library | Virtual tapes in S3 and archive storage |\n\nFSx File Gateway is closed to new customers.\n\n### Move it\n- **AWS DataSync**: fast copying of files and objects from on-premises, other clouds or between AWS storage services. It verifies data, copies only changes, runs on a schedule and can limit bandwidth.\n- **AWS Transfer Family**: a managed server for partners who send files by **SFTP**, FTPS, FTP or AS2, storing them in S3 or EFS (a shared Linux file system).\n- **Snowball Edge**: a device that AWS ships to you. It has been **closed to new customers since November 2025**. Older exam questions may still offer it: the clue is a huge volume with a poor connection.\n- **AWS Data Transfer Terminal**: a site you visit with your own drives and upload over a very fast link.\n\n### Choose by arithmetic\nTime = data in bits divided by usable bits per second. Assume about 80% of the line is usable.\n\nExample: 100 TB over 1 Gbps.\n- 100 TB = 800,000 gigabits\n- 0.8 Gbps usable: 800,000 / 0.8 = 1,000,000 seconds, about **11.6 days**\n\n| 100 TB over | At 80% |\n|---|---|\n| 100 Mbps | about 116 days |\n| 1 Gbps | about 12 days |\n| 10 Gbps | about 1.2 days |\n\nShortcut: 1 Gbps moves roughly 8 to 9 TB a day. If the deadline is longer, use DataSync over the network. If it is shorter, use a physical route. Direct Connect rarely suits a one-time move, because installation can take weeks.",
+    "这个主题里藏着两种不同的需求：从本地**继续使用**存储，或者**迁移**数据。\n\n### 继续使用：AWS Storage Gateway\n它是数据中心里的一台虚拟设备，看起来像本地存储，数据则保存在 AWS。\n\n| 类型 | 看起来像 | 数据最终位置 |\n|---|---|---|\n| S3 File Gateway | 文件共享（Linux 用 NFS，Windows 用 SMB） | S3 对象 |\n| Volume Gateway，**缓存**模式 | 磁盘（iSCSI，一种通过网络使用磁盘的协议） | 全部数据在 AWS，近期数据缓存在本地 |\n| Volume Gateway，**存储**模式 | 磁盘 | 全部数据留在本地，并以 EBS 快照形式备份到 AWS |\n| Tape Gateway | 磁带库 | S3 和归档存储中的虚拟磁带 |\n\nFSx File Gateway 已不再接受新客户。\n\n### 迁移数据\n- **AWS DataSync**：从本地、其他云或在 AWS 存储服务之间快速复制文件和对象。它会校验数据、只复制变化部分、按计划运行，并可限制带宽。\n- **AWS Transfer Family**：托管的文件传输服务器，供合作伙伴通过 **SFTP**、FTPS、FTP 或 AS2 发送文件，并存入 S3 或 EFS（共享的 Linux 文件系统）。\n- **Snowball Edge**：由 AWS 寄给你的设备。**自 2025 年 11 月起不再接受新客户**。旧考题可能仍会出现它，线索是数据量巨大而网络很差。\n- **AWS Data Transfer Terminal**：你带着自己的硬盘前往的站点，通过极高速链路上传。\n\n### 用计算来选择\n时间 = 数据的比特数除以每秒可用比特数。通常假设线路约有 80% 可用。\n\n示例：通过 1 Gbps 传输 100 TB。\n- 100 TB = 800,000 吉比特\n- 可用 0.8 Gbps：800,000 / 0.8 = 1,000,000 秒，约 **11.6 天**\n\n| 传输 100 TB 的线路 | 按 80% 计算 |\n|---|---|\n| 100 Mbps | 约 116 天 |\n| 1 Gbps | 约 12 天 |\n| 10 Gbps | 约 1.2 天 |\n\n速算：1 Gbps 每天大约能传 8 到 9 TB。如果期限更长，就用 DataSync 走网络；如果更短，就用物理方式。Direct Connect 通常不适合一次性迁移，因为安装可能需要数周。"
+   ],
+   "cues": [
+    [
+     [
+      "on-premises applications use NFS or SMB, data must be in S3",
+      "本地应用使用 NFS 或 SMB，数据必须存入 S3"
+     ],
+     [
+      "S3 File Gateway",
+      "S3 File Gateway"
+     ]
+    ],
+    [
+     [
+      "replace physical tapes, keep the backup software",
+      "替换物理磁带，保留备份软件"
+     ],
+     [
+      "Tape Gateway",
+      "Tape Gateway"
+     ]
+    ],
+    [
+     [
+      "iSCSI disks, little local storage",
+      "iSCSI 磁盘，本地存储很少"
+     ],
+     [
+      "Volume Gateway in cached mode",
+      "缓存模式的 Volume Gateway"
+     ]
+    ],
+    [
+     [
+      "scheduled copies, verification, move a file server",
+      "按计划复制、校验、迁移文件服务器"
+     ],
+     [
+      "AWS DataSync",
+      "AWS DataSync"
+     ]
+    ],
+    [
+     [
+      "partners upload over SFTP",
+      "合作伙伴通过 SFTP 上传"
+     ],
+     [
+      "AWS Transfer Family",
+      "AWS Transfer Family"
+     ]
+    ],
+    [
+     [
+      "petabytes, poor network, short deadline",
+      "PB 级数据、网络差、期限短"
+     ],
+     [
+      "A physical route: Snowball in older questions, Data Transfer Terminal for new customers",
+      "物理方式：旧考题中是 Snowball，新客户则用 Data Transfer Terminal"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "\"Storage Gateway is a migration tool.\" It gives lasting hybrid access. For moving data, use DataSync.",
+     "“Storage Gateway 是迁移工具。”它提供长期的混合访问。迁移数据应使用 DataSync。"
+    ],
+    [
+     "\"Order Direct Connect for a one-time move.\" Installation often takes longer than the whole transfer.",
+     "“为一次性迁移订购 Direct Connect。”安装时间常常比整个传输还长。"
+    ],
+    [
+     "\"1 Gbps means 1 gigabyte per second.\" Lines are measured in bits. Divide by eight.",
+     "“1 Gbps 就是每秒 1 GB。”线路以比特计，应除以八。"
+    ],
+    [
+     "\"Cached and stored volumes are the same.\" Cached keeps the full data in AWS. Stored keeps the full data on-premises.",
+     "“缓存卷和存储卷是一样的。”缓存模式把全部数据放在 AWS，存储模式把全部数据放在本地。"
+    ]
+   ]
+  },
+  {
+   "id": "edge-6",
+   "title": [
+    "Migration tools and managed AI services",
+    "迁移工具与托管 AI 服务"
+   ],
+   "ask": [
+    "You move an Oracle database to PostgreSQL while customers keep ordering. Which two separate problems must you solve?",
+    "你要把 Oracle 数据库迁移到 PostgreSQL，期间客户仍在下单。你必须解决哪两个不同的问题？"
+   ],
+   "answer": [
+    "The structure and code must be converted to another engine, and the data must keep flowing until the switch. Schema conversion solves the first, and DMS with change data capture solves the second.",
+    "一是把结构和代码转换到另一种引擎，二是在切换前让数据持续同步。架构转换解决第一个，带变更数据捕获的 DMS 解决第二个。"
+   ],
+   "body": [
+    "### Seven migration strategies\n\n| Strategy | Meaning | Example |\n|---|---|---|\n| Retire | Switch it off | Nobody uses it |\n| Retain | Leave it for now | Depends on an old mainframe |\n| Rehost (\"lift and shift\") | Move the server as it is | Virtual machine to EC2 |\n| Relocate | Move a whole platform unchanged | VMware environment moved to AWS |\n| Replatform | Small improvements on the way | MySQL server to Amazon RDS |\n| Repurchase | Switch to a product you subscribe to | Own customer system to a subscription one |\n| Refactor | Redesign for the cloud | One large application to Lambda functions and queues |\n\nEffort rises towards the end of the table, and so can the long-term benefit.\n\n### Tools\n- **AWS Application Migration Service (MGN)**, renamed AWS Transform MGN in 2026: for rehosting. It continuously copies whole servers, lets you launch test instances, and keeps cutover to minutes.\n- **AWS Database Migration Service (DMS)**: copies database data while the source stays in use. After the **full load** it applies ongoing changes, called **CDC (change data capture)**, until you switch.\n- **DMS Schema Conversion** (or the downloadable AWS Schema Conversion Tool): converts tables, views and stored procedures when the engine changes, such as Oracle to PostgreSQL.\n\nSame engine on both sides: no schema conversion needed. Different engine: convert the schema first, then move data with DMS.\n\n### Managed AI services\nYou call these with an API and train nothing, unless noted.\n\n| Service | One-line purpose |\n|---|---|\n| Rekognition | Objects, faces and unsafe content in images and video |\n| Textract | Text, forms and tables from scanned documents |\n| Comprehend | Meaning in text: sentiment, names, language, PII |\n| Transcribe | Speech to text |\n| Polly | Text to speech |\n| Translate | Text from one language to another |\n| Lex | Chatbots by voice or text |\n| Kendra | Natural-language search over company documents (closed to new customers since July 2026) |\n| SageMaker AI | Build, train and host your **own** models |\n| Bedrock | Use ready-made foundation models (large generative models) through one API |\n\nThey combine naturally: Transcribe turns a call into text, then Comprehend scores the sentiment. For questions answered from your own documents, Bedrock **Knowledge Bases** find relevant passages and pass them to the model.",
+    "### 七种迁移策略\n\n| 策略 | 含义 | 示例 |\n|---|---|---|\n| Retire（停用） | 直接关闭 | 已经没人使用 |\n| Retain（保留） | 暂时不动 | 依赖老旧大型机 |\n| Rehost（重新托管，“直接搬迁”） | 原样迁移服务器 | 虚拟机迁到 EC2 |\n| Relocate（重新放置） | 整个平台原样搬迁 | VMware 环境迁到 AWS |\n| Replatform（更换平台） | 迁移时做小幅改进 | MySQL 服务器迁到 Amazon RDS |\n| Repurchase（重新购买） | 改用订阅制产品 | 自建客户系统换成订阅制产品 |\n| Refactor（重构） | 为云重新设计 | 把单个大型应用改为 Lambda 函数和队列 |\n\n越靠近表格底部，投入越大，长期收益也可能越大。\n\n### 工具\n- **AWS Application Migration Service（MGN）**，2026 年更名为 AWS Transform MGN：用于重新托管。它持续复制整台服务器，可启动测试实例，切换只需几分钟。\n- **AWS Database Migration Service（DMS）**：在源数据库继续使用的同时复制数据。**完整加载**后持续应用后续变更，称为 **CDC（变更数据捕获）**，直到你完成切换。\n- **DMS Schema Conversion**（或可下载的 AWS Schema Conversion Tool）：更换数据库引擎时转换表、视图和存储过程，例如 Oracle 转 PostgreSQL。\n\n两端引擎相同：不需要转换架构。引擎不同：先转换架构，再用 DMS 迁移数据。\n\n### 托管 AI 服务\n除特别说明外，这些服务都通过 API 调用，不需要训练。\n\n| 服务 | 一句话用途 |\n|---|---|\n| Rekognition | 识别图片和视频中的物体、人脸和不安全内容 |\n| Textract | 从扫描文档中提取文字、表单和表格 |\n| Comprehend | 理解文本含义：情感、名称、语言、PII |\n| Transcribe | 语音转文字 |\n| Polly | 文字转语音 |\n| Translate | 把文本从一种语言翻译成另一种语言 |\n| Lex | 语音或文字聊天机器人 |\n| Kendra | 用自然语言搜索公司文档（自 2026 年 7 月起不接受新客户） |\n| SageMaker AI | 构建、训练和托管你**自己**的模型 |\n| Bedrock | 通过统一 API 使用现成的基础模型（大型生成式模型） |\n\n它们可以自然组合：Transcribe 把通话转成文字，再由 Comprehend 判断情感。如果要根据自己的文档回答问题，Bedrock **Knowledge Bases** 会找到相关段落并交给模型。"
+   ],
+   "cues": [
+    [
+     [
+      "move servers as they are, minimal downtime",
+      "原样迁移服务器，停机时间最短"
+     ],
+     [
+      "Application Migration Service (MGN)",
+      "Application Migration Service（MGN）"
+     ]
+    ],
+    [
+     [
+      "different database engine",
+      "更换数据库引擎"
+     ],
+     [
+      "Schema conversion first, then DMS",
+      "先做架构转换，再用 DMS"
+     ]
+    ],
+    [
+     [
+      "the source database stays in use during migration",
+      "迁移期间源数据库继续使用"
+     ],
+     [
+      "DMS with full load and CDC",
+      "DMS 完整加载加 CDC"
+     ]
+    ],
+    [
+     [
+      "forms and tables in scanned documents",
+      "扫描文档中的表单和表格"
+     ],
+     [
+      "Amazon Textract",
+      "Amazon Textract"
+     ]
+    ],
+    [
+     [
+      "sentiment or key phrases in text",
+      "文本中的情感或关键短语"
+     ],
+     [
+      "Amazon Comprehend",
+      "Amazon Comprehend"
+     ]
+    ],
+    [
+     [
+      "generative AI with ready-made models, no servers to manage",
+      "使用现成模型的生成式 AI，无需管理服务器"
+     ],
+     [
+      "Amazon Bedrock",
+      "Amazon Bedrock"
+     ]
+    ]
+   ],
+   "traps": [
+    [
+     "\"DMS converts stored procedures.\" DMS replication moves data. The schema conversion tool handles code objects.",
+     "“DMS 会转换存储过程。”DMS 复制任务负责迁移数据，代码对象由架构转换工具处理。"
+    ],
+    [
+     "\"Rekognition reads documents.\" It analyses images and video. Textract understands forms and tables.",
+     "“Rekognition 用来读取文档。”它分析图片和视频。理解表单和表格的是 Textract。"
+    ],
+    [
+     "\"Any AI requirement needs SageMaker AI.\" Use it when you build your own model. A ready-made service is less work.",
+     "“凡是 AI 需求都要用 SageMaker AI。”它用于构建自己的模型，现成服务的工作量更小。"
+    ]
+   ]
+  }
+ ],
+ "cards": [
+  {
+   "id": "edge-c1",
+   "lesson": "edge-1",
+   "q": [
+    "Signed URL or signed cookies: when do you use each?",
+    "签名 URL 和签名 Cookie 分别在什么时候使用？"
+   ],
+   "a": [
+    "A signed URL fits one file. Signed cookies fit many files when the URLs must stay the same.",
+    "签名 URL 适合单个文件；签名 Cookie 适合多个文件且 URL 必须保持不变的情况。"
+   ]
+  },
+  {
+   "id": "edge-c2",
+   "lesson": "edge-1",
+   "q": [
+    "What is a cache key, and why keep it small?",
+    "什么是缓存键？为什么要让它尽量小？"
+   ],
+   "a": [
+    "It is the set of values that makes a cached copy unique. Extra headers, cookies or query strings create more copies and lower the hit ratio.",
+    "它是决定一份缓存副本唯一性的一组值。多余的标头、Cookie 或查询字符串会产生更多副本，降低命中率。"
+   ]
+  },
+  {
+   "id": "edge-c3",
+   "lesson": "edge-1",
+   "q": [
+    "CloudFront Functions or Lambda@Edge for work only on a cache miss?",
+    "只在缓存未命中时执行的工作，用 CloudFront Functions 还是 Lambda@Edge？"
+   ],
+   "a": [
+    "Lambda@Edge, because it can run on origin requests. CloudFront Functions run on viewer requests and responses.",
+    "Lambda@Edge，因为它可以在源站请求时运行。CloudFront Functions 只在查看器请求和响应时运行。"
+   ]
+  },
+  {
+   "id": "edge-c4",
+   "lesson": "edge-2",
+   "q": [
+    "Why use an alias record for example.com instead of a CNAME?",
+    "为什么 example.com 要用 Alias 记录而不是 CNAME？"
+   ],
+   "a": [
+    "DNS forbids a CNAME at the root of a zone. An alias works there and has no query charge for AWS targets.",
+    "DNS 禁止在托管区根部使用 CNAME。Alias 可以用在那里，且指向 AWS 目标时不收查询费。"
+   ]
+  },
+  {
+   "id": "edge-c5",
+   "lesson": "edge-2",
+   "q": [
+    "Geolocation, geoproximity and latency: what does each one look at?",
+    "地理位置、地理邻近和延迟路由各看什么？"
+   ],
+   "a": [
+    "Geolocation looks at the user's country or area, geoproximity at distance to resources with a bias, and latency at network delay to a Region.",
+    "地理位置看用户所在国家或地区，地理邻近看与资源的距离并可加偏差，延迟看到某区域的网络延迟。"
+   ]
+  },
+  {
+   "id": "edge-c6",
+   "lesson": "edge-2",
+   "q": [
+    "Inbound or outbound Resolver endpoint: which one lets EC2 resolve on-premises names?",
+    "入站还是出站 Resolver 终端节点能让 EC2 解析本地名称？"
+   ],
+   "a": [
+    "Outbound, together with a forwarding rule for the on-premises domain.",
+    "出站终端节点，并配合针对本地域名的转发规则。"
+   ]
+  },
+  {
+   "id": "edge-c7",
+   "lesson": "edge-3",
+   "q": [
+    "Which three clues point to Global Accelerator?",
+    "哪三个线索指向 Global Accelerator？"
+   ],
+   "a": [
+    "UDP or non-HTTP traffic, fixed public IP addresses, and fast Region failover that does not depend on DNS caches.",
+    "UDP 或非 HTTP 流量、固定公网 IP 地址，以及不依赖 DNS 缓存的快速区域故障转移。"
+   ]
+  },
+  {
+   "id": "edge-c8",
+   "lesson": "edge-3",
+   "q": [
+    "What can be an endpoint of a standard accelerator?",
+    "标准加速器的端点可以是什么？"
+   ],
+   "a": [
+    "Application Load Balancers, Network Load Balancers, EC2 instances and Elastic IP addresses.",
+    "Application Load Balancer、Network Load Balancer、EC2 实例和弹性 IP 地址。"
+   ]
+  },
+  {
+   "id": "edge-c9",
+   "lesson": "edge-3",
+   "q": [
+    "What does the traffic dial of an endpoint group control?",
+    "端点组的流量拨盘控制什么？"
+   ],
+   "a": [
+    "The share of the traffic heading for that Region that the group accepts. It is useful for gradual releases.",
+    "该端点组接收多少比例流向该区域的流量，适合逐步发布。"
+   ]
+  },
+  {
+   "id": "edge-c10",
+   "lesson": "edge-4",
+   "q": [
+    "Is Direct Connect encrypted, and how can you add encryption?",
+    "Direct Connect 加密吗？如何增加加密？"
+   ],
+   "a": [
+    "Not by default. Run a Site-to-Site VPN over it, or use MACsec on a supported dedicated connection.",
+    "默认不加密。可以在上面运行 Site-to-Site VPN，或在支持的专用连接上使用 MACsec。"
+   ]
+  },
+  {
+   "id": "edge-c11",
+   "lesson": "edge-4",
+   "q": [
+    "What are private, public and transit virtual interfaces for?",
+    "私有、公有和中转虚拟接口分别用于什么？"
+   ],
+   "a": [
+    "Private reaches VPCs, public reaches public AWS services such as S3, and transit reaches a transit gateway.",
+    "私有通往 VPC，公有通往 S3 等公有 AWS 服务，中转通往 Transit Gateway。"
+   ]
+  },
+  {
+   "id": "edge-c12",
+   "lesson": "edge-4",
+   "q": [
+    "What does a Direct Connect gateway do, and what does it not do?",
+    "Direct Connect 网关能做什么、不能做什么？"
+   ],
+   "a": [
+    "It links one Direct Connect connection to VPCs in several Regions and accounts. It does not route traffic between those VPCs.",
+    "它把一条 Direct Connect 连接到多个区域和账户中的 VPC，但不在这些 VPC 之间转发流量。"
+   ]
+  },
+  {
+   "id": "edge-c13",
+   "lesson": "edge-5",
+   "q": [
+    "Roughly how long does 100 TB take over 1 Gbps at 80% use?",
+    "在 1 Gbps 线路上以 80% 利用率传输 100 TB 大约需要多久？"
+   ],
+   "a": [
+    "About 12 days. 1 Gbps moves roughly 8 to 9 TB per day.",
+    "约 12 天。1 Gbps 每天大约能传输 8 到 9 TB。"
+   ]
+  },
+  {
+   "id": "edge-c14",
+   "lesson": "edge-5",
+   "q": [
+    "Cached or stored volumes: where is the full data set?",
+    "缓存卷和存储卷的完整数据集分别在哪里？"
+   ],
+   "a": [
+    "Cached: in AWS, with recent data on-premises. Stored: on-premises, with snapshots in AWS.",
+    "缓存模式：在 AWS，近期数据在本地。存储模式：在本地，快照在 AWS。"
+   ]
+  },
+  {
+   "id": "edge-c15",
+   "lesson": "edge-5",
+   "q": [
+    "DataSync or Transfer Family: which one for partners who use SFTP?",
+    "合作伙伴使用 SFTP 时，选 DataSync 还是 Transfer Family？"
+   ],
+   "a": [
+    "Transfer Family, a managed SFTP server in front of S3 or EFS. DataSync is for copying data that you control.",
+    "Transfer Family，它是 S3 或 EFS 前面的托管 SFTP 服务器。DataSync 用于复制你自己控制的数据。"
+   ]
+  },
+  {
+   "id": "edge-c16",
+   "lesson": "edge-6",
+   "q": [
+    "What is the difference between rehost and replatform?",
+    "重新托管和更换平台有什么区别？"
+   ],
+   "a": [
+    "Rehost moves the server unchanged. Replatform makes a small improvement on the way, such as moving a database to RDS.",
+    "重新托管是原样迁移服务器；更换平台是在迁移时做小幅改进，例如把数据库迁到 RDS。"
+   ]
+  },
+  {
+   "id": "edge-c17",
+   "lesson": "edge-6",
+   "q": [
+    "What does CDC add to a DMS migration?",
+    "CDC 为 DMS 迁移增加了什么？"
+   ],
+   "a": [
+    "It keeps applying changes from the source after the full load, so the cutover needs only a short stop.",
+    "它在完整加载后持续应用源端的变更，因此切换时只需短暂停机。"
+   ]
+  },
+  {
+   "id": "edge-c18",
+   "lesson": "edge-6",
+   "q": [
+    "Transcribe, Polly, Lex, Textract: what is each for?",
+    "Transcribe、Polly、Lex、Textract 各有什么用途？"
+   ],
+   "a": [
+    "Transcribe: speech to text. Polly: text to speech. Lex: chatbots. Textract: text, forms and tables from scans.",
+    "Transcribe：语音转文字。Polly：文字转语音。Lex：聊天机器人。Textract：从扫描件提取文字、表单和表格。"
+   ]
+  }
+ ],
+ "questions": [
+  {
+   "id": "edge-q1",
+   "lesson": "edge-1",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "Images in an Amazon S3 bucket must be readable only through Amazon CloudFront, never by a direct S3 address. What should be configured?",
+    "某 Amazon S3 存储桶中的图片只能通过 Amazon CloudFront 读取，绝不能通过 S3 地址直接访问。应如何配置？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Origin access control, and a bucket policy that allows only this distribution",
+      "源访问控制，以及只允许该分配的存储桶策略"
+     ],
+     [
+      "CloudFront signs its requests to S3, and the private bucket accepts only them.",
+      "CloudFront 会对发往 S3 的请求签名，私有存储桶只接受这些请求。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Signed URLs, with the bucket left open for public read access",
+      "签名 URL，同时保持存储桶公开可读"
+     ],
+     [
+      "Signed URLs control CloudFront viewers, but the public bucket can still be read directly.",
+      "签名 URL 控制 CloudFront 的访问者，但公开的存储桶仍可被直接读取。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A bucket policy that allows the IP ranges of all CloudFront edge locations",
+      "允许所有 CloudFront 边缘站点 IP 范围的存储桶策略"
+     ],
+     [
+      "Those ranges change and are shared by every CloudFront customer's distribution.",
+      "这些范围会变化，而且由所有 CloudFront 客户的分配共用。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A gateway VPC endpoint for S3 that is attached to the distribution",
+      "关联到分配的 S3 网关 VPC 终端节点"
+     ],
+     [
+      "Gateway endpoints serve route tables in a VPC. CloudFront does not use them.",
+      "网关终端节点服务于 VPC 中的路由表，CloudFront 不使用它们。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "edge-q2",
+   "lesson": "edge-1",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A training site delivers video courses through CloudFront. Each course has hundreds of small video segments, and the player cannot use changed URLs. Only paying members may watch. What fits best?",
+    "某培训网站通过 CloudFront 提供视频课程。每门课程有数百个小视频片段，播放器无法使用被修改的 URL。只有付费会员可以观看。哪种方式最合适？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "CloudFront signed cookies set after sign-in",
+      "登录后设置的 CloudFront 签名 Cookie"
+     ],
+     [
+      "One set of cookies covers many files, and the URLs stay the same.",
+      "一组 Cookie 可覆盖多个文件，URL 保持不变。"
+     ]
+    ],
+    [
+     0,
+     [
+      "CloudFront signed URLs for each segment",
+      "为每个片段生成 CloudFront 签名 URL"
+     ],
+     [
+      "Signing adds parameters to every URL, which this player cannot handle.",
+      "签名会在每个 URL 上增加参数，而该播放器无法处理。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Geographic restriction on the distribution",
+      "在分配上启用地理限制"
+     ],
+     [
+      "It filters by country and cannot tell members from other viewers.",
+      "它按国家过滤，无法区分会员和其他访问者。"
+     ]
+    ],
+    [
+     0,
+     [
+      "S3 presigned URLs for each course folder",
+      "为每个课程文件夹生成 S3 预签名 URL"
+     ],
+     [
+      "A presigned URL covers one object, not a folder, and goes around CloudFront.",
+      "预签名 URL 只覆盖一个对象而不是文件夹，并且绕过了 CloudFront。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "edge-q3",
+   "lesson": "edge-1",
+   "domain": "performance",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "Product pages are the same for every visitor, but CloudFront sends most requests to the origin. The cache policy includes all headers and all cookies in the cache key. What improves the hit ratio?",
+    "商品页面对所有访问者都相同，但 CloudFront 把大多数请求都发往源站。缓存策略把所有标头和所有 Cookie 都纳入缓存键。怎样提高命中率？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Remove the headers and cookies that do not change the page from the cache key",
+      "从缓存键中移除不影响页面内容的标头和 Cookie"
+     ],
+     [
+      "Different visitors then share one cached copy, so fewer requests reach the origin.",
+      "这样不同访问者就能共用同一份缓存副本，到达源站的请求随之减少。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add a second origin and place both origins in an origin group",
+      "添加第二个源站，并把两个源站放入源组"
+     ],
+     [
+      "This helps when an origin fails and leaves the cache key unchanged.",
+      "这在源站故障时有用，但不改变缓存键。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Lower the TTL so that the edge locations refresh the pages more often",
+      "降低 TTL，让边缘站点更频繁地刷新页面"
+     ],
+     [
+      "Copies expire sooner, so even more requests go to the origin.",
+      "副本更快过期，发往源站的请求反而更多。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Choose a price class that includes edge locations on every continent",
+      "选择包含各大洲边缘站点的价格级别"
+     ],
+     [
+      "More locations shorten distance, but each visitor still gets a separate copy.",
+      "更多站点能缩短距离，但每个访问者仍对应单独的副本。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "edge-q4",
+   "lesson": "edge-2",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 1,
+   "q": [
+    "A company wants its root domain, example.com, to point to an Application Load Balancer. Which Route 53 record should it create?",
+    "一家公司希望根域名 example.com 指向一个 Application Load Balancer。应创建哪种 Route 53 记录？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "An alias record of type A",
+      "A 类型的 Alias 记录"
+     ],
+     [
+      "Alias records work at the root and follow the load balancer's changing addresses.",
+      "Alias 记录可用于根域名，并会跟随负载均衡器变化的地址。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A CNAME record",
+      "CNAME 记录"
+     ],
+     [
+      "DNS does not allow a CNAME at the root of a domain.",
+      "DNS 不允许在根域名上使用 CNAME。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A plain A record with the current addresses",
+      "填写当前地址的普通 A 记录"
+     ],
+     [
+      "The addresses of an Application Load Balancer change over time.",
+      "Application Load Balancer 的地址会随时间变化。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An MX record",
+      "MX 记录"
+     ],
+     [
+      "MX records name mail servers and are not used for websites.",
+      "MX 记录指定邮件服务器，不用于网站。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "edge-q5",
+   "lesson": "edge-2",
+   "domain": "secure",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A streaming service may show certain films only to viewers in France. It runs in two Regions and uses Route 53. Which routing policy selects the right site by the viewer's country?",
+    "某流媒体服务只能向法国观众展示某些影片。它运行在两个区域，并使用 Route 53。哪种路由策略能按观众所在国家选择正确的站点？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Geolocation routing",
+      "地理位置路由"
+     ],
+     [
+      "It answers according to where the DNS query comes from, for example a country.",
+      "它根据 DNS 查询的来源地（例如国家）给出应答。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Latency routing",
+      "延迟路由"
+     ],
+     [
+      "It picks the Region with the lowest delay, which can differ from the country rule.",
+      "它选择延迟最低的区域，可能与国家规则不一致。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Weighted routing",
+      "加权路由"
+     ],
+     [
+      "It splits traffic by percentage without looking at location.",
+      "它按比例分配流量，不考虑位置。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Multivalue answer routing",
+      "多值应答路由"
+     ],
+     [
+      "It returns several healthy addresses at random to everyone.",
+      "它向所有人随机返回多个健康地址。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "edge-q6",
+   "lesson": "edge-2",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A team wants to send 5% of its users to a new version that runs behind a second load balancer, and raise the share step by step. Which Route 53 routing policy fits?",
+    "团队希望把 5% 的用户引到位于第二个负载均衡器后面的新版本，并逐步提高比例。哪种 Route 53 路由策略合适？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Weighted routing",
+      "加权路由"
+     ],
+     [
+      "Each record gets a share of the answers according to its weight.",
+      "每条记录按权重获得相应比例的应答。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Failover routing",
+      "故障转移路由"
+     ],
+     [
+      "It uses the second record only when the first is unhealthy.",
+      "只有第一条记录不健康时，它才使用第二条。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Simple routing",
+      "简单路由"
+     ],
+     [
+      "It has no way to set a percentage between two versions.",
+      "它无法在两个版本之间设置比例。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Geoproximity routing",
+      "地理邻近路由"
+     ],
+     [
+      "It shifts traffic by geographic area, not by a share of all users.",
+      "它按地理区域转移流量，而不是按全体用户的比例。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "edge-q7",
+   "lesson": "edge-2",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "Instances in a VPC must resolve names such as db.corp.example.com, which only on-premises DNS servers know. A Site-to-Site VPN is in place. What should be created?",
+    "VPC 中的实例必须解析 db.corp.example.com 等名称，而这些名称只有本地 DNS 服务器知道。Site-to-Site VPN 已经就绪。应创建什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "A VPC Resolver outbound endpoint and a forwarding rule for corp.example.com",
+      "VPC Resolver 出站终端节点，以及针对 corp.example.com 的转发规则"
+     ],
+     [
+      "Queries for that domain leave the VPC through the endpoint to the on-premises servers.",
+      "针对该域名的查询会通过终端节点离开 VPC，发往本地服务器。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A VPC Resolver inbound endpoint in two Availability Zones of the VPC",
+      "在 VPC 的两个可用区中创建 VPC Resolver 入站终端节点"
+     ],
+     [
+      "Inbound endpoints serve queries that come from on-premises into AWS.",
+      "入站终端节点服务于从本地发往 AWS 的查询。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A public hosted zone for corp.example.com with the private addresses",
+      "为 corp.example.com 创建包含私有地址的公有托管区"
+     ],
+     [
+      "It would publish internal names and must be updated by hand.",
+      "这会公开内部名称，并且需要手工更新。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A private hosted zone for corp.example.com with no records in it",
+      "为 corp.example.com 创建没有任何记录的私有托管区"
+     ],
+     [
+      "The empty zone would answer that the names do not exist.",
+      "空托管区会回答这些名称不存在。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "edge-q8",
+   "lesson": "edge-3",
+   "domain": "performance",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A multiplayer game uses UDP and runs behind Network Load Balancers in two Regions. Players far away report unstable response times. Which service improves the network path?",
+    "一款多人游戏使用 UDP，运行在两个区域的 Network Load Balancer 后面。距离较远的玩家反映响应时间不稳定。哪个服务能改善网络路径？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "AWS Global Accelerator",
+      "AWS Global Accelerator"
+     ],
+     [
+      "It takes UDP traffic onto the AWS network at a nearby edge location.",
+      "它在附近的边缘站点把 UDP 流量接入 AWS 网络。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon CloudFront",
+      "Amazon CloudFront"
+     ],
+     [
+      "CloudFront delivers HTTP content and does not forward game traffic over UDP.",
+      "CloudFront 分发 HTTP 内容，不转发游戏的 UDP 流量。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Route 53 latency routing",
+      "Route 53 延迟路由"
+     ],
+     [
+      "It chooses a Region, but the traffic still crosses the public internet.",
+      "它能选择区域，但流量仍经过公共互联网。"
+     ]
+    ],
+    [
+     0,
+     [
+      "S3 Transfer Acceleration",
+      "S3 Transfer Acceleration"
+     ],
+     [
+      "It speeds up transfers to and from S3 buckets only.",
+      "它只加速与 S3 存储桶之间的传输。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "edge-q9",
+   "lesson": "edge-3",
+   "domain": "performance",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A news site serves the same photos and videos over HTTPS to readers on five continents. Which service gives the largest improvement in load time, and why?",
+    "某新闻网站通过 HTTPS 向五大洲的读者提供相同的照片和视频。哪个服务对加载时间的改善最大？为什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Amazon CloudFront, because copies are kept close to the readers",
+      "Amazon CloudFront，因为副本保存在读者附近"
+     ],
+     [
+      "Repeated content is answered at the edge, so most requests never travel to the origin.",
+      "重复内容由边缘站点应答，大多数请求不需要到达源站。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Global Accelerator, because it gives two fixed IP addresses",
+      "AWS Global Accelerator，因为它提供两个固定 IP 地址"
+     ],
+     [
+      "It improves the path but caches nothing, so every file still comes from the Region.",
+      "它改善路径但不缓存，每个文件仍来自源区域。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Direct Connect, because its latency is consistent",
+      "AWS Direct Connect，因为它的延迟稳定"
+     ],
+     [
+      "It links a company site to AWS and does not serve public readers.",
+      "它连接公司站点与 AWS，不服务于公众读者。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS DataSync, because it copies files quickly to other Regions",
+      "AWS DataSync，因为它能快速把文件复制到其他区域"
+     ],
+     [
+      "It moves data between storage systems and does not deliver web content.",
+      "它在存储系统之间移动数据，不分发网页内容。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "edge-q10",
+   "lesson": "edge-4",
+   "domain": "cost",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A small office must reach a VPC securely by tomorrow. Traffic is light, and small changes in delay are acceptable. Which option is the most cost-effective?",
+    "某小型办公室必须在明天之前安全地连接到一个 VPC。流量很小，可以接受延迟略有波动。哪个选项最具成本效益？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "AWS Site-to-Site VPN",
+      "AWS Site-to-Site VPN"
+     ],
+     [
+      "It is encrypted, uses the existing internet line, and is ready within hours.",
+      "它是加密的，使用现有互联网线路，几小时内即可就绪。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Direct Connect",
+      "AWS Direct Connect"
+     ],
+     [
+      "It costs more and takes weeks to install.",
+      "它费用更高，而且安装需要数周。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Global Accelerator",
+      "AWS Global Accelerator"
+     ],
+     [
+      "It speeds up public applications and is not a private link to a VPC.",
+      "它加速公开应用，不是通往 VPC 的私有链路。"
+     ]
+    ],
+    [
+     0,
+     [
+      "VPC peering",
+      "VPC 对等连接"
+     ],
+     [
+      "Peering joins two VPCs, not an office network.",
+      "对等连接用于连接两个 VPC，而不是办公室网络。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "edge-q11",
+   "lesson": "edge-4",
+   "domain": "performance",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A factory sends several gigabits per second to AWS all day. Its control software fails when response times vary. Which connection should it use?",
+    "一家工厂全天以每秒数吉比特的速率向 AWS 发送数据。响应时间一旦波动，其控制软件就会出错。应使用哪种连接？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "AWS Direct Connect",
+      "AWS Direct Connect"
+     ],
+     [
+      "A dedicated link gives steady latency and high throughput.",
+      "专用链路能提供稳定的延迟和高吞吐量。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Site-to-Site VPN",
+      "AWS Site-to-Site VPN"
+     ],
+     [
+      "It runs over the internet, so its delay varies.",
+      "它经过互联网，延迟会波动。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Client VPN",
+      "AWS Client VPN"
+     ],
+     [
+      "It connects single users' computers, not a factory's constant data flow.",
+      "它连接单个用户的电脑，不适合工厂的持续数据流。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Transfer Family",
+      "AWS Transfer Family"
+     ],
+     [
+      "It is a file transfer endpoint and not a network connection.",
+      "它是文件传输端点，不是网络连接。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "edge-q12",
+   "lesson": "edge-4",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A company has one AWS Direct Connect connection. It wants a backup path that is used only when the connection fails. Lower speed during a failure is acceptable, and cost must stay low. What should it add?",
+    "一家公司有一条 AWS Direct Connect 连接。它希望增加一条只在该连接故障时使用的备用路径。故障期间可以接受较低速度，且成本必须低。应增加什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "A Site-to-Site VPN connection to the same VPC gateway",
+      "连接到同一 VPC 网关的 Site-to-Site VPN"
+     ],
+     [
+      "It runs over the internet at low cost, and routing can switch to it automatically.",
+      "它经过互联网，成本低，路由可以自动切换过去。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A second Direct Connect connection at another location",
+      "在另一个站点增加第二条 Direct Connect 连接"
+     ],
+     [
+      "It is stronger but costs far more than the stated need.",
+      "它更可靠，但成本远超所述需求。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A second virtual interface on the existing connection",
+      "在现有连接上增加第二个虚拟接口"
+     ],
+     [
+      "It shares the same physical link and fails with it.",
+      "它共用同一条物理链路，会一起失效。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A Direct Connect gateway on the existing connection",
+      "在现有连接上增加 Direct Connect 网关"
+     ],
+     [
+      "It extends reach to more VPCs and adds no second path.",
+      "它扩大可到达的 VPC 范围，但不增加第二条路径。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "edge-q13",
+   "lesson": "edge-4",
+   "domain": "performance",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "One Direct Connect connection in Frankfurt must reach VPCs in three Regions. The VPCs do not need to talk to each other. What is the simplest design?",
+    "法兰克福的一条 Direct Connect 连接必须到达三个区域中的 VPC。这些 VPC 之间不需要互通。最简单的设计是什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "A Direct Connect gateway associated with the gateway of each VPC",
+      "一个与各 VPC 网关关联的 Direct Connect 网关"
+     ],
+     [
+      "It is a global object that connects one link to VPCs in many Regions.",
+      "它是全局对象，可把一条链路连接到多个区域的 VPC。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A separate Direct Connect connection ordered in each of the Regions",
+      "在每个区域分别订购一条 Direct Connect 连接"
+     ],
+     [
+      "It works but adds cost and installation time that are not needed.",
+      "可以实现，但会增加不必要的成本和安装时间。"
+     ]
+    ],
+    [
+     0,
+     [
+      "VPC peering from the Frankfurt VPC to the other two VPCs",
+      "从法兰克福 VPC 到另外两个 VPC 的对等连接"
+     ],
+     [
+      "Peering does not pass on-premises traffic through to another VPC.",
+      "对等连接不会把本地流量转发到另一个 VPC。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A public virtual interface that reaches the private addresses",
+      "通过公有虚拟接口访问私有地址"
+     ],
+     [
+      "A public interface reaches public AWS addresses, not private VPC addresses.",
+      "公有接口到达的是 AWS 公网地址，而不是 VPC 私有地址。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "edge-q14",
+   "lesson": "edge-5",
+   "domain": "cost",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "Backup software writes to a physical tape library. The company wants to stop buying tapes, keep the software and its jobs, and store the backups in AWS cheaply. What should it use?",
+    "备份软件把数据写入物理磁带库。公司希望不再购买磁带，保留现有软件和备份任务，并以低成本把备份存放在 AWS。应使用什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Tape Gateway",
+      "Tape Gateway"
+     ],
+     [
+      "It looks like a tape library to the software and stores virtual tapes in AWS.",
+      "对软件而言它就像磁带库，并把虚拟磁带存放在 AWS。"
+     ]
+    ],
+    [
+     0,
+     [
+      "S3 File Gateway",
+      "S3 File Gateway"
+     ],
+     [
+      "It offers a file share, so the tape jobs would have to be rebuilt.",
+      "它提供文件共享，磁带备份任务需要重新构建。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS DataSync",
+      "AWS DataSync"
+     ],
+     [
+      "It copies files on a schedule and does not act as a tape library.",
+      "它按计划复制文件，不能充当磁带库。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon EFS",
+      "Amazon EFS"
+     ],
+     [
+      "It is a shared file system for Linux, not a target for tape software.",
+      "它是面向 Linux 的共享文件系统，不是磁带软件的目标。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "edge-q15",
+   "lesson": "edge-5",
+   "domain": "performance",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "An on-premises application saves files to a Windows file share. New files must become objects in Amazon S3, and recently used files must open quickly on site. The application cannot change. What should be installed?",
+    "某本地应用把文件保存到 Windows 文件共享。新文件必须成为 Amazon S3 中的对象，最近使用的文件在本地必须能快速打开。应用不能修改。应安装什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "S3 File Gateway with an SMB share",
+      "提供 SMB 共享的 S3 File Gateway"
+     ],
+     [
+      "It offers a file share, stores each file as an S3 object, and caches recent files locally.",
+      "它提供文件共享，把每个文件存为 S3 对象，并在本地缓存近期文件。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Volume Gateway in cached mode",
+      "缓存模式的 Volume Gateway"
+     ],
+     [
+      "It offers disks, and the data does not appear as normal objects in your bucket.",
+      "它提供的是磁盘，数据不会以普通对象的形式出现在你的存储桶中。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Transfer Family with SFTP",
+      "使用 SFTP 的 AWS Transfer Family"
+     ],
+     [
+      "The application would need to use SFTP instead of a file share.",
+      "应用需要改用 SFTP，而不是文件共享。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Tape Gateway with virtual tapes",
+      "使用虚拟磁带的 Tape Gateway"
+     ],
+     [
+      "It serves backup software and does not offer files for daily work.",
+      "它服务于备份软件，不提供日常使用的文件。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "edge-q16",
+   "lesson": "edge-5",
+   "domain": "performance",
+   "exam": 0,
+   "level": 3,
+   "q": [
+    "A company new to AWS must copy 30 TB to Amazon S3 within 10 days. It has a 500 Mbps internet line that is free to use, and about 80% of it is usable. Which plan meets the deadline?",
+    "一家刚开始使用 AWS 的公司必须在 10 天内把 30 TB 数据复制到 Amazon S3。它有一条可以自由使用的 500 Mbps 互联网线路，约 80% 可用。哪个方案能满足期限？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Copy with AWS DataSync over the existing line, starting now",
+      "立即使用 AWS DataSync 通过现有线路复制"
+     ],
+     [
+      "240,000 gigabits at 0.4 Gbps take about 600,000 seconds, which is roughly 7 days.",
+      "240,000 吉比特以 0.4 Gbps 传输约需 600,000 秒，约 7 天。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Order a 10 Gbps Direct Connect line and copy after it is installed",
+      "订购 10 Gbps 的 Direct Connect 线路，安装后再复制"
+     ],
+     [
+      "The copy would be fast, but installation usually takes weeks.",
+      "复制会很快，但安装通常需要数周。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Order an AWS Snowball Edge device, because the line is too slow",
+      "订购 AWS Snowball Edge 设备，因为线路太慢"
+     ],
+     [
+      "The line is fast enough, and Snowball Edge is closed to new customers.",
+      "线路速度足够，而且 Snowball Edge 已不接受新客户。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Set up an S3 File Gateway and let staff copy folders by hand",
+      "安装 S3 File Gateway，让员工手工复制文件夹"
+     ],
+     [
+      "The gateway is meant for lasting access, and hand copying lacks checks and planning.",
+      "该网关用于长期访问，而手工复制缺少校验和计划。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "edge-q17",
+   "lesson": "edge-5",
+   "domain": "performance",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "Forty suppliers send order files over SFTP to a server that the company maintains itself. The company wants the files in Amazon S3 and no server to manage. The suppliers cannot change their tools. What should it use?",
+    "四十家供应商通过 SFTP 把订单文件发送到公司自行维护的服务器。公司希望文件存入 Amazon S3，并且不再管理服务器。供应商无法更换工具。应使用什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "AWS Transfer Family",
+      "AWS Transfer Family"
+     ],
+     [
+      "It is a managed SFTP endpoint that writes directly to S3.",
+      "它是托管的 SFTP 端点，可直接写入 S3。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS DataSync",
+      "AWS DataSync"
+     ],
+     [
+      "It copies between storage systems and does not accept SFTP logins from suppliers.",
+      "它在存储系统之间复制，不接受供应商的 SFTP 登录。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Storage Gateway",
+      "AWS Storage Gateway"
+     ],
+     [
+      "It gives your own site access to cloud storage and has no SFTP service.",
+      "它让你自己的站点访问云存储，没有 SFTP 服务。"
+     ]
+    ],
+    [
+     0,
+     [
+      "S3 presigned URLs",
+      "S3 预签名 URL"
+     ],
+     [
+      "The suppliers would have to replace SFTP with web uploads.",
+      "供应商必须把 SFTP 改为网页上传。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "edge-q18",
+   "lesson": "edge-6",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A company moves an Oracle database with many stored procedures to Amazon Aurora PostgreSQL. The old database must stay in use until a short cutover. Which two steps are needed? (Choose two.)",
+    "一家公司要把含有大量存储过程的 Oracle 数据库迁移到 Amazon Aurora PostgreSQL。旧数据库必须继续使用，直到短暂的切换。需要哪两个步骤？（选择两项。）"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Convert tables and code with a schema conversion tool",
+      "用架构转换工具转换表和代码"
+     ],
+     [
+      "The engines differ, so structures and stored procedures must be translated first.",
+      "两端引擎不同，必须先转换结构和存储过程。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Run an AWS DMS task with full load and ongoing changes",
+      "运行带完整加载和持续变更的 AWS DMS 任务"
+     ],
+     [
+      "DMS copies the data and keeps the target up to date until the cutover.",
+      "DMS 复制数据，并在切换前保持目标库为最新。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Restore an Oracle backup file directly into Aurora",
+      "把 Oracle 备份文件直接恢复到 Aurora"
+     ],
+     [
+      "Aurora PostgreSQL is a different engine and cannot read Oracle backup files.",
+      "Aurora PostgreSQL 是不同的引擎，无法读取 Oracle 备份文件。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Copy the server with AWS Application Migration Service",
+      "用 AWS Application Migration Service 复制服务器"
+     ],
+     [
+      "It moves the server unchanged, so the database would still be Oracle.",
+      "它原样迁移服务器，数据库仍会是 Oracle。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Create an Aurora read replica of the Oracle database",
+      "为 Oracle 数据库创建 Aurora 只读副本"
+     ],
+     [
+      "Aurora replicas cannot use an Oracle database as their source.",
+      "Aurora 副本不能以 Oracle 数据库作为源。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "edge-q19",
+   "lesson": "edge-6",
+   "domain": "performance",
+   "exam": 0,
+   "level": 1,
+   "q": [
+    "An insurer receives scanned claim forms. It needs the field names, the values and the tables as data, without training a model. Which service fits?",
+    "一家保险公司收到扫描的理赔表单，需要把字段名、字段值和表格提取为数据，且不训练模型。哪个服务合适？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Amazon Textract",
+      "Amazon Textract"
+     ],
+     [
+      "It returns text, form fields and tables from scanned documents.",
+      "它能从扫描文档中返回文字、表单字段和表格。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon Rekognition",
+      "Amazon Rekognition"
+     ],
+     [
+      "It recognises objects and faces and does not return form structure.",
+      "它识别物体和人脸，不返回表单结构。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon Comprehend",
+      "Amazon Comprehend"
+     ],
+     [
+      "It analyses the meaning of text that has already been extracted.",
+      "它分析已提取文本的含义。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon Polly",
+      "Amazon Polly"
+     ],
+     [
+      "It turns text into speech and does not read documents.",
+      "它把文字转换成语音，不读取文档。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "edge-q20",
+   "lesson": "edge-6",
+   "domain": "resilient",
+   "exam": 0,
+   "level": 2,
+   "q": [
+    "A company must leave its data centre in two months. It has 80 virtual machines and wants to move them to Amazon EC2 unchanged, with only minutes of downtime each. Which service should it use?",
+    "一家公司必须在两个月内搬离数据中心。它有 80 台虚拟机，希望原样迁移到 Amazon EC2，且每台只停机几分钟。应使用哪个服务？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "AWS Application Migration Service (AWS Transform MGN)",
+      "AWS Application Migration Service（AWS Transform MGN）"
+     ],
+     [
+      "It replicates whole servers continuously and launches them on EC2 at cutover.",
+      "它持续复制整台服务器，并在切换时于 EC2 上启动。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Database Migration Service (AWS DMS)",
+      "AWS Database Migration Service（AWS DMS）"
+     ],
+     [
+      "It moves the data in databases, not complete servers.",
+      "它迁移数据库中的数据，而不是整台服务器。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS DataSync with an agent in the data centre",
+      "在数据中心部署代理的 AWS DataSync"
+     ],
+     [
+      "It copies files and does not create bootable instances.",
+      "它复制文件，不会创建可启动的实例。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Storage Gateway in the data centre",
+      "部署在数据中心的 AWS Storage Gateway"
+     ],
+     [
+      "It offers hybrid storage and does not migrate servers.",
+      "它提供混合存储，不迁移服务器。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "edge-q21",
+   "lesson": "edge-1",
+   "domain": "performance",
+   "exam": 1,
+   "level": 2,
+   "q": [
+    "A ticket marketplace serves a single-page web application from Amazon S3 and an API from an Application Load Balancer in us-west-2. Customers in Asia and Europe see slow page loads and slow API calls. API responses are personal and must never be cached. The company wants one domain name for both parts. What should a solutions architect do?",
+    "某票务平台从 Amazon S3 提供单页 Web 应用，并通过 us-west-2 的 Application Load Balancer 提供 API。亚洲和欧洲的客户页面加载和 API 调用都很慢。API 响应是个人化的，绝不能缓存。公司希望两部分使用同一个域名。解决方案架构师应该怎么做？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Create one CloudFront distribution with both origins, and disable caching for the API path",
+      "创建一个包含两个源站的 CloudFront 分配，并对 API 路径禁用缓存"
+     ],
+     [
+      "Static files come from the edge, and API calls still gain from the AWS network path.",
+      "静态文件由边缘站点提供，API 调用仍可受益于 AWS 网络路径。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Create one CloudFront distribution for the bucket only, and keep the API on its own name",
+      "只为存储桶创建一个 CloudFront 分配，API 保留自己的域名"
+     ],
+     [
+      "The API stays slow for distant users, and there are two domain names.",
+      "远距离用户的 API 仍然很慢，而且会有两个域名。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Copy the bucket to three Regions, and use Route 53 latency routing for the whole domain",
+      "把存储桶复制到三个区域，并对整个域名使用 Route 53 延迟路由"
+     ],
+     [
+      "Page files move closer, but the API still runs only in us-west-2 over the internet.",
+      "页面文件更近了，但 API 仍只在 us-west-2 运行并经过互联网。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move the static files to the instances behind the load balancer, and add more instances",
+      "把静态文件移到负载均衡器后面的实例上，并增加实例"
+     ],
+     [
+      "Capacity is not the problem. The distance to us-west-2 stays the same.",
+      "问题不在容量，到 us-west-2 的距离没有改变。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "edge-q22",
+   "lesson": "edge-5",
+   "domain": "performance",
+   "exam": 1,
+   "level": 2,
+   "q": [
+    "An engineering firm is moving 40 TB of design files from an on-premises NFS server to Amazon EFS. Staff keep changing files during the four-week project. A 1 Gbps AWS Direct Connect link exists, but business traffic needs most of it during the day. The firm wants verified, incremental copies without writing scripts. What should it use?",
+    "一家工程公司正在把 40 TB 设计文件从本地 NFS 服务器迁移到 Amazon EFS。在为期四周的项目中，员工会持续修改文件。公司已有一条 1 Gbps 的 AWS Direct Connect 链路，但白天大部分带宽要留给业务流量。公司希望不写脚本就能实现带校验的增量复制。应使用什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "AWS DataSync with a nightly schedule and a bandwidth limit",
+      "设置夜间计划和带宽限制的 AWS DataSync"
+     ],
+     [
+      "It copies only changes, verifies them, and can limit how much of the link it uses.",
+      "它只复制变化部分并进行校验，还能限制占用的链路带宽。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An S3 File Gateway that staff mount instead of the NFS server",
+      "让员工挂载 S3 File Gateway 来代替 NFS 服务器"
+     ],
+     [
+      "It stores files in S3, while the target of the project is Amazon EFS.",
+      "它把文件存入 S3，而项目的目标是 Amazon EFS。"
+     ]
+    ],
+    [
+     0,
+     [
+      "The rsync tool on an EC2 instance that mounts both file systems",
+      "在同时挂载两个文件系统的 EC2 实例上使用 rsync 工具"
+     ],
+     [
+      "It can copy changes, but the firm would have to write and run its own scripts.",
+      "它可以复制变化，但公司必须自己编写并运行脚本。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Transfer Family with an SFTP endpoint in front of Amazon EFS",
+      "在 Amazon EFS 前使用 AWS Transfer Family 的 SFTP 端点"
+     ],
+     [
+      "It accepts uploads by users and has no scheduled synchronisation of its own.",
+      "它接收用户上传，本身没有按计划同步的功能。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "edge-q23",
+   "lesson": "edge-6",
+   "domain": "performance",
+   "exam": 1,
+   "level": 2,
+   "q": [
+    "A bank records thousands of customer calls each day as audio files in Amazon S3. Managers want to know which calls had unhappy customers. The team has no machine learning skills and wants to use managed services through an API. Which services should be combined? (Choose two.)",
+    "某银行每天把数千通客户电话录音以音频文件形式保存在 Amazon S3 中。管理者想知道哪些通话的客户不满意。团队没有机器学习技能，希望通过 API 使用托管服务。应组合使用哪些服务？（选择两项。）"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Amazon Transcribe",
+      "Amazon Transcribe"
+     ],
+     [
+      "It turns the recorded speech into text that can be analysed.",
+      "它把录音转换成可供分析的文字。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Amazon Comprehend",
+      "Amazon Comprehend"
+     ],
+     [
+      "It finds the sentiment of the text, such as positive or negative.",
+      "它判断文本的情感，例如正面或负面。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon Polly",
+      "Amazon Polly"
+     ],
+     [
+      "It works in the other direction and creates speech from text.",
+      "它的方向相反，是把文字转成语音。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon Textract",
+      "Amazon Textract"
+     ],
+     [
+      "It reads scanned documents and images, and cannot process audio.",
+      "它读取扫描文档和图片，无法处理音频。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon Lex",
+      "Amazon Lex"
+     ],
+     [
+      "It builds chatbots for live conversations and does not analyse stored calls.",
+      "它构建实时对话的聊天机器人，不分析已存储的通话。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "edge-q24",
+   "lesson": "edge-2",
+   "domain": "resilient",
+   "exam": 1,
+   "level": 2,
+   "q": [
+    "A theatre's booking site runs in one Region behind an Application Load Balancer. If the site is down, visitors should automatically see a static page with a phone number. The theatre does not want to run a second set of servers. Which solution meets these requirements?",
+    "某剧院的订票网站运行在一个区域的 Application Load Balancer 后面。如果网站中断，访问者应自动看到一个带有电话号码的静态页面。剧院不希望运行第二套服务器。哪个解决方案满足这些要求？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Route 53 failover records with a health check, and an S3 static website as the secondary",
+      "带健康检查的 Route 53 故障转移记录，并以 S3 静态网站作为备用"
+     ],
+     [
+      "When the health check fails, DNS answers change to the static page without servers.",
+      "健康检查失败时，DNS 应答会切换到静态页面，且不需要服务器。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Route 53 weighted records that send 1% of the visitors to an S3 static website",
+      "把 1% 访问者引到 S3 静态网站的 Route 53 加权记录"
+     ],
+     [
+      "Some visitors would see the notice while the site is healthy.",
+      "网站正常时也会有部分访问者看到通知页面。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A custom HTML error page that is stored on the instances behind the load balancer",
+      "保存在负载均衡器后面实例上的自定义 HTML 错误页面"
+     ],
+     [
+      "If the instances fail, the error page fails with them.",
+      "如果实例发生故障，错误页面也会一起失效。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An Auto Scaling group that replaces unhealthy instances, with a longer grace period",
+      "能替换不健康实例的 Auto Scaling 组，并延长宽限期"
+     ],
+     [
+      "It repairs single instances but shows nothing to visitors during a full outage.",
+      "它能修复单个实例，但在完全中断时不会向访问者显示任何内容。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "edge-q25",
+   "lesson": "edge-4",
+   "domain": "resilient",
+   "exam": 1,
+   "level": 3,
+   "q": [
+    "A stock exchange depends on AWS Direct Connect to reach its trading systems in AWS. The connection must survive the failure of a device and the loss of an entire Direct Connect location, with no drop in bandwidth in either case. Cost is less important than availability. Which design should the solutions architect choose?",
+    "某证券交易所依赖 AWS Direct Connect 访问其在 AWS 中的交易系统。连接必须能承受单台设备故障和整个 Direct Connect 站点失效，并且两种情况下带宽都不下降。可用性比成本更重要。解决方案架构师应选择哪种设计？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Two connections on separate devices at each of two locations, each location sized for the full load",
+      "在两个站点各部署两条位于不同设备的连接，每个站点都能承担全部负载"
+     ],
+     [
+      "Losing a device or a whole location still leaves dedicated capacity for all traffic.",
+      "失去一台设备或整个站点后，仍有足够的专用容量承载全部流量。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Four connections on separate devices at one location, combined into one large logical link",
+      "在一个站点部署四条位于不同设备的连接，并合并为一条大的逻辑链路"
+     ],
+     [
+      "All four fail together if that location is lost.",
+      "如果该站点失效，四条连接会同时中断。"
+     ]
+    ],
+    [
+     0,
+     [
+      "One connection at one location, and two Site-to-Site VPN connections over the internet as backup",
+      "在一个站点部署一条连接，并以两条经过互联网的 Site-to-Site VPN 作为备用"
+     ],
+     [
+      "The VPN keeps the exchange connected, but with less and less predictable bandwidth.",
+      "VPN 能保持连通，但带宽更低且难以预测。"
+     ]
+    ],
+    [
+     0,
+     [
+      "One connection at each of two locations, each sized for half of the traffic",
+      "在两个站点各部署一条连接，各承担一半流量"
+     ],
+     [
+      "If one location fails, only half of the bandwidth is left.",
+      "如果一个站点失效，只剩一半带宽。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "edge-q26",
+   "lesson": "edge-1",
+   "domain": "resilient",
+   "exam": 1,
+   "level": 2,
+   "q": [
+    "A map provider delivers image tiles through Amazon CloudFront from an S3 bucket in us-east-1. S3 Cross-Region Replication already keeps a copy in us-west-2. The provider wants viewers to keep getting tiles when requests to the first bucket return errors. DNS changes and new servers are not wanted. What should be configured?",
+    "某地图提供商通过 Amazon CloudFront 从 us-east-1 的 S3 存储桶分发地图图片。S3 跨区域复制已在 us-west-2 保留一份副本。提供商希望当对第一个存储桶的请求返回错误时，访问者仍能获得图片。不希望更改 DNS 或增加服务器。应如何配置？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "A CloudFront origin group with the first bucket as primary and the replica as secondary",
+      "以第一个存储桶为主、副本为备的 CloudFront 源组"
+     ],
+     [
+      "CloudFront retries the replica when the primary returns the chosen error codes.",
+      "当主源站返回指定的错误码时，CloudFront 会改用副本重试。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A second CloudFront distribution for the replica, and Route 53 failover records",
+      "为副本创建第二个 CloudFront 分配，并使用 Route 53 故障转移记录"
+     ],
+     [
+      "This depends on a DNS change, which the provider does not want.",
+      "这依赖 DNS 变更，而提供商不希望如此。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Two cache behaviors with the same path, each pointing to one of the buckets",
+      "两个路径相同的缓存行为，各指向一个存储桶"
+     ],
+     [
+      "A path pattern belongs to one behavior, and behaviors do not provide failover.",
+      "一个路径模式只能属于一个行为，而且行为不提供故障转移。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A longer TTL on the distribution, so that tiles stay at the edge for a year",
+      "延长分配的 TTL，使图片在边缘站点保留一年"
+     ],
+     [
+      "Tiles that are not in the cache would still fail during a problem.",
+      "发生问题时，未缓存的图片仍然无法获取。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "edge-q27",
+   "lesson": "edge-1",
+   "domain": "cost",
+   "exam": 1,
+   "level": 2,
+   "q": [
+    "A software vendor lets the public download 3 GB installers directly from an Amazon S3 bucket. The same few files are downloaded a hundred thousand times a month from all over the world. Data transfer from S3 to the internet is now the largest item on the bill. Which change reduces the cost MOST effectively and keeps downloads available to everyone?",
+    "某软件供应商让公众直接从 Amazon S3 存储桶下载 3 GB 的安装包。同样的几个文件每月在全球被下载十万次。从 S3 到互联网的数据传输费已成为账单中最大的一项。哪项更改能最有效地降低成本，并让所有人仍可下载？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Serve the installers through Amazon CloudFront with a long TTL",
+      "通过 Amazon CloudFront 并使用较长 TTL 分发安装包"
+     ],
+     [
+      "Edge copies answer most downloads, and transfer from S3 to CloudFront is not charged.",
+      "大多数下载由边缘副本应答，而且从 S3 到 CloudFront 的传输不收费。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Enable S3 Transfer Acceleration on the bucket for all downloads",
+      "在存储桶上为所有下载启用 S3 Transfer Acceleration"
+     ],
+     [
+      "It speeds up transfers and adds a charge for each gigabyte.",
+      "它能加速传输，但会按每 GB 额外收费。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Move the installers to S3 Standard-Infrequent Access storage",
+      "把安装包移到 S3 Standard-Infrequent Access 存储"
+     ],
+     [
+      "Storage is a small part of the bill, and this class adds retrieval charges.",
+      "存储费只占账单的一小部分，而该存储类还会增加检索费。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Replicate the bucket to three Regions and let users pick the nearest",
+      "把存储桶复制到三个区域，让用户选择最近的"
+     ],
+     [
+      "Every download still leaves S3 to the internet, and storage and replication cost more.",
+      "每次下载仍从 S3 流向互联网，而且存储和复制费用更高。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "edge-q28",
+   "lesson": "edge-1",
+   "domain": "performance",
+   "exam": 2,
+   "level": 3,
+   "q": [
+    "An advertising network receives several million requests per second through Amazon CloudFront. For each viewer request, a few lines of JavaScript must normalise one header and assign a test group from a cookie before the cache lookup. The logic needs no request body and no external data. It must add almost no delay at the lowest cost. What should be used?",
+    "某广告网络通过 Amazon CloudFront 每秒接收数百万个请求。对每个查看器请求，需要用几行 JavaScript 在查询缓存之前规范化一个标头，并根据 Cookie 分配测试组。该逻辑不需要请求正文，也不需要外部数据。它必须以最低成本运行，且几乎不增加延迟。应使用什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "A CloudFront function on the viewer request event",
+      "在查看器请求事件上使用 CloudFront 函数"
+     ],
+     [
+      "It runs in under a millisecond at the edge and is built for short logic at this scale.",
+      "它在边缘以不到一毫秒的时间运行，正适合这种规模的简短逻辑。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A Lambda@Edge function on the viewer request event",
+      "在查看器请求事件上使用 Lambda@Edge 函数"
+     ],
+     [
+      "It could do the work, but with more delay and a higher price for each request.",
+      "它可以完成工作，但延迟更高，每个请求的价格也更高。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A Lambda@Edge function on the origin request event",
+      "在源站请求事件上使用 Lambda@Edge 函数"
+     ],
+     [
+      "It runs after the cache lookup and only on a miss, which is too late.",
+      "它在缓存查询之后且仅在未命中时运行，时机太晚。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An AWS Lambda function behind an Application Load Balancer",
+      "位于 Application Load Balancer 后面的 AWS Lambda 函数"
+     ],
+     [
+      "Every request would travel to a Region, which removes the benefit of the cache.",
+      "每个请求都要到达区域，缓存的好处就没有了。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "edge-q29",
+   "lesson": "edge-3",
+   "domain": "performance",
+   "exam": 2,
+   "level": 3,
+   "q": [
+    "A payments company offers a private TCP protocol (not HTTP) from Network Load Balancers in Ireland and Singapore. Bank customers open their firewalls only for fixed IP addresses and need weeks to approve a new one. The company wants the best possible network path for each bank and automatic use of the other Region if one fails. Which solution meets these requirements?",
+    "某支付公司通过位于爱尔兰和新加坡的 Network Load Balancer 提供一种私有 TCP 协议（非 HTTP）。银行客户的防火墙只放行固定 IP 地址，批准新地址需要数周。公司希望每家银行都获得尽可能好的网络路径，并在一个区域故障时自动使用另一个区域。哪个解决方案满足这些要求？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "AWS Global Accelerator with an endpoint group in each Region",
+      "在每个区域设置端点组的 AWS Global Accelerator"
+     ],
+     [
+      "Two fixed addresses serve both Regions, and traffic moves to the healthy one by itself.",
+      "两个固定地址同时服务两个区域，流量会自动转到健康的区域。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Elastic IP addresses on both load balancers, with Route 53 latency routing",
+      "两个负载均衡器都使用弹性 IP 地址，并配合 Route 53 延迟路由"
+     ],
+     [
+      "The addresses are fixed, but traffic uses the internet and failover waits for DNS caches.",
+      "地址是固定的，但流量走互联网，故障转移还要等待 DNS 缓存过期。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon CloudFront with the two load balancers in an origin group",
+      "把两个负载均衡器放入源组的 Amazon CloudFront"
+     ],
+     [
+      "CloudFront serves HTTP and cannot carry a private TCP protocol.",
+      "CloudFront 服务于 HTTP，无法承载私有 TCP 协议。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Site-to-Site VPN from each bank to a virtual private gateway in both Regions",
+      "每家银行通过 AWS Site-to-Site VPN 连接到两个区域的虚拟私有网关"
+     ],
+     [
+      "Each bank would need new tunnels and routing, and the path still crosses the internet.",
+      "每家银行都需要新建隧道和路由，而且路径仍经过互联网。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "edge-q30",
+   "lesson": "edge-2",
+   "domain": "performance",
+   "exam": 2,
+   "level": 2,
+   "q": [
+    "A language-learning company runs identical copies of its web application behind Application Load Balancers in Sydney, Frankfurt and Ohio. It wants each learner to be sent to the Region that responds fastest from the learner's network, and wants Regions that fail to be left out. Which Route 53 configuration should be used?",
+    "某语言学习公司在悉尼、法兰克福和俄亥俄的 Application Load Balancer 后面运行相同的 Web 应用。公司希望把每位学员引到从其网络响应最快的区域，并排除发生故障的区域。应使用哪种 Route 53 配置？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Latency alias records for the three Regions, with target health evaluation enabled",
+      "为三个区域创建延迟 Alias 记录，并启用目标运行状况评估"
+     ],
+     [
+      "Route 53 answers with the healthy Region that has the lowest network delay.",
+      "Route 53 会返回网络延迟最低的健康区域。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Geolocation alias records by continent, with a default record that points to Ohio",
+      "按大洲创建地理位置 Alias 记录，并把默认记录指向俄亥俄"
+     ],
+     [
+      "It follows the map, and the nearest continent is not always the fastest Region.",
+      "它依据地图划分，而最近的大洲不一定是最快的区域。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Weighted alias records with an equal weight for each of the three Regions",
+      "为三个区域创建权重相等的加权 Alias 记录"
+     ],
+     [
+      "Learners would be spread evenly, no matter how far away the Region is.",
+      "无论区域有多远，学员都会被平均分配。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Failover alias records with Frankfurt as primary and Ohio as secondary",
+      "以法兰克福为主、俄亥俄为备的故障转移 Alias 记录"
+     ],
+     [
+      "All learners would use Frankfurt while it is healthy.",
+      "只要法兰克福正常，所有学员都会使用它。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "edge-q31",
+   "lesson": "edge-2",
+   "domain": "resilient",
+   "exam": 2,
+   "level": 3,
+   "q": [
+    "A manufacturer has a Site-to-Site VPN between its data centre and a VPC. Applications in the data centre must resolve names in a Route 53 private hosted zone that is associated with the VPC. Name resolution must continue if one Availability Zone fails, and the company does not want to run its own DNS servers in AWS. What should a solutions architect do?",
+    "某制造商的数据中心与一个 VPC 之间已有 Site-to-Site VPN。数据中心内的应用必须解析与该 VPC 关联的 Route 53 私有托管区中的名称。如果一个可用区故障，名称解析必须继续工作，而且公司不希望在 AWS 中运行自己的 DNS 服务器。解决方案架构师应该怎么做？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Create a VPC Resolver inbound endpoint in two Availability Zones and forward the zone's queries to its addresses",
+      "在两个可用区中创建 VPC Resolver 入站终端节点，并把该托管区的查询转发到其地址"
+     ],
+     [
+      "On-premises servers can reach the endpoint through the VPN, and two zones remove the single point of failure.",
+      "本地服务器可经由 VPN 访问终端节点，两个可用区消除了单点故障。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Create a VPC Resolver outbound endpoint in two Availability Zones and add a forwarding rule for the zone",
+      "在两个可用区中创建 VPC Resolver 出站终端节点，并为该托管区添加转发规则"
+     ],
+     [
+      "Outbound endpoints send queries from the VPC to on-premises, which is the wrong direction.",
+      "出站终端节点把查询从 VPC 发往本地，方向相反。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Point the on-premises DNS servers to the VPC's built-in resolver address through the VPN connection",
+      "让本地 DNS 服务器通过 VPN 连接指向 VPC 内置解析器的地址"
+     ],
+     [
+      "The built-in resolver address answers only queries that start inside the VPC.",
+      "内置解析器地址只回答从 VPC 内部发起的查询。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Associate the private hosted zone with the customer gateway so that the data centre can query it directly",
+      "把私有托管区与客户网关关联，使数据中心可以直接查询"
+     ],
+     [
+      "A private hosted zone can be associated with VPCs only.",
+      "私有托管区只能与 VPC 关联。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "edge-q32",
+   "lesson": "edge-6",
+   "domain": "resilient",
+   "exam": 2,
+   "level": 2,
+   "q": [
+    "A wholesaler will move 35 business-critical Windows and Linux servers from its own virtual machines to Amazon EC2. The applications cannot be changed. The company wants to run test copies in AWS before the final switch, keep the originals in use until then, and lose almost no data. Which approach fits BEST?",
+    "某批发商将把 35 台关键业务 Windows 和 Linux 服务器从自有虚拟机迁移到 Amazon EC2。应用不能修改。公司希望在最终切换前先在 AWS 中运行测试副本，在此之前继续使用原服务器，并且几乎不丢失数据。哪种方法最合适？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Replicate the servers with AWS Application Migration Service, launch test instances, then cut over",
+      "用 AWS Application Migration Service 复制服务器，启动测试实例，然后切换"
+     ],
+     [
+      "Continuous replication keeps the copies current, and tests do not disturb the originals.",
+      "持续复制让副本保持最新，测试也不会影响原服务器。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Export each virtual machine as an image, import it into Amazon EC2, then start it",
+      "把每台虚拟机导出为镜像，导入 Amazon EC2，然后启动"
+     ],
+     [
+      "Changes made after the export would be lost, or the servers must stay off for hours.",
+      "导出后的变更会丢失，否则服务器必须停机数小时。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Copy the application folders with AWS DataSync, then install the software on new instances",
+      "用 AWS DataSync 复制应用文件夹，然后在新实例上安装软件"
+     ],
+     [
+      "Rebuilding 35 servers by hand is slow and can change how the applications behave.",
+      "手工重建 35 台服务器很慢，还可能改变应用的行为。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Create AWS DMS tasks for all servers with full load and change data capture",
+      "为所有服务器创建带完整加载和变更数据捕获的 AWS DMS 任务"
+     ],
+     [
+      "DMS moves database content and cannot replicate operating systems or applications.",
+      "DMS 迁移数据库内容，无法复制操作系统或应用。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "edge-q33",
+   "lesson": "edge-4",
+   "domain": "resilient",
+   "exam": 2,
+   "level": 3,
+   "q": [
+    "A hotel chain links its data centre to a transit gateway with one AWS Site-to-Site VPN connection. Both tunnels end on the same router in the data centre and use static routes. Last month the router failed, and all hotels lost access for a day. The company wants automatic failover if a router fails. Which steps should be taken? (Choose two.)",
+    "某连锁酒店通过一条 AWS Site-to-Site VPN 连接把数据中心接入 Transit Gateway。两条隧道都终止在数据中心的同一台路由器上，并使用静态路由。上个月路由器发生故障，所有酒店断网一天。公司希望在路由器故障时自动切换。应采取哪些步骤？（选择两项。）"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Install a second router and give it its own VPN connection",
+      "安装第二台路由器，并为它建立单独的 VPN 连接"
+     ],
+     [
+      "The data centre then no longer depends on a single device.",
+      "这样数据中心就不再依赖单台设备。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Use dynamic routing with BGP on the VPN connections",
+      "在 VPN 连接上使用 BGP 动态路由"
+     ],
+     [
+      "BGP notices the lost path and moves the traffic to the working connection.",
+      "BGP 会发现路径中断，并把流量转到正常的连接。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Add a third tunnel to the existing VPN connection on the same router",
+      "在同一台路由器的现有 VPN 连接上增加第三条隧道"
+     ],
+     [
+      "A connection has two tunnels, and the router would remain a single point of failure.",
+      "一条连接固定为两条隧道，而且路由器仍是单点故障。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Attach the VPN connection to subnets in a second Availability Zone",
+      "把 VPN 连接关联到第二个可用区的子网"
+     ],
+     [
+      "The AWS side already spans zones. The failure happened on the customer side.",
+      "AWS 一侧已跨多个可用区，故障发生在客户一侧。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Enable acceleration on the VPN connection through edge locations",
+      "通过边缘站点为 VPN 连接启用加速"
+     ],
+     [
+      "This can improve the path, but both tunnels would still end on one router.",
+      "这能改善路径，但两条隧道仍终止在同一台路由器上。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "edge-q34",
+   "lesson": "edge-5",
+   "domain": "cost",
+   "exam": 2,
+   "level": 2,
+   "q": [
+    "An architecture office uses iSCSI volumes on an old storage system that is nearly full at 90 TB. Only about 5% of the data is used in a normal week. The office wants to avoid buying another large storage system, keep iSCSI for its servers, and have fast access to the data in current use. Which solution is the MOST cost-effective?",
+    "某建筑事务所在一套旧存储系统上使用 iSCSI 卷，容量 90 TB 且几乎已满。平时每周只会用到约 5% 的数据。事务所希望不再购买大型存储系统，服务器继续使用 iSCSI，并能快速访问正在使用的数据。哪个解决方案最具成本效益？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "AWS Storage Gateway volumes in cached mode",
+      "缓存模式的 AWS Storage Gateway 卷"
+     ],
+     [
+      "AWS holds the full data, and only the active part needs local disks.",
+      "全部数据保存在 AWS，本地磁盘只需容纳活跃部分。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Storage Gateway volumes in stored mode",
+      "存储模式的 AWS Storage Gateway 卷"
+     ],
+     [
+      "Stored mode keeps everything on site, so the large storage system is still needed.",
+      "存储模式把全部数据留在本地，仍然需要大型存储系统。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon EBS volumes attached over Direct Connect",
+      "通过 Direct Connect 挂载的 Amazon EBS 卷"
+     ],
+     [
+      "EBS volumes attach to EC2 instances and not to on-premises servers.",
+      "EBS 卷只能挂载到 EC2 实例，不能挂载到本地服务器。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon S3 File Gateway with a cache on local disks",
+      "在本地磁盘上设置缓存的 Amazon S3 File Gateway"
+     ],
+     [
+      "It also caches, but it offers file shares instead of iSCSI volumes.",
+      "它也能缓存，但提供的是文件共享而不是 iSCSI 卷。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "edge-q35",
+   "lesson": "edge-4",
+   "domain": "performance",
+   "exam": 3,
+   "level": 2,
+   "q": [
+    "A film studio sends about 7 Gbps of raw footage from its data centre to a VPC, day and night. Editing tools on premises also query databases in AWS and need steady, low response times. The studio has three months before the project starts. Which connection should a solutions architect recommend?",
+    "某电影制片厂昼夜不停地从其数据中心向一个 VPC 发送约 7 Gbps 的原始素材。本地的剪辑工具还要查询 AWS 中的数据库，需要稳定的低响应时间。项目三个月后开始。解决方案架构师应推荐哪种连接？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "A 10 Gbps AWS Direct Connect dedicated connection with a private virtual interface",
+      "带私有虚拟接口的 10 Gbps AWS Direct Connect 专用连接"
+     ],
+     [
+      "It has enough capacity, steady latency, and time to be installed.",
+      "它容量充足、延迟稳定，也有足够时间安装。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Several AWS Site-to-Site VPN connections to a transit gateway that share the traffic",
+      "多条连接到 Transit Gateway 并分担流量的 AWS Site-to-Site VPN"
+     ],
+     [
+      "Added up they could reach the speed, but internet delay varies.",
+      "合起来可以达到所需速度，但互联网延迟会波动。"
+     ]
+    ],
+    [
+     0,
+     [
+      "A 1 Gbps AWS Direct Connect hosted connection with a public virtual interface",
+      "带公有虚拟接口的 1 Gbps AWS Direct Connect 托管连接"
+     ],
+     [
+      "It is too slow, and a public interface does not reach private VPC addresses.",
+      "速度不够，而且公有接口无法到达 VPC 私有地址。"
+     ]
+    ],
+    [
+     0,
+     [
+      "AWS Global Accelerator in front of the databases, over the current internet line",
+      "在数据库前使用 AWS Global Accelerator，并沿用当前互联网线路"
+     ],
+     [
+      "It is meant for public applications and does not provide a private, steady link.",
+      "它面向公开应用，不提供专用且稳定的链路。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "edge-q36",
+   "lesson": "edge-1",
+   "domain": "performance",
+   "exam": 3,
+   "level": 3,
+   "q": [
+    "A museum streams video through Amazon CloudFront from one server in its own building. Each video is popular on all continents for a few hours after release. Edge locations in many parts of the world then fetch the same segments at the same time, and the server is overloaded although the TTL is long. The server cannot be moved. What should a solutions architect do?",
+    "某博物馆通过 Amazon CloudFront 从自己大楼内的一台服务器播放视频。每个视频发布后的几小时内在各大洲都很受欢迎。此时世界各地的边缘站点会同时获取相同的片段，尽管 TTL 很长，服务器仍会过载。服务器不能迁移。解决方案架构师应该怎么做？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Enable CloudFront Origin Shield in the AWS Region closest to the museum",
+      "在离博物馆最近的 AWS 区域启用 CloudFront Origin Shield"
+     ],
+     [
+      "All edge caches then ask one shared layer, which fetches each segment about once.",
+      "所有边缘缓存都改为向一个共享层请求，由它对每个片段大约只获取一次。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Put AWS Global Accelerator between CloudFront and the server in the museum",
+      "在 CloudFront 与博物馆服务器之间加入 AWS Global Accelerator"
+     ],
+     [
+      "It stores no copies and cannot use an on-premises server as an endpoint.",
+      "它不保存副本，也不能把本地服务器作为端点。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Create an origin group with the same server as primary and secondary origin",
+      "创建以同一台服务器为主源站和备用源站的源组"
+     ],
+     [
+      "The retries would go to the same overloaded server.",
+      "重试仍会发往同一台过载的服务器。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Send an invalidation for each video shortly after it has been released",
+      "在每个视频发布后不久发送失效请求"
+     ],
+     [
+      "An invalidation removes copies from the edge, so even more requests reach the server.",
+      "失效会移除边缘副本，使更多请求到达服务器。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "edge-q37",
+   "lesson": "edge-6",
+   "domain": "performance",
+   "exam": 3,
+   "level": 2,
+   "q": [
+    "A pharmaceutical distributor wants employees to ask questions in plain language and get answers based on 20,000 internal PDF documents in Amazon S3. Answers should name the source document. The team has no data scientists, does not want to train a model or manage servers, and needs a first version in weeks. Which solution fits BEST?",
+    "某药品经销商希望员工用自然语言提问，并根据 Amazon S3 中的 20,000 份内部 PDF 文档获得答案。答案应注明来源文档。团队没有数据科学家，不想训练模型或管理服务器，并且需要在几周内推出第一版。哪个解决方案最合适？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Amazon Bedrock Knowledge Bases with the bucket as the data source",
+      "以该存储桶为数据源的 Amazon Bedrock Knowledge Bases"
+     ],
+     [
+      "It finds matching passages, passes them to a ready-made model, and returns sources.",
+      "它找到匹配段落，交给现成的模型，并返回来源。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon SageMaker AI with a language model that is trained on the documents",
+      "在 Amazon SageMaker AI 上用这些文档训练语言模型"
+     ],
+     [
+      "Training needs skills and time that the team lacks, and does not give sources by itself.",
+      "训练需要团队所缺少的技能和时间，而且本身不提供来源。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon Lex with one intent and a fixed answer for each expected question",
+      "在 Amazon Lex 中为每个预期问题设置一个意图和固定答案"
+     ],
+     [
+      "Fixed answers cannot cover free questions about 20,000 documents.",
+      "固定答案无法覆盖针对 20,000 份文档的自由提问。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Amazon Comprehend to extract key phrases, stored in a search table",
+      "用 Amazon Comprehend 提取关键短语并存入检索表"
+     ],
+     [
+      "It gives labels for the text and does not write answers to questions.",
+      "它为文本提供标签，不会针对问题生成答案。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "edge-q38",
+   "lesson": "edge-2",
+   "domain": "resilient",
+   "exam": 3,
+   "level": 2,
+   "q": [
+    "A sensor company runs the same small service on six EC2 instances with public IP addresses. The client devices accept a list of addresses from DNS and try the next one if a connection fails. The company does not want to pay for a load balancer, but unhealthy instances must not appear in DNS answers. Which Route 53 configuration meets these requirements?",
+    "某传感器公司在六个带公网 IP 地址的 EC2 实例上运行同一个小型服务。客户端设备会从 DNS 接收地址列表，连接失败时尝试下一个。公司不想为负载均衡器付费，但 DNS 应答中不能出现不健康的实例。哪种 Route 53 配置满足这些要求？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Multivalue answer records, one for each instance, each with a health check",
+      "为每个实例创建一条多值应答记录，并各自关联健康检查"
+     ],
+     [
+      "Each answer contains several addresses, and only from instances that pass the check.",
+      "每次应答包含多个地址，且只来自通过检查的实例。"
+     ]
+    ],
+    [
+     0,
+     [
+      "One simple routing record that lists the addresses of all six instances",
+      "一条列出全部六个实例地址的简单路由记录"
+     ],
+     [
+      "Simple records cannot use health checks, so failed instances stay in the list.",
+      "简单记录不能使用健康检查，因此故障实例仍会留在列表中。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Failover records with one instance as primary and another one as secondary",
+      "以一个实例为主、另一个为备的故障转移记录"
+     ],
+     [
+      "Only two instances would be used, and one of them would sit idle.",
+      "只会使用两个实例，其中一个还处于闲置状态。"
+     ]
+    ],
+    [
+     0,
+     [
+      "An alias record that points to the Auto Scaling group of the instances",
+      "指向这些实例所在 Auto Scaling 组的 Alias 记录"
+     ],
+     [
+      "An Auto Scaling group is not a valid target for an alias record.",
+      "Auto Scaling 组不是 Alias 记录的有效目标。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "edge-q39",
+   "lesson": "edge-3",
+   "domain": "resilient",
+   "exam": 3,
+   "level": 3,
+   "q": [
+    "A claims application runs behind Application Load Balancers in two Regions. During a Region failure, Route 53 changed its answers within a minute, but many partner systems kept calling the failed Region for hours, because their software caches DNS results and ignores the TTL. The partners cannot change their software. Which solution makes failover work for them?",
+    "某理赔应用运行在两个区域的 Application Load Balancer 后面。在一次区域故障中，Route 53 在一分钟内更改了应答，但许多合作伙伴系统仍连续数小时调用故障区域，因为它们的软件会缓存 DNS 结果并忽略 TTL。合作伙伴无法修改软件。哪个解决方案能让故障转移对他们生效？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Put AWS Global Accelerator in front of both load balancers and publish its addresses",
+      "在两个负载均衡器前部署 AWS Global Accelerator，并对外发布其地址"
+     ],
+     [
+      "The cached addresses stay valid, and the accelerator sends traffic to the healthy Region.",
+      "缓存的地址始终有效，由加速器把流量发送到健康的区域。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Lower the TTL of the records to 10 seconds and add faster Route 53 health checks",
+      "把记录的 TTL 降到 10 秒，并增加更快的 Route 53 健康检查"
+     ],
+     [
+      "The partner systems ignore the TTL, so a lower value changes nothing for them.",
+      "合作伙伴系统会忽略 TTL，降低该值对它们没有作用。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Change the Route 53 records from failover routing to latency routing with health checks",
+      "把 Route 53 记录从故障转移路由改为带健康检查的延迟路由"
+     ],
+     [
+      "This still depends on clients asking DNS again.",
+      "这仍依赖客户端重新查询 DNS。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Enable cross-zone load balancing and add a third Availability Zone in each Region",
+      "启用跨可用区负载均衡，并在每个区域增加第三个可用区"
+     ],
+     [
+      "This helps when a zone fails, not when a whole Region does.",
+      "这在可用区故障时有帮助，但对整个区域故障无效。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "edge-q40",
+   "lesson": "edge-5",
+   "domain": "resilient",
+   "exam": 3,
+   "level": 3,
+   "q": [
+    "A hospital laboratory keeps 12 TB of measurement data on iSCSI volumes. Its analysis machines need low-latency access to the complete data set at all times, even when the internet connection is down. The hospital also wants off-site backups in AWS from which it can create volumes for Amazon EC2 after a disaster. What should a solutions architect recommend?",
+    "某医院实验室在 iSCSI 卷上保存 12 TB 的测量数据。其分析设备必须随时以低延迟访问完整数据集，即使互联网连接中断也不例外。医院还希望在 AWS 中保留异地备份，灾难发生后可用它为 Amazon EC2 创建卷。解决方案架构师应推荐什么？"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Volume Gateway in stored mode with scheduled snapshots",
+      "采用存储模式并按计划创建快照的 Volume Gateway"
+     ],
+     [
+      "All data stays on site, and backups arrive in AWS as EBS snapshots.",
+      "全部数据留在本地，备份以 EBS 快照形式存入 AWS。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Volume Gateway in cached mode with scheduled snapshots",
+      "采用缓存模式并按计划创建快照的 Volume Gateway"
+     ],
+     [
+      "Only recent data is local, so part of the data set is unreachable without the internet.",
+      "本地只有近期数据，没有互联网时部分数据集无法访问。"
+     ]
+    ],
+    [
+     0,
+     [
+      "S3 File Gateway with versioning on the bucket",
+      "在存储桶上启用版本控制的 S3 File Gateway"
+     ],
+     [
+      "It provides file shares instead of iSCSI volumes and keeps the full data in S3.",
+      "它提供文件共享而不是 iSCSI 卷，并把完整数据保存在 S3。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Tape Gateway with virtual tapes in an archive tier",
+      "使用归档层虚拟磁带的 Tape Gateway"
+     ],
+     [
+      "It is for backup software, and tapes cannot become EC2 volumes directly.",
+      "它面向备份软件，磁带不能直接变成 EC2 卷。"
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "edge-q41",
+   "lesson": "edge-6",
+   "domain": "cost",
+   "exam": 3,
+   "level": 2,
+   "q": [
+    "A transport company reviews 120 applications before it leaves its data centre. Thirty of them have had no users for a year. Its self-written customer management system is expensive to maintain, and a subscription product covers all its functions. The company wants the lowest long-term cost for these two groups. Which migration strategies should it choose? (Choose two.)",
+    "某运输公司在撤出数据中心之前审查了 120 个应用。其中 30 个已经一年没有用户。自行开发的客户管理系统维护成本很高，而一款订阅制产品可以覆盖其全部功能。公司希望这两类应用的长期成本最低。应选择哪些迁移策略？（选择两项。）"
+   ],
+   "options": [
+    [
+     1,
+     [
+      "Retire the unused applications",
+      "停用（retire）无人使用的应用"
+     ],
+     [
+      "Nobody uses them, so switching them off removes their cost completely.",
+      "它们已无人使用，直接关闭可以完全消除其成本。"
+     ]
+    ],
+    [
+     1,
+     [
+      "Repurchase the customer management system as a service",
+      "以重新购买（repurchase）方式改用服务化的客户管理系统"
+     ],
+     [
+      "The subscription replaces the upkeep of the company's own code.",
+      "订阅产品取代了自有代码的维护工作。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Rehost the unused applications on small EC2 instances",
+      "把无人使用的应用重新托管（rehost）到小型 EC2 实例"
+     ],
+     [
+      "The company would keep paying for servers that nobody uses.",
+      "公司会继续为无人使用的服务器付费。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Refactor the customer management system into microservices",
+      "把客户管理系统重构（refactor）为微服务"
+     ],
+     [
+      "It costs the most effort and rebuilds what a product already offers.",
+      "它的投入最大，而且是在重建现成产品已有的功能。"
+     ]
+    ],
+    [
+     0,
+     [
+      "Retain the customer management system in the data centre",
+      "把客户管理系统保留（retain）在数据中心"
+     ],
+     [
+      "The data centre is closing, and the high upkeep would continue.",
+      "数据中心即将关闭，而且高昂的维护成本会继续存在。"
+     ]
+    ]
+   ]
+  }
+ ]
+}
